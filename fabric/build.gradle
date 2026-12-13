@@ -57,10 +57,11 @@ sourceSets {
 dependencies {
 	// Loom looks up each dependency's mod metadata by asking for a variant with its own usage attribute. A file from
 	// the Ivy repository has no attributes, so Gradle hands Loom its default configuration and the lookup fails. As a
-	// Java API library it gets the same answer as a Maven library: no such variant, and Loom skips it.
+	// Java runtime library, which compiling accepts too, it gets the same answer as a Maven library: no such variant,
+	// and Loom skips it.
 	components.withModule('dev.chromastudio:chromastudio-fabric') {
 		allVariants {
-			attributes { attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage, Usage.JAVA_API)) }
+			attributes { attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage, Usage.JAVA_RUNTIME)) }
 		}
 	}
 
