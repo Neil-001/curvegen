@@ -98,8 +98,9 @@ public class MixChooserScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor ctx, int mx, int my, float delta) {
-        super.extractRenderState(ctx, mx, my, delta);
+    public void extractRenderState(GuiGraphicsExtractor ctx) {
+        int mx = ctx.mouseX(), my = ctx.mouseY();
+        super.extractRenderState(ctx);
         ctx.text(font, title, listX(), 10, 0xFFFFFFFF);
         int x0 = listX(), x1 = x0 + listW(), hover = rowAt(mx, my);
         ctx.fill(x0 - 1, TOP - 1, x1 + 1, listBottom() + 1, 0x80000000);

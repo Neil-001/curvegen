@@ -12,8 +12,7 @@ import java.util.List;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Block;
 
@@ -28,7 +27,7 @@ final class Preview3 implements AutoCloseable {
     private boolean showWires = true, dirty = true;
     private Orbit drawn;
 
-    private DynamicTexture tex;
+    private ImageTexture tex;
     private Identifier id;
     private Raster3 raster;
     private int factor = 1;
@@ -87,8 +86,7 @@ final class Preview3 implements AutoCloseable {
             raster = new Raster3(w, h);
             factor = k;
             id = Identifier.fromNamespaceAndPath("curvegen", "preview3_" + nextId++);
-            tex = new DynamicTexture(id::toString, new NativeImage(w, h, false));
-            Minecraft.getInstance().getTextureManager().register(id, tex);
+            tex = new ImageTexture(id, w, h);
             dirty = true;
         }
         Orbit view = cam.copy();
@@ -104,7 +102,7 @@ final class Preview3 implements AutoCloseable {
                     for (int p = 0; p + 5 < line.length; p += 3)
                         raster.line(v, line[p], line[p + 1], line[p + 2], line[p + 3], line[p + 4], line[p + 5], PreviewTexture.CURVE & 0xFFFFFF, factor);
             }
-            NativeImage img = tex.getPixels();
+            NativeImage img = tex.pixels();
             int[] px = raster.argb;
             for (int y = 0, i = 0; y < h; y++)
                 for (int x = 0; x < w; x++, i++) img.setPixel(x, y, px[i]);
@@ -114,7 +112,7 @@ final class Preview3 implements AutoCloseable {
         m.pushMatrix();
         m.translate(x0, y0);
         m.scale(1f / factor, 1f / factor);
-        ctx.blit(RenderPipelines.GUI_TEXTURED, id, 0, 0, 0f, 0f, w, h, w, h);
+        ctx.blit(GuiPipeline.TEXTURED, id, 0, 0, 0f, 0f, w, h, w, h);
         m.popMatrix();
     }
 
@@ -127,7 +125,7 @@ final class Preview3 implements AutoCloseable {
 
     @Override
     public void close() {
-        if (id != null) Minecraft.getInstance().getTextureManager().release(id);
+        if (tex != null) tex.close();
         id = null; tex = null; raster = null; drawn = null;
     }
 }

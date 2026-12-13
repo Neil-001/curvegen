@@ -91,9 +91,11 @@ class ImagePatternScreen extends ControlScreen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor ctx, int mx, int my, float delta) {
-        parent.extractBackground(ctx, -1, -1, delta);
-        parent.extractRenderState(ctx, -1, -1, delta);
+    public void extractRenderState(GuiGraphicsExtractor ctx) {
+        ctx.extractWithoutMouse(() -> {
+            parent.extractBackground(ctx);
+            parent.extractRenderState(ctx);
+        });
         ctx.nextStratum();
         ctx.fill(0, 0, width, height, 0xA0000000);
         int x = x0(), y = y0();
@@ -107,11 +109,11 @@ class ImagePatternScreen extends ControlScreen {
             ctx.text(font, font.plainSubstrByWidth(size, W - 20), x + 10, y + 78, 0xFF9AA5B3, false);
         }
         if (note != null) ctx.text(font, font.plainSubstrByWidth(note, W - 20), x + 10, y + 92, noteOk ? 0xFFE0C07A : 0xFFFF8098, false);
-        super.extractRenderState(ctx, mx, my, delta);
+        super.extractRenderState(ctx);
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor ctx, int mx, int my, float delta) { }
+    public void extractBackground(GuiGraphicsExtractor ctx) { }
 
     @Override
     public void removed() {

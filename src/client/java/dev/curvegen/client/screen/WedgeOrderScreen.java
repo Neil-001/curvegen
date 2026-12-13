@@ -78,16 +78,16 @@ public class WedgeOrderScreen extends ControlScreen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor ctx, int mouseX, int mouseY, float delta) {
-        super.extractRenderState(ctx, mouseX, mouseY, delta);
+    public void extractRenderState(GuiGraphicsExtractor ctx) {
+        super.extractRenderState(ctx);
         ctx.centeredText(font, title, width / 2, 8, 0xFFFFFFFF);
         ctx.centeredText(font, tr("curvegen.screen.the_first_wedge_is_at_the_top_and_the"), width / 2, 21, 0xFF9AA5B3);
         for (Label l : labels) ctx.text(font, l.text, l.x, l.y, l.color);
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor ctx, int mouseX, int mouseY, float delta) {
-        super.extractBackground(ctx, mouseX, mouseY, delta);
+    public void extractBackground(GuiGraphicsExtractor ctx) {
+        super.extractBackground(ctx);
         ctx.fill(0, 0, width, height, 0x80101317);
     }
 

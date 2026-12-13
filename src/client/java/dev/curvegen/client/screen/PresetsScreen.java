@@ -34,7 +34,7 @@ import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.block.Block;
@@ -238,7 +238,8 @@ public class PresetsScreen extends Screen {
     private int iconX(int k) { return listX() + listW() - 4 - (3 - k) * (ICON + 2); }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor ctx, int mx, int my, float delta) {
+    public void extractRenderState(GuiGraphicsExtractor ctx) {
+        int mx = ctx.mouseX(), my = ctx.mouseY();
         int hr = rowAt(mx, my);
         hovered = hr >= 0 ? shown.get(hr) : null;
         previewButton.active = selected != null;
@@ -252,7 +253,7 @@ public class PresetsScreen extends Screen {
         blocksButton.setTooltip(Tooltip.create(Component.literal(selected == null ? tr("curvegen.screen.select_a_preset_first")
                 : hasBlocks ? tr("curvegen.screen.also_load_the_preset_s_block_for_each_piece")
                 : tr("curvegen.screen.this_preset_was_saved_without_blocks"))));
-        super.extractRenderState(ctx, mx, my, delta);
+        super.extractRenderState(ctx);
         ctx.text(font, title, listX(), 10, 0xFFFFFFFF);
 
         int x0 = listX(), x1 = x0 + listW(), top = listTop();
@@ -325,7 +326,7 @@ public class PresetsScreen extends Screen {
                 m.translate(ox, oy);
                 float s = z / texture.sub;
                 m.scale(s, s);
-                ctx.blit(RenderPipelines.GUI_TEXTURED, texture.id(), 0, 0, 0f, 0f, texture.width, texture.height, texture.width, texture.height);
+                ctx.blit(GuiPipeline.TEXTURED, texture.id(), 0, 0, 0f, 0f, texture.width, texture.height, texture.width, texture.height);
                 m.popMatrix();
                 ctx.disableScissor();
             }

@@ -55,7 +55,7 @@ public final class CurveGenNeoForgeClient implements ClientPlatform {
                 Identifier.fromNamespaceAndPath("curvegen", "block_colours"), (ResourceManagerReloadListener) _ -> ColorIndex.clear()));
 
         modBus.addListener(RegisterGuiLayersEvent.class, event -> event.registerAboveAll(
-                Identifier.fromNamespaceAndPath("curvegen", "placement"), (graphics, _) -> {
+                Identifier.fromNamespaceAndPath("curvegen", "placement"), graphics -> {
                     if (Minecraft.getInstance().gui.hud.isHidden()) return;
                     Editor.renderHud(graphics);
                     Capture.renderHud(graphics);

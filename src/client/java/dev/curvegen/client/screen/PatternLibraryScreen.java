@@ -156,17 +156,18 @@ public class PatternLibraryScreen extends Screen {
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor ctx, int mouseX, int mouseY, float delta) {
-        super.extractBackground(ctx, mouseX, mouseY, delta);
+    public void extractBackground(GuiGraphicsExtractor ctx) {
+        super.extractBackground(ctx);
         ctx.fill(0, 0, width, height, 0x80101317);
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor ctx, int mx, int my, float delta) {
+    public void extractRenderState(GuiGraphicsExtractor ctx) {
+        int mx = ctx.mouseX(), my = ctx.mouseY();
         int hover = rowAt(mx, my);
         Pattern target = hover >= 0 ? patternAt(hover) : S.paint.pattern;
         picture.poll(with(target));
-        super.extractRenderState(ctx, mx, my, delta);
+        super.extractRenderState(ctx);
         ctx.text(font, title, listX(), 10, 0xFFFFFFFF);
 
         int x0 = listX(), x1 = x0 + listW();

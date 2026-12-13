@@ -78,8 +78,9 @@ public class BlockPickerScreen extends Screen {
     private int visibleRows() { return Math.max(1, (gridBottom() - gridTop()) / CELL); }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor ctx, int mx, int my, float delta) {
-        super.extractRenderState(ctx, mx, my, delta);
+    public void extractRenderState(GuiGraphicsExtractor ctx) {
+        int mx = ctx.mouseX(), my = ctx.mouseY();
+        super.extractRenderState(ctx);
         ctx.text(font, title, M, 8, 0xFFFFFFFF);
         String info = tr("curvegen.screen.s_of_s_blocks", shown.size(), all.size());
         ctx.text(font, info, width - M - font.width(info), 30, 0xFF9AA5B3, false);

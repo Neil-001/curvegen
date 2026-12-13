@@ -15,7 +15,7 @@ import dev.curvegen.core.paint.Painter2D;
 import java.util.concurrent.Future;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.Component;
 
 public final class PaintPicture {
@@ -107,7 +107,7 @@ public final class PaintPicture {
             m.translate(ox, oy);
             float s = z / texture.sub;
             m.scale(s, s);
-            ctx.blit(RenderPipelines.GUI_TEXTURED, texture.id(), 0, 0, 0f, 0f, texture.width, texture.height, texture.width, texture.height);
+            ctx.blit(GuiPipeline.TEXTURED, texture.id(), 0, 0, 0f, 0f, texture.width, texture.height, texture.width, texture.height);
             m.popMatrix();
             ctx.disableScissor();
         }

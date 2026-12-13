@@ -17,12 +17,12 @@ import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
-import net.minecraft.tags.FluidTags;
 import net.minecraft.util.ARGB;
 import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.FogType;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
@@ -100,7 +100,7 @@ public final class Hologram {
 
     public static boolean free(BlockState current) { return current.isAir() || current.canBeReplaced(); }
 
-    private static boolean underWater(Minecraft mc, BlockPos p) { return mc.level.getFluidState(p).is(FluidTags.WATER); }
+    private static boolean underWater(Minecraft mc, BlockPos p) { return mc.level.getFluidState(p).getType().getFogType() == FogType.WATER; }
 
     public void refresh(Minecraft mc, BlockPos origin, boolean overwrite, boolean carving) {
         List<Entry> place = new ArrayList<>(), wet = new ArrayList<>(), dry = new ArrayList<>();

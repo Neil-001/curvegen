@@ -42,7 +42,7 @@ public class CurveGenFabricClient implements ClientModInitializer, ClientPlatfor
         ResourceLoader.get(PackType.CLIENT_RESOURCES).registerReloadListener(Identifier.fromNamespaceAndPath("curvegen", "block_colours"),
                 (ResourceManagerReloadListener) _ -> ColorIndex.clear());
 
-        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("curvegen", "placement"), (dc, _) -> {
+        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("curvegen", "placement"), dc -> {
             Editor.renderHud(dc);
             Capture.renderHud(dc);
         });

@@ -9,7 +9,7 @@ repositories {
 			ivy {
 				name = 'Chroma Studio releases'
 				url = 'https://github.com/Neil-001/chroma-studio/releases/download/'
-				patternLayout { artifact '[revision]+mc26.3/[module]-[revision].[ext]' }
+				patternLayout { artifact '[revision]+mc26.4/[module]-[revision].[ext]' }
 				metadataSources { artifact() }
 			}
 		}

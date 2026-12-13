@@ -1,6 +1,6 @@
 # Curve Generator
 
-Curve Generator builds 2D and 3D shapes in Minecraft Java 26.3. It ships for Fabric and NeoForge and supports previews, in-world editing, painting, operator-only placement and Litematica export.
+Curve Generator builds 2D and 3D shapes in Minecraft Java 26.4. It ships for Fabric and NeoForge and supports previews, in-world editing, painting, operator-only placement and Litematica export.
 
 ## Build
 
@@ -26,18 +26,18 @@ Run focused tests with `./gradlew :fabric:test --tests '<class>'`. Use `./gradle
 
 ## Branch workflow
 
-Open feature, fix and documentation PRs against `main`. Prepare the 26.3 version and changelog there, then cut `release/26.3-<version>` from the tested commit and open one promotion PR against `26.3/stable`. Keep that branch at the chosen version as development continues on `main`. Use a merge commit for promotions so stable retains the ancestry needed for the next release. Feature PRs may be squashed.
+Open feature, fix and documentation PRs against `main`. Prepare the 26.4 version and changelog there, then cut `release/26.4-<version>` from the tested commit and open one promotion PR against `26.4/stable`. Keep that branch at the chosen version as development continues on `main`. Use a merge commit for promotions so stable retains the ancestry needed for the next release. Feature PRs may be squashed.
 
-To resolve a promotion conflict, merge `origin/26.3/stable` into the release branch, preserve the intended release contents and rerun the checks. Bring release fixes back to `main`. Hotfixes may target stable when they must ship before the next promotion. Bring those fixes back too.
+To resolve a promotion conflict, merge `origin/26.4/stable` into the release branch, preserve the intended release contents and rerun the checks. Bring release fixes back to `main`. Hotfixes may target stable when they must ship before the next promotion. Bring those fixes back too.
 
-Port a tested release to each older line as one commit on top of that release, then open a PR to the line's stable branch and merge it with a merge commit. The older lines are `1.21.1/stable` for Minecraft 1.21 and 1.21.1, `1.21.11/stable` and `26.2/stable`. Use the same process for 26.3 once `main` moves to a newer line. Keep the retired `1.21.x/stable` as history.
+Port a tested release to each older line as one commit on top of that release, then open a PR to the line's stable branch and merge it with a merge commit. The older lines are `1.21.1/stable` for Minecraft 1.21 and 1.21.1, `1.21.11/stable`, `26.2/stable` and `26.3/stable`. Use the same process for 26.4 once `main` moves to a newer line. Keep the retired `1.21.x/stable` as history.
 
 ## Releasing
 
 Only `*/stable` branches publish. Keep `RELEASE_MAIN` unset here. Chroma Studio shares the release workflows and scripts but publishes from `main`. Apply changes to those files in both repositories.
 
 1. Bump `mod_version` in `gradle.properties` and add `# <version>` at the top of `CHANGELOG.md`. Use `-beta.1` or `-alpha.1` for prereleases. Prepare current releases on `main` and older releases in a PR to their stable branch.
-2. After the release PR merges and stable's checks pass, run `gh workflow run release.yml --ref main -f branches=26.3/stable -f dry_run=true`. Check the summary's jars and notes, then run it again without `dry_run`.
+2. After the release PR merges and stable's checks pass, run `gh workflow run release.yml --ref main -f branches=26.4/stable -f dry_run=true`. Check the summary's jars and notes, then run it again without `dry_run`.
 3. If the description or gallery changed, follow the [listing release steps](listing/README.md).
 
 The changelog supplies the notes for Modrinth, CurseForge and GitHub. Start with a short paragraph for players. Under `## Features` and `## Fixes`, give each player-facing PR one bullet ending in its number, such as `(#21)`. Omit CI, refactors and docs.
