@@ -21,7 +21,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 
-/** Pick the block used for one piece type. */
 public class BlockPickerScreen extends Screen {
     private enum Sort { NAME, COLOUR }
 
@@ -42,7 +41,6 @@ public class BlockPickerScreen extends Screen {
         this.all = BlockChoices.candidates(family);
     }
 
-    /** Colour the list is sorted against: the colour you picked, or the current block's own colour. */
     private int reference() {
         return BlockChoices.pickedColor >= 0 ? BlockChoices.pickedColor : ColorIndex.of(BlockChoices.CHOICE.get(family));
     }
@@ -80,8 +78,9 @@ public class BlockPickerScreen extends Screen {
     private int visibleRows() { return Math.max(1, (gridBottom() - gridTop()) / CELL); }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor ctx, int mx, int my, float delta) {
-        super.extractRenderState(ctx, mx, my, delta);
+    public void extractRenderState(GuiGraphicsExtractor ctx) {
+        int mx = ctx.mouseX(), my = ctx.mouseY();
+        super.extractRenderState(ctx);
         ctx.text(font, title, M, 8, 0xFFFFFFFF);
         String info = tr("curvegen.screen.s_of_s_blocks", shown.size(), all.size());
         ctx.text(font, info, width - M - font.width(info), 30, 0xFF9AA5B3, false);

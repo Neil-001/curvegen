@@ -37,7 +37,7 @@ class LangTest {
             @Override public String getOrDefault(String key, String fallback) { return entries.getOrDefault(key, fallback); }
             @Override public boolean has(String key) { return entries.containsKey(key); }
             @Override public boolean isDefaultRightToLeft() { return false; }
-            @Override public FormattedCharSequence getVisualOrder(FormattedText text) { return FormattedCharSequence.forward(text.getString(), net.minecraft.network.chat.Style.EMPTY); }
+            @Override public FormattedCharSequence getVisualOrder(FormattedText text) { return FormattedCharSequence.forward(text.getString(Integer.MAX_VALUE), net.minecraft.network.chat.Style.EMPTY); }
         };
     }
 
