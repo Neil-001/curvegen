@@ -67,7 +67,7 @@ import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.input.InputWithModifiers;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
@@ -1271,7 +1271,7 @@ public class CurveScreen extends ControlScreen {
         @Override public void onPress(InputWithModifiers input) { action.run(); }
 
         @Override
-        protected void extractContents(GuiGraphicsExtractor ctx, int mouseX, int mouseY, float delta) {
+        protected void extractContents(GuiGraphicsExtractor ctx) {
             extractDefaultSprite(ctx);
             int n = COG.length, x0 = getX() + (width - n) / 2, y0 = getY() + (height - n) / 2;
             for (int pass = 0; pass < 2; pass++) {
@@ -1373,9 +1373,10 @@ public class CurveScreen extends ControlScreen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor ctx, int mouseX, int mouseY, float delta) {
+    public void extractRenderState(GuiGraphicsExtractor ctx) {
+        int mouseX = ctx.mouseX(), mouseY = ctx.mouseY();
         poll();
-        super.extractRenderState(ctx, mouseX, mouseY, delta);
+        super.extractRenderState(ctx);
         for (Label l : labels) ctx.text(font, l.text, l.x, l.y, 0xFFC8CED6);
         for (Icon ic : icons) ctx.item(ic.stack, ic.x, ic.y);
         int hintLimit = tab == Tab.BLOCKS || tab == Tab.COUNT ? height - 30 : presetRowY() - 4;
@@ -1401,7 +1402,7 @@ public class CurveScreen extends ControlScreen {
             m.translate(panX, panY);
             float s = zoom / preview.sub;
             m.scale(s, s);
-            ctx.blit(RenderPipelines.GUI_TEXTURED, preview.id(), 0, 0, 0f, 0f, preview.width, preview.height, preview.width, preview.height);
+            ctx.blit(GuiPipeline.TEXTURED, preview.id(), 0, 0, 0f, 0f, preview.width, preview.height, preview.width, preview.height);
             m.popMatrix();
             drawHover(ctx, mouseX, mouseY);
             if (S.gen == Gen.BEZIER && tab == Tab.BEZIER) drawHandles(ctx);
@@ -1449,8 +1450,8 @@ public class CurveScreen extends ControlScreen {
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor ctx, int mouseX, int mouseY, float delta) {
-        super.extractBackground(ctx, mouseX, mouseY, delta);
+    public void extractBackground(GuiGraphicsExtractor ctx) {
+        super.extractBackground(ctx);
         ctx.fill(0, 0, width, height, 0x80101317);
     }
 

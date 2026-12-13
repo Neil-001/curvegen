@@ -60,7 +60,7 @@ abstract class ControlScreen extends Screen {
         @Override public void onPress(InputWithModifiers input) { action.run(); }
 
         @Override
-        protected void extractContents(GuiGraphicsExtractor ctx, int mouseX, int mouseY, float delta) {
+        protected void extractContents(GuiGraphicsExtractor ctx) {
             int x = getX(), y = getY();
             ctx.fill(x, y, x + width, y + height, !active ? 0xFF22262C : isHovered() ? 0xFF55606E : 0xFF3A424D);
             int c = active ? 0xFFE4E9EF : 0xFF4E5560, cx = x + width / 2, cy = y + height / 2;
@@ -118,7 +118,7 @@ abstract class ControlScreen extends Screen {
         if (v == 0) return false;
         for (Wheel w : wheels) {
             EditBox f = w.field;
-            if (!f.visible || mx < w.x0 || mx >= w.x1 || my < f.getY() || my >= f.getY() + f.getHeight()) continue;
+            if (!f.isVisible() || mx < w.x0 || mx >= w.x1 || my < f.getY() || my >= f.getY() + f.getHeight()) continue;
             if (!w.enabled.getAsBoolean() || focusOnly.contains(f) && !f.isFocused()) return false;
             w.turn.accept(v > 0 ? 1 : -1);
             return true;
@@ -168,9 +168,9 @@ abstract class ControlScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor ctx, int mouseX, int mouseY, float delta) {
+    public void extractRenderState(GuiGraphicsExtractor ctx) {
         for (Spinner sp : spinners) refresh(sp);
-        super.extractRenderState(ctx, mouseX, mouseY, delta);
+        super.extractRenderState(ctx);
     }
 
     @Override
@@ -178,7 +178,7 @@ abstract class ControlScreen extends Screen {
         if (event.button() == InputConstants.MOUSE_BUTTON_RIGHT)
             for (var e : reverse.entrySet()) {
                 AbstractWidget w = e.getKey();
-                if (w.active && w.visible && w.isMouseOver(event.x(), event.y())) {
+                if (w.active && w.isVisible() && w.isMouseOver(event.x(), event.y())) {
                     w.playDownSound(minecraft.getSoundManager());
                     e.getValue().run();
                     return true;

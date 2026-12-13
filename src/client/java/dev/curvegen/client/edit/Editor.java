@@ -879,7 +879,7 @@ public final class Editor {
             double hx = hologramOrigin[0] - ox, hy = hologramOrigin[1] - oy, hz = hologramOrigin[2] - oz;
             ms.pushPose();
             ms.translate(hx - cx, hy - cy, hz - cz);
-            boolean camWet = mc.gameRenderer.mainCamera().getFluidInCamera() == FogType.WATER;
+            boolean camWet = mc.gameRenderer.mainCamera().getFogType() == FogType.WATER;
             hologram.submit(out, ms, camWet, (float) ModSettings.hologramOpacity, cx - hx, cy - hy, cz - hz);
             ms.popPose();
         }

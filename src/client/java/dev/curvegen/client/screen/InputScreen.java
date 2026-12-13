@@ -113,18 +113,18 @@ public class InputScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor ctx, int mx, int my, float delta) {
+    public void extractRenderState(GuiGraphicsExtractor ctx) {
         int x = x0(), y = y0(), w = w();
         ctx.fill(x - 1, y - 1, x + w + 1, y + H + 1, 0xFF5A6472);
         ctx.fill(x, y, x + w, y + H, 0xFF1F252C);
         ctx.text(font, font.plainSubstrByWidth(title.getString(), w - 16), x + 8, y + 7, 0xFFFFFFFF);
         String note = problem != null ? problem : tr(HINT);
         ctx.text(font, font.plainSubstrByWidth(note, w - 16), x + 8, y + 45, problem != null ? 0xFFFF8098 : 0xFF9AA5B3, false);
-        super.extractRenderState(ctx, mx, my, delta);
+        super.extractRenderState(ctx);
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor ctx, int mx, int my, float delta) { }
+    public void extractBackground(GuiGraphicsExtractor ctx) { }
 
     @Override
     public boolean isPauseScreen() { return false; }

@@ -267,7 +267,8 @@ public class RadialScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor ctx, int mx, int my, float delta) {
+    public void extractRenderState(GuiGraphicsExtractor ctx) {
+        int mx = ctx.mouseX(), my = ctx.mouseY();
         wedges = build();
         int n = wedges.size(), cx = width / 2, cy = height / 2, hot = hovered(mx, my);
         boolean round = ModSettings.radialRound;
@@ -324,7 +325,7 @@ public class RadialScreen extends Screen {
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor ctx, int mx, int my, float delta) { }
+    public void extractBackground(GuiGraphicsExtractor ctx) { }
 
     @Override
     public boolean isPauseScreen() { return false; }

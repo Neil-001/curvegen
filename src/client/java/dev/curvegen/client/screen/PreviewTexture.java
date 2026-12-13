@@ -10,8 +10,6 @@ import dev.curvegen.core.Solver;
 import dev.curvegen.core.Target;
 import dev.curvegen.core.paint.Painted;
 import java.util.Map;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Block;
 
@@ -21,7 +19,7 @@ public final class PreviewTexture implements AutoCloseable {
     static final int BG = 0xFF1B1F25, STONE = 0xFFA9AAA6, GRID = 0x22FFFFFF, GRID_MAJOR = 0x55FFFFFF,
             AXIS = 0xAA6EA0FF, CURVE = 0xFFFF4D73;
 
-    private DynamicTexture tex;
+    private ImageTexture tex;
     private Identifier id;
     private static int nextId;
     public int width, height, sub;
@@ -46,11 +44,10 @@ public final class PreviewTexture implements AutoCloseable {
         if (tex == null || width != w || height != h) {
             close();
             id = Identifier.fromNamespaceAndPath("curvegen", "preview_" + nextId++);
-            tex = new DynamicTexture(id::toString, new NativeImage(w, h, false));
-            Minecraft.getInstance().getTextureManager().register(id, tex);
+            tex = new ImageTexture(id, w, h);
             width = w; height = h;
         }
-        NativeImage img = tex.getPixels();
+        NativeImage img = tex.pixels();
         img.fillRect(0, 0, w, h, BG);
 
         for (int j = 0; j < r.ny(); j++)
@@ -143,7 +140,7 @@ public final class PreviewTexture implements AutoCloseable {
 
     @Override
     public void close() {
-        if (id != null) Minecraft.getInstance().getTextureManager().release(id);
+        if (tex != null) tex.close();
         id = null; tex = null; width = height = 0;
     }
 }

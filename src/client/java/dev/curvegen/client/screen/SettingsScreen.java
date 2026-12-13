@@ -118,15 +118,15 @@ public class SettingsScreen extends ControlScreen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor ctx, int mouseX, int mouseY, float delta) {
-        super.extractRenderState(ctx, mouseX, mouseY, delta);
+    public void extractRenderState(GuiGraphicsExtractor ctx) {
+        super.extractRenderState(ctx);
         ctx.centeredText(font, title, width / 2, 11, 0xFFFFFFFF);
         for (Label l : labels) ctx.text(font, l.text, l.x, l.y, 0xFFC8CED6);
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor ctx, int mouseX, int mouseY, float delta) {
-        super.extractBackground(ctx, mouseX, mouseY, delta);
+    public void extractBackground(GuiGraphicsExtractor ctx) {
+        super.extractBackground(ctx);
         ctx.fill(0, 0, width, height, 0x80101317);
     }
 

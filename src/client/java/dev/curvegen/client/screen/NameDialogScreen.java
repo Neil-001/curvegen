@@ -87,10 +87,12 @@ public class NameDialogScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor ctx, int mx, int my, float delta) {
+    public void extractRenderState(GuiGraphicsExtractor ctx) {
         if (parent != null) {
-            parent.extractBackground(ctx, -1, -1, delta);
-            parent.extractRenderState(ctx, -1, -1, delta);
+            ctx.extractWithoutMouse(() -> {
+                parent.extractBackground(ctx);
+                parent.extractRenderState(ctx);
+            });
             ctx.nextStratum();
         }
         ctx.fill(0, 0, width, height, 0xA0000000);
@@ -100,11 +102,11 @@ public class NameDialogScreen extends Screen {
         ctx.text(font, title, x + 10, y + 9, 0xFFFFFFFF);
         if (state != null && state.note() != null)
             ctx.text(font, font.plainSubstrByWidth(state.note(), W - 20), x + 10, noteY(), state.allowed() ? 0xFFE0C07A : 0xFFFF8098, false);
-        for (var d : children()) if (d instanceof net.minecraft.client.gui.components.Renderable dr) dr.extractRenderState(ctx, mx, my, delta);
+        for (var d : children()) if (d instanceof net.minecraft.client.gui.components.Renderable dr) dr.extractRenderState(ctx);
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor ctx, int mx, int my, float delta) { }
+    public void extractBackground(GuiGraphicsExtractor ctx) { }
 
     @Override
     public void onClose() { minecraft.gui.setScreen(parent); }
