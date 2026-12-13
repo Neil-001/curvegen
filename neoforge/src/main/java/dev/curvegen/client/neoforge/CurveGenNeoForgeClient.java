@@ -34,7 +34,7 @@ import net.neoforged.neoforge.client.event.AddClientReloadListenersEvent;
 import net.neoforged.neoforge.client.event.ClientChatReceivedEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
-import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
+import net.neoforged.neoforge.client.event.RegisterHudLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
@@ -54,7 +54,7 @@ public final class CurveGenNeoForgeClient implements ClientPlatform {
         modBus.addListener(AddClientReloadListenersEvent.class, event -> event.addListener(
                 Identifier.fromNamespaceAndPath("curvegen", "block_colours"), (ResourceManagerReloadListener) _ -> ColorIndex.clear()));
 
-        modBus.addListener(RegisterGuiLayersEvent.class, event -> event.registerAboveAll(
+        modBus.addListener(RegisterHudLayersEvent.class, event -> event.registerAboveAll(
                 Identifier.fromNamespaceAndPath("curvegen", "placement"), graphics -> {
                     if (Minecraft.getInstance().gui.hud.isHidden()) return;
                     Editor.renderHud(graphics);
