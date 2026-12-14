@@ -1,7 +1,7 @@
 <div align="center">
 <h1>Curve Generator</h1>
   
-![Curve Generator, spelled out in blocks. Below it, an ellipse, a sine wave, a heart and a Bézier curve, each built from blocks, and then a torus turning.](listing/media/banner.gif)
+![Curve Generator. A Bézier curve made of blocks becomes a heart, fills with checks and then bricks, and turns into a spinning ring.](listing/media/banner.gif)
 <a href="https://www.curseforge.com/minecraft/mc-mods/curvegen"><img alt="Available on CurseForge" height="48" src="https://cdn.jsdelivr.net/gh/JMcrafter26/badges@main/src/assets/available/curseforge/cozy.svg"></a>
 </div>
 
