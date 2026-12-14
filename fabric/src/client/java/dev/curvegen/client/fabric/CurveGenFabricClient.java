@@ -31,19 +31,16 @@ import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.state.BlockState;
 
-/** Fabric's client entrypoint. */
 public class CurveGenFabricClient implements ClientModInitializer, ClientPlatform {
     @Override
     public void onInitializeClient() {
         CurveGenClient.init(this).forEach(KeyBindingHelper::registerKeyBinding);
         ClientTickEvents.END_CLIENT_TICK.register(CurveGenClient::tick);
-        // The editor draws after entities, before water, and keeps what goes over the water for after it.
         WorldRenderEvents.AFTER_ENTITIES.register(ctx -> {
             Editor.render(ctx.matrixStack(), ctx.camera().getPosition());
             Capture.render(ctx.matrixStack(), ctx.camera().getPosition());
         });
         WorldRenderEvents.AFTER_TRANSLUCENT.register(ctx -> Hologram.drawAfterWater());
-        // Block colours come from the active resource packs, so recompute them whenever packs change.
         ResourceManagerHelper.get(PackType.CLIENT_RESOURCES).registerReloadListener(new SimpleSynchronousResourceReloadListener() {
             @Override public ResourceLocation getFabricId() { return ResourceLocation.fromNamespaceAndPath("curvegen", "block_colours"); }
             @Override public void onResourceManagerReload(ResourceManager manager) { ColorIndex.clear(); }
@@ -53,7 +50,7 @@ public class CurveGenFabricClient implements ClientModInitializer, ClientPlatfor
             Editor.renderHud(dc);
             Capture.renderHud(dc);
         });
-        // Keeps the replies to the mod's own /setblock commands out of chat, on a server without the mod.
+
         ClientReceiveMessageEvents.ALLOW_GAME.register((message, overlay) -> !Placement.hidesFeedback(message, overlay));
     }
 
