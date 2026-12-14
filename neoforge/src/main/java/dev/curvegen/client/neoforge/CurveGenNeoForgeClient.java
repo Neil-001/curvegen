@@ -42,21 +42,18 @@ import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import net.neoforged.neoforge.common.NeoForge;
 
-/** NeoForge's client entrypoint. */
 @Mod(value = CurveGen.MOD_ID, dist = Dist.CLIENT)
 public final class CurveGenNeoForgeClient implements ClientPlatform {
     public CurveGenNeoForgeClient(IEventBus modBus, ModContainer container) {
         List<KeyMapping> keys = CurveGenClient.init(this);
-        // The mod list's Config button.
         container.registerExtensionPoint(IConfigScreenFactory.class, (mod, modList) -> new SettingsScreen(modList));
         modBus.addListener(RegisterKeyMappingsEvent.class, event -> {
             event.registerCategory(CurveGenClient.CATEGORY);
             keys.forEach(event::register);
         });
-        // Block colours come from the active resource packs, so recompute them whenever packs change.
+
         modBus.addListener(AddClientReloadListenersEvent.class, event -> event.addListener(
                 Identifier.fromNamespaceAndPath("curvegen", "block_colours"), (ResourceManagerReloadListener) manager -> ColorIndex.clear()));
-        // NeoForge draws modded layers even with the HUD hidden (F1). Fabric doesn't, so this checks for it.
         modBus.addListener(RegisterGuiLayersEvent.class, event -> event.registerAboveAll(
                 Identifier.fromNamespaceAndPath("curvegen", "placement"), (graphics, tick) -> {
                     if (Minecraft.getInstance().options.hideGui) return;
@@ -64,7 +61,6 @@ public final class CurveGenNeoForgeClient implements ClientPlatform {
                     Capture.renderHud(graphics);
                 }));
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, event -> CurveGenClient.tick(Minecraft.getInstance()));
-        // Capture, then the editor, takes a click or a scroll only when it uses it. Both events fire for screens too, which it leaves alone.
         NeoForge.EVENT_BUS.addListener(InputEvent.MouseButton.Pre.class, event -> {
             Minecraft mc = Minecraft.getInstance();
             if (mc.screen == null && mc.getOverlay() == null
@@ -75,14 +71,12 @@ public final class CurveGenNeoForgeClient implements ClientPlatform {
             Minecraft mc = Minecraft.getInstance();
             if (mc.screen == null && mc.getOverlay() == null && Editor.mouseScroll(event.getScrollDeltaY())) event.setCanceled(true);
         });
-        // Hold-to-type tells a new press from the repeats of a held key by seeing it come up, screen or no screen.
+
         NeoForge.EVENT_BUS.addListener(InputEvent.Key.class, event -> StepHold.keyEvent(event.getKeyEvent(), event.getAction()));
-        // Keeps the replies to the mod's own /setblock commands out of chat, on a server without the mod.
+
         NeoForge.EVENT_BUS.addListener(ClientChatReceivedEvent.System.class, event -> {
             if (Placement.hidesFeedback(event.getMessage(), event.isOverlay())) event.setCanceled(true);
         });
-        // The editor draws after entities, before water, and keeps what goes over the water for after it.
-        // Capture's outline goes with it.
         NeoForge.EVENT_BUS.addListener(RenderLevelStageEvent.AfterEntities.class,
                 event -> Editor.render(event.getPoseStack(), event.getLevelRenderState().cameraRenderState.pos));
         NeoForge.EVENT_BUS.addListener(RenderLevelStageEvent.AfterTripwireBlocks.class, event -> Hologram.drawAfterWater());
@@ -96,7 +90,6 @@ public final class CurveGenNeoForgeClient implements ClientPlatform {
     @Override public Path configDir() { return FMLPaths.CONFIGDIR.get(); }
     @Override public Path gameDir() { return FMLPaths.GAMEDIR.get(); }
     @Override public boolean isModLoaded(String id) { return ModList.get().isLoaded(id); }
-    // The colours are worked out without a world, so NeoForge's methods get an empty one.
     @Override public void modelParts(BlockStateModel model, BlockState state, RandomSource random, List<BlockModelPart> out) {
         model.collectParts(EmptyBlockAndTintGetter.INSTANCE, BlockPos.ZERO, state, random, out);
     }
