@@ -1,3 +1,14 @@
+# 3.0.1
+
+Curve Generator 3.0.1 fixes painting along small or broken-up 2D curves, torus size edits, dragging in the editor and command replies during placement. This version is for Minecraft 26.3 on Fabric and NeoForge.
+
+## Fixes
+
+- Replies to your own `/execute … run setblock` commands stay visible while a shape is being placed, and a pattern wraps correctly round the exact centre of an ellipsoid (#114)
+- Changing a torus's ring and then its tube before the preview updates keeps both new sizes (#115)
+- A pattern painted along a 2D curve now reaches every piece of the curve, including short pieces and equations that break into many parts. A damaged on or off setting in a saved paint file no longer changes your current paint choices (#116)
+- Dragging a point or a side of the hologram no longer lets rounding grow the box, and clicking in the 3D preview picks the point nearest the cursor (#117)
+
 # 3.0.0
 
 Curve Generator 3.0.0 paints shapes. A shape no longer has to be one block for each piece type: it can take its blocks from a pattern, a mix or a gradient, and the mod still picks slabs, stairs and the other pieces in the same material, so painting never changes the shape. Patterns come with the mod, from blocks you've built or from a picture, and a pattern's empty spots can be left open as holes. 3D Bézier curves can now be hollow. This version is for Minecraft 26.3 on Fabric and NeoForge.
