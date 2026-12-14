@@ -1,6 +1,6 @@
 <center>
 
-<img alt="Curve Generator, spelled out in blocks. Below it, an ellipse, a sine wave, a heart and a Bézier curve, each built from blocks, and then a torus turning." width="100%" src="https://raw.githubusercontent.com/Neil-001/curvegen/main/listing/media/banner.gif">
+<img alt="Curve Generator. A Bézier curve made of blocks becomes a heart, fills with checks and then bricks, and turns into a spinning ring." width="100%" src="https://raw.githubusercontent.com/Neil-001/curvegen/main/listing/media/banner.gif">
 
 <a href="https://fabricmc.net/"><img alt="Supported on Fabric" height="48" src="https://cdn.jsdelivr.net/npm/@intergrav/devins-badges@3/assets/cozy/supported/fabric_vector.svg"></a>
 <a href="https://neoforged.net/"><img alt="Supported on NeoForge" height="48" src="https://cdn.jsdelivr.net/npm/@intergrav/devins-badges@3/assets/cozy/supported/neoforge_vector.svg"></a>
