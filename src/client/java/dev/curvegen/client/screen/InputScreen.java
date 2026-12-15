@@ -3,39 +3,63 @@ package dev.curvegen.client.screen;
 import static dev.curvegen.client.Lang.tr;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import dev.curvegen.core.edit.Stepper;
 import java.util.function.Consumer;
 import java.util.function.DoubleConsumer;
 import java.util.function.UnaryOperator;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.AbstractButton;
+import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
-public class InputScreen extends Screen {
+public class InputScreen extends ControlScreen {
     private final String initial;
     private final int wantW;
     private final boolean number;
     private final UnaryOperator<String> check;
     private final Consumer<String> onConfirm;
+    /** The allowed values of a number box, shown under its field; null for a text box. */
+    private final Range range;
     private EditBox field;
+    private AbstractButton up, down;
+    private Button apply, cancel;
     private String problem;
     private KeyMapping held;
 
-    private static final int H = 58;
+    private record Range(boolean whole, double min, double max, String text) {}
+
+    private static final int HINT_COLOUR = 0xFF9AA5B3, ERROR = 0xFFFF8098, ARROW_W = 12, LINE = 12, TOP = 46;
     private static final String HINT = "curvegen.screen.enter_to_apply_escape_to_cancel";
 
-    private InputScreen(String title, String initial, int wantW, boolean number, UnaryOperator<String> check, Consumer<String> onConfirm) {
+    private InputScreen(String title, String initial, int wantW, Range range, UnaryOperator<String> check, Consumer<String> onConfirm) {
         super(Component.literal(title));
-        this.initial = initial; this.wantW = wantW; this.number = number; this.check = check; this.onConfirm = onConfirm;
+        this.initial = initial; this.wantW = wantW; this.number = range != null; this.range = range; this.check = check; this.onConfirm = onConfirm;
     }
 
     public static InputScreen number(String title, String initial, boolean whole, double min, double max, DoubleConsumer onConfirm) {
-        String range = tr(whole ? "curvegen.screen.a_whole_number_from_s_to_s" : "curvegen.screen.a_number_from_s_to_s", fmt(min), fmt(max));
-        return new InputScreen(title, initial, 150, true, v -> parse(v, whole, min, max) == null ? range : null,
+        String text = tr(whole ? "curvegen.screen.a_whole_number_from_s_to_s" : "curvegen.screen.a_number_from_s_to_s", fmt(min), fmt(max));
+        return new InputScreen(title, initial, 150, new Range(whole, min, max, text), v -> problem(v, whole, min, max),
                 v -> onConfirm.accept(parse(v, whole, min, max)));
+    }
+
+    private static String problem(String text, boolean whole, double min, double max) {
+        double v;
+        try {
+            v = Double.parseDouble(text.trim().replace(',', '.'));
+        } catch (NumberFormatException _) {
+            return tr("curvegen.screen.enter_a_number");
+        }
+        if (!Double.isFinite(v)) return tr("curvegen.screen.enter_a_number");
+        if (v > max) return tr("curvegen.screen.s_is_more_than_s", fmt(v), fmt(max));
+        if (v < min) return tr("curvegen.screen.s_is_less_than_s", fmt(v), fmt(min));
+        if (whole && v != Math.rint(v)) return tr("curvegen.screen.use_a_whole_number");
+        return null;
     }
 
     public InputScreen ignoring(KeyMapping key) {
@@ -44,7 +68,7 @@ public class InputScreen extends Screen {
     }
 
     public static InputScreen text(String title, String initial, UnaryOperator<String> check, Consumer<String> onConfirm) {
-        return new InputScreen(title, initial, 300, false, check, onConfirm);
+        return new InputScreen(title, initial, 300, null, check, onConfirm);
     }
 
     private static Double parse(String text, boolean whole, double min, double max) {
@@ -61,22 +85,72 @@ public class InputScreen extends Screen {
         return String.format(java.util.Locale.ROOT, "%.4f", v).replaceAll("0+$", "");
     }
 
-    private int w() { return Math.min(width - 12, Math.max(wantW, Math.max(font.width(title), font.width(tr(HINT))) + 16)); }
+    /** The note lines under the field: the range and a problem or key hint for a number, otherwise a problem or the key hint. */
+    private java.util.List<String> notes(int width) {
+        if (number) return java.util.List.of(range.text, problem != null ? problem : tr(HINT));
+        return problem != null ? TwoLines.of(font, problem, width).lines() : java.util.List.of(tr(HINT));
+    }
+    private int buttonsY() { return y0() + TOP + LINE * notes(w() - 16).size() + 2; }
+    private int h() { return buttonsY() + 28 - y0(); }
+    private int w() {
+        int text = Math.max(font.width(title), font.width(tr(HINT)));
+        if (number) text = Math.max(text, font.width(range.text));
+        int buttons = tw(tr("curvegen.screen.apply")) + tw(tr("curvegen.screen.cancel")) + 2 * 20 + 4;
+        return Math.min(width - 12, Math.max(wantW, Math.max(text, buttons) + 16));
+    }
     private int x0() { return (width - w()) / 2; }
-    private int y0() { return (height - H) / 2; }
+    /** The panel grows downwards with its notes, so the field stays put. */
+    private int y0() { return (height - 100) / 2; }
 
     @Override
     protected void init() {
         String text = field != null ? field.getValue() : initial;
-        field = new EditBox(font, x0() + 8, y0() + 20, w() - 16, 20, title);
+        field = new EditBox(font, x0() + 8, y0() + 20, w() - 16 - (number ? ARROW_W + 1 : 0), 20, title);
         field.setMaxLength(256);
         field.setValue(text);
         field.setCursorPosition(0);
         field.setHighlightPos(text.length());
-        field.setResponder(v -> problem = check.apply(v));
+        field.setInvertHighlightedTextColor(false);
+        field.setResponder(v -> {
+            problem = check.apply(v);
+            field.setTextColor(problem != null ? ERROR : 0xFFE0E0E0);
+        });
         addRenderableWidget(field);
+        if (number) {
+            int ax = field.getRight() + 1;
+            up = addRenderableWidget(arrow(ax, field.getY(), ARROW_W, 10, true, () -> nudge(1)));
+            down = addRenderableWidget(arrow(ax, field.getY() + 10, ARROW_W, 10, false, () -> nudge(-1)));
+            wheel(field, this::nudge, () -> true);
+        }
+        int right = x0() + w() - 8, cancelW = tw(tr("curvegen.screen.cancel")) + 20, applyW = tw(tr("curvegen.screen.apply")) + 20;
+        cancel = addRenderableWidget(Button.builder(Component.translatable("curvegen.screen.cancel"), _ -> onClose())
+                .bounds(right - cancelW, 0, cancelW, 20).build());
+        apply = addRenderableWidget(Button.builder(Component.translatable("curvegen.screen.apply"), _ -> submit())
+                .bounds(right - cancelW - 4 - applyW, 0, applyW, 20).build());
         setInitialFocus(field);
         problem = check.apply(text);
+        field.setTextColor(problem != null ? ERROR : 0xFFE0E0E0);
+    }
+
+    private void nudge(int dir) {
+        write(field, Stepper.step(current(), dir * (range.whole ? 1 : 0.1), range.min, range.max), range.whole);
+    }
+
+    @Override
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubled) {
+        boolean used = super.mouseClicked(event, doubled);
+        // Clicking an arrow would focus it, but typing should still reach the field.
+        if (getFocused() == up || getFocused() == down) setFocused(field);
+        return used;
+    }
+
+    /** The typed value for the arrows to step from, kept within the range when it is out of range or unreadable. */
+    private double current() {
+        try {
+            double v = Double.parseDouble(field.getValue().trim().replace(',', '.'));
+            if (Double.isFinite(v)) return Math.max(range.min, Math.min(range.max, v));
+        } catch (NumberFormatException _) { }
+        return Math.max(range.min, Math.min(range.max, 0));
     }
 
     private void submit() {
@@ -90,6 +164,7 @@ public class InputScreen extends Screen {
     public boolean keyPressed(KeyEvent event) {
         if (held != null && held.matches(event)) return true;
         if (event.isConfirmation()) { submit(); return true; }
+        if (number && (event.isUp() || event.isDown())) { nudge(event.isUp() ? 1 : -1); return true; }
         return super.keyPressed(event);
     }
 
@@ -114,13 +189,31 @@ public class InputScreen extends Screen {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor ctx) {
-        int x = x0(), y = y0(), w = w();
-        ctx.fill(x - 1, y - 1, x + w + 1, y + H + 1, 0xFF5A6472);
-        ctx.fill(x, y, x + w, y + H, 0xFF1F252C);
+        int x = x0(), y = y0(), w = w(), by = buttonsY();
+        apply.setY(by);
+        cancel.setY(by);
+        apply.active = problem == null;
+        apply.setTooltip(problem == null ? null : Tooltip.create(Component.literal(problem)));
+        if (number) {
+            double v = current();
+            up.active = v < range.max - 1e-9;
+            down.active = v > range.min + 1e-9;
+        }
+        BlockPickerScreen.panel(ctx, x, y, w, h());
         ctx.text(font, font.plainSubstrByWidth(title.getString(), w - 16), x + 8, y + 7, 0xFFFFFFFF);
-        String note = problem != null ? problem : tr(HINT);
-        ctx.text(font, font.plainSubstrByWidth(note, w - 16), x + 8, y + 45, problem != null ? 0xFFFF8098 : 0xFF9AA5B3, false);
         super.extractRenderState(ctx);
+        if (problem != null) ctx.outline(field.getX() - 1, field.getY() - 1, field.getWidth() + 2, field.getHeight() + 2, ERROR);
+        java.util.List<String> notes = notes(w - 16);
+        for (int i = 0; i < notes.size(); i++) {
+            String line = notes.get(i);
+            boolean error = problem != null && (number ? i == 1 : true);
+            ctx.text(font, font.plainSubstrByWidth(line, w - 16), x + 8, y + TOP + i * LINE, error ? ERROR : HINT_COLOUR, false);
+        }
+        if (!number && problem != null && TwoLines.of(font, problem, w - 16).cut()) {
+            int mx = ctx.mouseX(), my = ctx.mouseY();
+            if (mx >= x && mx < x + w && my >= y + TOP - 2 && my < by)
+                ctx.setTooltipForNextFrame(font, Component.literal(problem), mx, my);
+        }
     }
 
     @Override
