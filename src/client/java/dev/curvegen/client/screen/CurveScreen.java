@@ -58,6 +58,7 @@ import java.util.function.Function;
 import java.util.function.IntConsumer;
 import java.util.function.IntSupplier;
 import java.util.function.Supplier;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -192,12 +193,16 @@ public class CurveScreen extends ControlScreen {
         for (PreviewTexture.Colors c : PreviewTexture.Colors.values()) colourText = Math.max(colourText, tw(CommonComponents.optionNameValue(Component.translatable("curvegen.screen.colour"), colourName.apply(c)).getString()));
         int curveText = Math.max(tw(CommonComponents.optionNameValue(Component.translatable("curvegen.screen.curve"), CommonComponents.optionStatus(true)).getString()), tw(CommonComponents.optionNameValue(Component.translatable("curvegen.screen.curve"), CommonComponents.optionStatus(false)).getString()));
         int modeText = Math.max(tw(tr("curvegen.screen.2d")), tw(tr("curvegen.screen.3d")));
-        int pad = 12, gap = 4, cogW = 20;
-        for (;; pad -= 2) {
-            int tabsW = modeText + pad + 2 + 2 * MODE_GAP;
+        int pad = 12, gap = 4, cogW = 20, modeGap = MODE_GAP;
+        for (;;) {
+            int tabsW = modeText + pad + 2 + 2 * modeGap;
             for (String n : names) tabsW += tw(n) + pad + 2;
-            if (M + tabsW + gap + curveText + pad + gap + cogW + M <= width || pad <= 4) break;
-            if (gap > 2) gap--;
+            if (M + tabsW + gap + curveText + pad + gap + cogW + M <= width) break;
+            // Long translations shrink the padding, then the gaps around the dividers.
+            if (pad > 4) { pad -= 2; if (gap > 2) gap--; }
+            else if (modeGap > 2) modeGap -= 2;
+            else if (pad > 2) pad -= 2;
+            else break;
         }
         int tx = M;
         CycleButton<Boolean> mode = CycleButton.builder((Boolean v) -> Component.translatable(v ? "curvegen.screen.3d" : "curvegen.screen.2d"), mode3d)
@@ -207,13 +212,13 @@ public class CurveScreen extends ControlScreen {
         reverse.put(mode, () -> setMode(!mode3d));
         addRenderableWidget(mode);
         tx += modeText + pad + 2;
-        dividerX = tx + MODE_GAP / 2 - 1;
-        tx += MODE_GAP;
+        dividerX = tx + modeGap / 2 - 1;
+        tx += modeGap;
         for (int k = 0; k < names.length; k++) {
             Tab t = tabs[k];
             if (t == Tab.BLOCKS) {
-                dividerX2 = tx + MODE_GAP / 2 - 2;
-                tx += MODE_GAP;
+                dividerX2 = tx + modeGap / 2 - 2;
+                tx += modeGap;
             }
             int w = tw(names[k]) + pad;
             TabButton b = addRenderableWidget(new TabButton(tx, 6, w, 20, Component.literal(names[k]), tab == t, () -> switchTab(t)));
@@ -255,14 +260,15 @@ public class CurveScreen extends ControlScreen {
             if (outlineInStrip) strip.add(paint);
         }
         if (outlineInStrip) {
-            // With every preview control in the strip, share its spare width so the row spans the card.
-            int used = 4 * (strip.size() - 1);
-            for (AbstractWidget w : strip) used += w.getWidth();
-            int spare = room - used, x = cx0() + 2;
-            for (int k = 0; k < strip.size(); k++) {
+            // With every preview control in the strip, the row spans the card: equal widths when every label fits, else shared spare width.
+            int n = strip.size(), used = 4 * (n - 1), widest = 0;
+            for (AbstractWidget w : strip) { used += w.getWidth(); widest = Math.max(widest, w.getWidth()); }
+            int even = (room - 4 * (n - 1)) / n, spare = room - used, x = cx0() + 2;
+            for (int k = 0; k < n; k++) {
                 AbstractWidget w = strip.get(k);
                 w.setX(x);
-                w.setWidth(w.getWidth() + spare / strip.size() + (k < spare % strip.size() ? 1 : 0));
+                int share = widest <= even ? even - w.getWidth() + (k < (room - 4 * (n - 1)) % n ? 1 : 0) : spare / n + (k < spare % n ? 1 : 0);
+                w.setWidth(w.getWidth() + share);
                 x += w.getWidth() + 4;
             }
         }
@@ -970,8 +976,8 @@ public class CurveScreen extends ControlScreen {
     }
 
     private void sizes3(int row, String[] names, String[] tips, IntSupplier[] get, IntConsumer[] set, BooleanSupplier[] on, String offTip) {
-        // Size the label slot from the letters so three-digit sizes still fit at the narrowest panel.
-        int cell = (panelW + 3) / 3, lw = Math.max(tw(names[0]), Math.max(tw(names[1]), tw(names[2]))) + 3;
+        // Line the fields up with the rows above, at 12 pixels, unless a wider letter needs more. A 4-pixel gap leaves room for three digits.
+        int cell = (panelW + 3) / 3, lw = Math.max(12, Math.max(tw(names[0]), Math.max(tw(names[1]), tw(names[2]))) + 3);
         for (int k = 0; k < 3; k++) {
             int x = M + k * cell;
             label3(x, row, names[k], on[k]);
@@ -1504,6 +1510,8 @@ public class CurveScreen extends ControlScreen {
             if (selected) {
                 ctx.fill(x + 1, y + 1, x + width - 1, y + height - 1, 0x503F7BE0);
                 ctx.fill(x + 1, y + height - 3, x + width - 1, y + height - 1, ACCENT);
+                // The open tab skips the highlighted sprite, so mark keyboard focus with a white frame instead.
+                if (isFocused() && !Minecraft.getInstance().getLastInputType().isMouse()) ctx.outline(x, y, width, height, 0xFFFFFFFF);
             } else if (shape) {
                 ctx.fill(x + 1, y + height - 2, x + width - 1, y + height - 1, ACCENT);
             } else if (primary && (active || lit)) {
@@ -1599,9 +1607,10 @@ public class CurveScreen extends ControlScreen {
 
     private void fitView() {
         if (result == null) return;
-        // Keep a margin so end blocks of a wide curve stay clear of the card edge.
-        float cw = cx1() - cx0() - 24, ch = py1() - cy0() - 12 - 16;
-        zoom = Math.max(0.5f, Math.min(64f, Math.min(cw / result.nx(), ch / result.ny())));
+        // Keep a margin so end blocks of a wide curve stay clear of the card edge, unless the shape needs the room to fit.
+        float cw = cx1() - cx0() - 24, ch = py1() - cy0() - 12 - 16, fit = Math.min(cw / result.nx(), ch / result.ny());
+        if (fit < 0.5f) fit = Math.min((cw + 16) / result.nx(), (ch + 6) / result.ny());
+        zoom = Math.max(0.5f, Math.min(64f, fit));
         panX = cx0() + (cx1() - cx0() - result.nx() * zoom) / 2f;
         panY = cy0() + 12 + (py1() - cy0() - 12 - result.ny() * zoom) / 2f;
         autoFit = false;
@@ -1684,7 +1693,8 @@ public class CurveScreen extends ControlScreen {
             line = tr("curvegen.screen.status_2d_short", total, e[0], e[1], String.format(java.util.Locale.ROOT, "%.1f", pct));
             // Drop the span before the percentage when the line is too narrow; the tooltip keeps both.
             if (tw(decorate2(line)) > x1 - x0 - 6) line = tr("curvegen.screen.status_2d_compact", total, String.format(java.util.Locale.ROOT, "%.1f", pct));
-            if (result.floor()) line = tr("curvegen.screen.status_above", line);
+            // The floor prefix goes before the percentage would.
+            if (result.floor() && tw(tr("curvegen.screen.status_above", line)) <= x1 - x0 - 6) line = tr("curvegen.screen.status_above", line);
             if (job != null) line = tr("curvegen.screen.status_updating", line);
         }
         if (status != null && System.currentTimeMillis() < statusUntil) { line = status; full = null; color = 0xFFFFE08A; }
@@ -1753,15 +1763,28 @@ public class CurveScreen extends ControlScreen {
 
     private void dashedLine(GuiGraphicsExtractor ctx, float x1, float y1, float x2, float y2) { dashedLine(ctx, x1, y1, x2, y2, 0xAA6EA0FF); }
 
+    /** Dots every 3 pixels in pairs. Clips to the preview first, so a far-off point cannot make the loop huge. */
     private void dashedLine(GuiGraphicsExtractor ctx, float x1, float y1, float x2, float y2, int argb) {
-        float len = (float) Math.hypot(x2 - x1, y2 - y1);
-        int steps = (int) (len / 3);
-        for (int q = 0; q <= steps; q++) {
+        double dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy);
+        if (!Double.isFinite(len)) return;
+        double[] t = {0, 1};
+        if (!clip(-dx, x1 - cx0(), t) || !clip(dx, cx1() - 1 - x1, t) || !clip(-dy, y1 - (cy0() + 12), t) || !clip(dy, py1() - 1 - y1, t)) return;
+        long first = (long) Math.ceil(t[0] * len / 3), last = (long) Math.floor(t[1] * len / 3);
+        for (long q = first; q <= last; q++) {
             if ((q / 2) % 2 == 1) continue;
-            float u = steps == 0 ? 0 : (float) q / steps;
-            int x = Math.round(x1 + (x2 - x1) * u), y = Math.round(y1 + (y2 - y1) * u);
+            double u = len == 0 ? 0 : q * 3 / len;
+            int x = (int) Math.round(x1 + dx * u), y = (int) Math.round(y1 + dy * u);
             ctx.fill(x, y, x + 1, y + 1, argb);
         }
+    }
+
+    /** One Liang-Barsky step: narrows {@code t} to where {@code p * t <= q}. */
+    private static boolean clip(double p, double q, double[] t) {
+        if (p == 0) return q >= 0;
+        double r = q / p;
+        if (p < 0) { if (r > t[1]) return false; t[0] = Math.max(t[0], r); }
+        else { if (r < t[0]) return false; t[1] = Math.min(t[1], r); }
+        return true;
     }
 
     @Override
