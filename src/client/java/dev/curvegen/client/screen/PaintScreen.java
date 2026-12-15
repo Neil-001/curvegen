@@ -40,7 +40,7 @@ import net.minecraft.network.chat.Component;
 
 public class PaintScreen extends ControlScreen {
     private static final ShapeSettings S = CurveGenClient.SETTINGS;
-    private static final int M = 6, TOP = 24, ROWS = 8, NUM = 36, GAP = 4, PAD = 8, GROUP = 6, SETTINGS_ROW = 3;
+    private static final int M = 6, TOP = 24, ROWS = 8, NUM = 36, COLUMNS = 8, PAD = 8, GROUP = 6, SETTINGS_ROW = 3;
     private final Screen parent;
 
     private int pw, pitch, h, fieldW, rightW, statusRow;
@@ -67,7 +67,7 @@ public class PaintScreen extends ControlScreen {
     private static Component edgesName(Edges e) { return Component.translatable("curvegen.paint.edges." + e.name().toLowerCase(Locale.ROOT)); }
 
     private int y(int row) { return TOP + row * pitch + (row >= SETTINGS_ROW ? GROUP : 0); }
-    private int leftW() { return pw - GAP - rightW; }
+    private int leftW() { return pw - COLUMNS - rightW; }
     private int rightX() { return M + pw - rightW; }
     private int pvX0() { return M + pw + 8; }
     private int pvY1() { return height - 32; }
@@ -83,21 +83,19 @@ public class PaintScreen extends ControlScreen {
         for (Mapping m : Mapping.values()) need = Math.max(need, opt(tr("curvegen.paint.mapping"), mappingName(m)) + PAD);
         int left = 0;
         for (Fit f : Fit.values()) left = Math.max(left, opt(tr("curvegen.paint.fit"), fitName(f)) + PAD);
+        for (Edges e : Edges.values()) left = Math.max(left, opt(tr("curvegen.paint.edges"), edgesName(e)) + PAD);
         for (String k : new String[]{"curvegen.paint.turn", "curvegen.paint.along", "curvegen.paint.patch"}) left = Math.max(left, tw(tr(k)) + 3 + fieldW);
-        need = Math.max(need, left + GAP + rightWidth());
+        need = Math.max(need, left + COLUMNS + rightWidth());
         for (Empty e : Empty.values()) need = Math.max(need, opt(tr("curvegen.paint.empty"), emptyName(e)) + PAD);
         need = Math.max(need, onOffWidth(tr("curvegen.paint.one_material")) + PAD);
         for (Arrange a : Arrange.values()) need = Math.max(need, opt(tr("curvegen.paint.arrange"), arrangeName(a)) + PAD);
         for (Flow f : Flow.values()) need = Math.max(need, opt(tr("curvegen.paint.flow"), flowName(f)) + PAD);
-        int edges = 0;
-        for (Edges e : Edges.values()) edges = Math.max(edges, opt(tr("curvegen.paint.edges"), edgesName(e)));
-        need = Math.max(need, onOffWidth(tr("curvegen.paint.reverse")) + PAD + GAP + edges + PAD);
         need = Math.max(need, tw(tr("curvegen.paint.open_chroma")) + PAD);
         return Math.min(need, width / 2);
     }
 
     private int rightWidth() {
-        int w = Math.max(onOffWidth(tr("curvegen.paint.mirror")), tw(tr("curvegen.paint.shuffle"))) + PAD;
+        int w = Math.max(Math.max(onOffWidth(tr("curvegen.paint.mirror")), onOffWidth(tr("curvegen.paint.reverse"))), tw(tr("curvegen.paint.shuffle"))) + PAD;
         for (String k : new String[]{"curvegen.paint.size", "curvegen.paint.across"}) w = Math.max(w, tw(tr(k)) + 3 + fieldW);
         return w;
     }
@@ -119,7 +117,7 @@ public class PaintScreen extends ControlScreen {
         swatchY = -1;
         fieldW = Math.max(NUM, tw("-" + Paint.MAX_SLIDE) + 10 + ARROW_SLOT);
         pw = panelWidth();
-        rightW = Math.min(rightWidth(), (pw - GAP) / 2);
+        rightW = Math.min(rightWidth(), (pw - COLUMNS) / 2);
         pitch = Math.min(22, (height - 30 - TOP - 12 - GROUP) / ROWS);
         h = Math.min(20, pitch - 1);
         lineShown = picture.line();
@@ -247,15 +245,9 @@ public class PaintScreen extends ControlScreen {
         add(cycler(flows, p.flowFor(wraps), PaintScreen::flowName, M, y(3), pw, tr("curvegen.paint.flow"), v -> S.paint.flow = v),
                 ok, wraps ? tr("curvegen.paint.flow_tip") : tr("curvegen.paint.flow_tip") + '\n' + '\n' + tr("curvegen.paint.flow_no_wrap_tip"), needs);
 
-        int reverseText = onOffWidth(tr("curvegen.paint.reverse")), edgesText = 0;
-        for (Edges e : Edges.values()) edgesText = Math.max(edgesText, opt(tr("curvegen.paint.edges"), edgesName(e)));
-        int pad = PAD, gap = GAP;
-        while (reverseText + edgesText + 2 * pad + gap > pw && pad > 4) pad -= 2;
-        if (reverseText + edgesText + 2 * pad + gap > pw) gap = 2;
-        int reverseW = reverseText + pad, edgesW = pw - gap - reverseW;
-        add(toggle(p.reverse, M, y(4), reverseW, tr("curvegen.paint.reverse"), v -> S.paint.reverse = v), ok, tr("curvegen.paint.reverse_tip"), needs);
-        add(cycler(List.of(Edges.values()), p.edges, PaintScreen::edgesName, M + reverseW + gap, y(4), edgesW, tr("curvegen.paint.edges"),
+        add(cycler(List.of(Edges.values()), p.edges, PaintScreen::edgesName, M, y(4), leftW(), tr("curvegen.paint.edges"),
                 v -> S.paint.edges = v), ok, tr("curvegen.paint.edges_tip"), needs);
+        add(toggle(p.reverse, rightX(), y(4), rightW, tr("curvegen.paint.reverse"), v -> S.paint.reverse = v), ok, tr("curvegen.paint.reverse_tip"), needs);
 
         add(Button.builder(Component.translatable("curvegen.paint.open_chroma"),
                 _ -> Chroma.openGradientTab(S.paint.gradient == null ? null : S.paint.gradient.name)).bounds(M, y(5), pw, h).build(), ok, tr("curvegen.paint.open_chroma_tip"), needs);
@@ -320,16 +312,18 @@ public class PaintScreen extends ControlScreen {
         if (S.paint.fit == null && picture.line() != lineShown) rebuildWidgets();
     }
 
-    private String[] status() {
+    private record Status(String line, String sub, String tip) {}
+
+    private Status status() {
         if (S.paint.source == Source.GRADIENT && !Chroma.available())
-            return S.paint.on() ? new String[]{tr("curvegen.paint.status_gradient_locked"), tr("curvegen.paint.status_gradient_saved")}
-                    : new String[]{tr("curvegen.paint.needs_chroma"), null};
-        if (S.paint.source == Source.GRADIENT && !S.paint.on()) return new String[]{tr("curvegen.paint.status_no_gradient"), null};
-        if (!S.paint.on()) return new String[]{tr("curvegen.paint.status_off"), tr("curvegen.paint.source_tip")};
-        if (picture.error() != null) return new String[]{"", null};
+            return S.paint.on() ? new Status(tr("curvegen.paint.status_gradient_locked"), null, tr("curvegen.paint.status_gradient_saved"))
+                    : new Status(tr("curvegen.paint.needs_chroma"), null, null);
+        if (S.paint.source == Source.GRADIENT && !S.paint.on()) return new Status(tr("curvegen.paint.status_no_gradient"), null, null);
+        if (!S.paint.on()) return new Status(tr("curvegen.paint.status_off"), tr("curvegen.paint.status_off_hint"), tr("curvegen.paint.source_tip"));
+        if (picture.error() != null) return new Status("", null, null);
         Painted painted = picture.painted();
         Paint paint = picture.paintedFor();
-        if (painted == null || !paint.on()) return new String[]{tr("curvegen.screen.working"), null};
+        if (painted == null || !paint.on()) return new Status(tr("curvegen.screen.working"), null, null);
         boolean colours = paint.source == Source.PATTERN && paint.pattern.colourOnly();
         StringBuilder tip = new StringBuilder();
         Why[] sections = colours ? new Why[]{Why.CLOSEST, Why.EMPTY, Why.BLOCKS_TAB, Why.GAP} : new Why[]{Why.CLOSEST, Why.BLOCKS_TAB, Why.GAP};
@@ -347,16 +341,22 @@ public class PaintScreen extends ControlScreen {
         if (tip.isEmpty()) tip.append(tr("curvegen.paint.why.none"));
         long open = painted.open(), total = painted.total();
         if (open > 0) tip.append('\n').append('\n').append(tr("curvegen.paint.why.open", open));
+        String hover = tr("curvegen.paint.status_hover");
         if (colours) {
             long matched = painted.closest() + painted.sum(Why.OWN);
             String line = matched == total
                     ? open > 0 ? tr("curvegen.paint.status_colours_open", total, open) : tr("curvegen.paint.status_colours", total)
                     : open > 0 ? tr("curvegen.paint.status_colours_some_open", matched, total, open) : tr("curvegen.paint.status_colours_some", matched, total);
-            return new String[]{line, tip.toString()};
+            return new Status(line, hover, tip.toString());
         }
-        if (open == 0 && painted.closest() == 0) return new String[]{tr("curvegen.paint.status_exact", total), tip.toString()};
-        if (open == 0) return new String[]{tr("curvegen.paint.status", painted.closest(), total), tip.toString()};
-        return new String[]{tr("curvegen.paint.status_open", painted.closest(), total, open), tip.toString()};
+        if (open == 0 && painted.closest() == 0) return new Status(tr("curvegen.paint.status_exact", total), hover, tip.toString());
+        if (open == 0) return new Status(tr("curvegen.paint.status", painted.closest(), total), hover, tip.toString());
+        return new Status(tr("curvegen.paint.status_open", painted.closest(), total, open), hover, tip.toString());
+    }
+
+    private static void paragraph(StringBuilder text, String more) {
+        if (!text.isEmpty()) text.append('\n').append('\n');
+        text.append(more);
     }
 
     @Override
@@ -371,9 +371,9 @@ public class PaintScreen extends ControlScreen {
         poll();
         super.extractRenderState(ctx);
         ctx.text(font, title, M, 10, 0xFFFFFFFF);
-        for (Label l : labels) ctx.text(font, l.text, l.x, l.y, l.active ? 0xFFC8CED6 : 0xFF808A96);
+        for (Label l : labels) ctx.text(font, l.text, l.x, l.y, l.active ? 0xFFC8CED6 : 0xFF9AA3AE);
         int rule = y(2) + h + (pitch - h + GROUP) / 2;
-        ctx.fill(M, rule, M + pw, rule + 1, 0x40FFFFFF);
+        ctx.fill(M, rule, M + pw, rule + 1, 0x70FFFFFF);
         if (swatchY >= 0) {
             ctx.fill(M, y(1), M + 18, y(1) + h, 0xFF15181D);
             ctx.outline(M, y(1), 18, h, 0xFF3A424D);
@@ -384,18 +384,21 @@ public class PaintScreen extends ControlScreen {
         }
         else if (swatchY >= 0) PatternLibraryScreen.drawSwatch(ctx, S.paint.pattern, M + 1, swatchY, 16);
 
-        String[] status = status();
-        int top = y(statusRow) + 1;
-        TwoLines two = TwoLines.of(font, status[0], pw - 10);
-        int shown = two.lines().size(), bottom = top + 7 + 10 * shown;
-        String statusTip = two.cut() ? status[1] == null ? status[0] : status[0] + '\n' + '\n' + status[1] : status[1];
-        if (shown > 0 && two.width(font) > 0) {
+        Status status = status();
+        if (!status.line().isEmpty()) {
+            int top = y(statusRow) + 1, bottom = top + 27, textW = pw - 10;
+            TwoLines two = TwoLines.of(font, status.line(), textW);
+            String sub = two.lines().size() == 1 ? status.sub() : null;
+            boolean subCut = sub != null && tw(sub) > textW;
             ctx.fill(M, top, M + pw, bottom, 0xB0000000);
-            for (int k = 0; k < shown; k++) ctx.text(font, two.lines().get(k), M + 5, top + 4 + k * 10, 0xFFC8CED6, true);
-            if (statusTip != null && shown == 1 && two.width(font) + 8 + tw("?") <= pw - 10)
-                ctx.text(font, "?", M + pw - 5 - tw("?"), top + 4, 0xFF808A96, true);
-            if (statusTip != null && mx >= M && mx < M + pw && my >= top && my < bottom)
-                ctx.setTooltipForNextFrame(font.split(Component.literal(statusTip), 240), mx, my);
+            for (int k = 0; k < two.lines().size(); k++) ctx.text(font, two.lines().get(k), M + 5, top + 4 + k * 10, 0xFFE4E9EF, true);
+            if (sub != null) ctx.text(font, subCut ? font.plainSubstrByWidth(sub, textW - tw("…")) + "…" : sub, M + 5, top + 14, 0xFF9AA5B3, true);
+            StringBuilder tip = new StringBuilder();
+            if (two.cut()) tip.append(status.line());
+            if (subCut || status.sub() != null && sub == null) paragraph(tip, status.sub());
+            if (status.tip() != null) paragraph(tip, status.tip());
+            if (!tip.isEmpty() && mx >= M && mx < M + pw && my >= top && my < bottom)
+                ctx.setTooltipForNextFrame(font.split(Component.literal(tip.toString()), 240), mx, my);
         }
 
         picture.draw(ctx, font, S.is3d(), pvX0(), TOP, width - M, pvY1());
