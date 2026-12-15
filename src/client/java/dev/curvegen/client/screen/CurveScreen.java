@@ -246,7 +246,7 @@ public class CurveScreen extends ControlScreen {
         addRenderableWidget(outline);
         if (paintInStrip) {
             Button paint = Button.builder(paintLabel(S.paint.source),
-                    _ -> minecraft.gui.setScreen(new PaintScreen(this))).bounds(cx1() - 2 - paintText - p, stripY(), paintText + p, 20).build();
+                    _ -> minecraft.gui.setScreen(new PaintScreen(this))).bounds(outlineInStrip ? cx0() + 2 + viewUsed + 4 + stripCurveW + 4 : cx1() - 2 - paintText - p, stripY(), paintText + p, 20).build();
             paint.setTooltip(Tooltip.create(Component.translatable("curvegen.screen.paint_shortcut_tip")));
             addRenderableWidget(paint);
         }
@@ -530,10 +530,10 @@ public class CurveScreen extends ControlScreen {
         addRenderableWidget(add);
         pointFields.clear();
         int n = S.pts.size(), fw = (panelW - 39) / 2, x0 = M + 13, x1 = x0 + fw + 4;
-        labels.add(new Label(x0 + (fw - ARROW_SLOT) / 2 - 2, row(5) + 1, "x"));
-        labels.add(new Label(x1 + (fw - ARROW_SLOT) / 2 - 2, row(5) + 1, "y"));
+        labels.add(new Label(x0 + (fw - ARROW_SLOT) / 2 - 2, row(5) + 3, "x"));
+        labels.add(new Label(x1 + (fw - ARROW_SLOT) / 2 - 2, row(5) + 3, "y"));
         listCount = n;
-        listTop = row(5) + 11;
+        listTop = row(5) + 13;
         listVisible = Math.max(1, (presetRowY() - 4 - listTop) / POINT_ROW);
         pointScroll = Math.max(0, Math.min(pointScroll, n - listVisible));
         handleHint();
@@ -817,7 +817,7 @@ public class CurveScreen extends ControlScreen {
         }
     }
 
-    /** Explains the status line's percentage in the panel's spare space above the preset buttons. */
+    /** Explains the status line's percentage under the panel's controls when there is room above the preset buttons. */
     private void drawFitNote(GuiGraphicsExtractor ctx) {
         int used = top();
         for (var w : children())
@@ -825,8 +825,8 @@ public class CurveScreen extends ControlScreen {
         if (hint != null) used = Math.max(used, hintY + font.split(Component.literal(hint), panelW).size() * 9);
         if (listCount > 0) return;
         Component note = Component.translatable(mode3d ? "curvegen.screen.fit_note_3d" : "curvegen.screen.fit_note_2d");
-        int y = presetRowY() - 6 - font.split(note, panelW).size() * 9;
-        if (y >= used + 12) ctx.textWithWordWrap(font, note, M, y, panelW, 0xFF7E8894, false);
+        int y = used + 10;
+        if (y + font.split(note, panelW).size() * 9 <= presetRowY() - 6) ctx.textWithWordWrap(font, note, M, y, panelW, 0xFF7E8894, false);
     }
 
     /** The Count list stops short of the card's edge to leave room for its more-below arrow. */
@@ -1026,10 +1026,12 @@ public class CurveScreen extends ControlScreen {
                 new IntSupplier[]{() -> S.tW, () -> S.tH, () -> S.tD}, new IntConsumer[]{v -> S.tW = v, v -> S.tH = v, v -> S.tD = v},
                 new BooleanSupplier[]{ALWAYS, ALWAYS, ALWAYS}, null);
         int half = panelW / 2;
+        // Size each field from its label so longer translations keep a gap.
+        int ringL = tw(tr("curvegen.screen.ring")) + 6, tubeL = tw(tr("curvegen.screen.tube")) + 6;
         label3(M, 1, tr("curvegen.screen.ring"));
-        torusField(M + 24, half - 27, () -> S.tRing, v -> Edit3D.setRing(S, v), tr("curvegen.screen.how_far_across_the_round_ring_is_changing_it"));
+        torusField(M + ringL, half - ringL - 3, () -> S.tRing, v -> Edit3D.setRing(S, v), tr("curvegen.screen.how_far_across_the_round_ring_is_changing_it"));
         label3(M + half + 3, 1, tr("curvegen.screen.tube"));
-        torusField(M + half + 29, panelW - half - 29, () -> S.tTube, v -> Edit3D.setTube(S, v), tr("curvegen.screen.how_thick_the_tube_is_up_to_the_ring"));
+        torusField(M + half + 3 + tubeL, panelW - half - 3 - tubeL, () -> S.tTube, v -> Edit3D.setTube(S, v), tr("curvegen.screen.how_thick_the_tube_is_up_to_the_ring"));
         short3(cycler(List.of(false, true), S.tHollow, v -> Component.translatable(v ? "curvegen.screen.hollow" : "curvegen.screen.filled"), M, r3(2), panelW, tr("curvegen.screen.shape"),
                 v -> { S.tHollow = v; dirty = true; }));
         hint = tr("curvegen.screen.ring_and_tube_describe_a_round_ring_the_box");
@@ -1210,7 +1212,7 @@ public class CurveScreen extends ControlScreen {
     private AtomicBoolean cancel3;
     private long droppingSince;
     private static final long DROP_FOR = 400;
-    private boolean fit3 = true, relist, orbiting;
+    private boolean fit3 = true, tighten3, relist, orbiting;
     private int[] fitted;
     private Shape3 live3;
     private ShapeSettings liveFor;
@@ -1265,6 +1267,13 @@ public class CurveScreen extends ControlScreen {
         if (fit3 || !Arrays.equals(dims, fitted)) {
             fit3 = false; fitted = dims;
             preview3.fit(shape.nx(), shape.ny(), shape.nz(), pad, cx0(), cy0() + 12, cx1(), py1());
+            tighten3 = true;
+        }
+        // Zoom onto the blocks once a solve of this size arrives, unless the player has moved the view since.
+        Solver3.Result r = solved3 == null ? null : solved3.result;
+        if (tighten3 && r != null && r.nx() == shape.nx() && r.ny() == shape.ny() && r.nz() == shape.nz()) {
+            tighten3 = false;
+            preview3.tighten(r.grid(), r.nx(), r.ny(), r.nz(), Pieces3.AIR, cx0(), cy0() + 12, cx1(), py1());
         }
     }
 
@@ -1333,8 +1342,8 @@ public class CurveScreen extends ControlScreen {
             dirty = true;
             return true;
         }
-        if (orbiting) { preview3.cam.orbit(dx, dy); return true; }
-        if (panning) { preview3.cam.pan(dx, dy); return true; }
+        if (orbiting) { preview3.cam.orbit(dx, dy); tighten3 = false; return true; }
+        if (panning) { preview3.cam.pan(dx, dy); tighten3 = false; return true; }
         return false;
     }
 
@@ -1735,6 +1744,7 @@ public class CurveScreen extends ControlScreen {
         if (mode3d) {
             if (mx < cx0() || mx >= cx1() || my < cy0() || my >= py1()) return super.mouseScrolled(mx, my, h, v);
             preview3.cam.zoom(mx, my, Math.pow(1.15, v));
+            tighten3 = false;
             return true;
         }
         if (mx >= cx0() && mx < cx1() && my >= cy0() && my < py1() && result != null) {
