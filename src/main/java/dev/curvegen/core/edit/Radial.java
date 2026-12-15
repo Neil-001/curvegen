@@ -30,24 +30,30 @@ public final class Radial {
 
     public static double centre(int size, boolean round) { return round ? size / 2 : size / 2.0; }
 
-    public static int ringHalf(double stretch, boolean round) { return round ? RING : (int) Math.ceil(RING * stretch); }
+    public static int ringHalf(double stretch, boolean round) { return ringHalf(stretch, round, 1); }
 
-    public static byte[] ring(int n, double stretch, boolean round) {
-        int half = ringHalf(stretch, round);
-        byte[] out = new byte[2 * half * 2 * RING];
-        for (int j = 0; j < 2 * RING; j++)
+    /** The half width of the ring drawn at {@code scale} pixels per GUI pixel. */
+    public static int ringHalf(double stretch, boolean round, int scale) { return round ? RING * scale : (int) Math.ceil(RING * scale * stretch); }
+
+    public static byte[] ring(int n, double stretch, boolean round) { return ring(n, stretch, round, 1); }
+
+    /** The ring's wedge for each pixel, at {@code scale} pixels per GUI pixel, or -1 where nothing is drawn. */
+    public static byte[] ring(int n, double stretch, boolean round, int scale) {
+        int half = ringHalf(stretch, round, scale), high = RING * scale, in = RING_IN * scale;
+        byte[] out = new byte[2 * half * 2 * high];
+        for (int j = 0; j < 2 * high; j++)
             for (int i = 0; i < 2 * half; i++) {
-                double dx = i + 0.5 - half, dy = j + 0.5 - RING;
+                double dx = i + 0.5 - half, dy = j + 0.5 - high;
                 int w = -1;
                 if (round) {
-                    w = Math.hypot(dx, dy) > RING ? -1 : wedgeAt(dx, dy, n, RING_IN, stretch, true);
+                    w = Math.hypot(dx, dy) > high ? -1 : wedgeAt(dx, dy, n, in, stretch, true);
                     for (int c = 0; c < 4 && w >= 0; c++)
                         if (wedgeAt(dx + (c & 1) - 0.5, dy + (c >> 1) - 0.5, n, 0, stretch, true) != w) w = -1;
                 } else {
                     double u = dx / stretch, r = Math.hypot(u, dy);
-                    if (r >= RING_IN && r <= RING) {
+                    if (r >= in && r <= high) {
                         double part = Math.atan2(u, -dy) / (2 * Math.PI) * n, edge = 0.5 - Math.abs(part - Math.rint(part));
-                        if (n == 1 || edge * 2 * Math.PI * r / n >= 0.6) w = wedgeAt(dx, dy, n, 0, stretch, false);
+                        if (n == 1 || edge * 2 * Math.PI * r / n >= 0.6 * scale) w = wedgeAt(dx, dy, n, 0, stretch, false);
                     }
                 }
                 out[j * 2 * half + i] = (byte) w;
@@ -60,6 +66,10 @@ public final class Radial {
     public static int[][] labels(int n, int cx, int cy, int rx, int ry) {
         int[][] out = new int[n][];
         for (int k = 0; k < n; k++) {
+            if (2 * k > n) {
+                out[k] = new int[]{2 * cx - out[n - k][0] - LABEL_W, out[n - k][1]};
+                continue;
+            }
             double a = 2 * Math.PI * k / n, sin = Math.sin(a), cos = Math.cos(a);
             double x = cx + (rx + LABEL_W / 2.0) * sin, y = cy - (ry + LABEL_H / 2.0) * cos;
             out[k] = new int[]{(int) Math.round(x - LABEL_W / 2.0), (int) Math.round(y - LABEL_H / 2.0)};
@@ -69,6 +79,31 @@ public final class Radial {
 
     public static int[] radii(int width, int height) {
         return new int[]{Math.max(40, Math.min(130, width / 2 - LABEL_W - 4)), Math.max(30, Math.min(80, height / 2 - LABEL_H - FOOT))};
+    }
+
+    /**
+     * Narrows the labels' horizontal radius for a menu of {@code n} wedges, down to a circle, while the labels stay clear
+     * of each other and of the ring.
+     */
+    public static int fit(int n, int rx, int ry) {
+        for (int x = Math.max(40, ry + LABEL_H / 2 - LABEL_W / 2); x < rx; x++)
+            if (clear(n, x, ry)) return x;
+        return rx;
+    }
+
+    private static boolean clear(int n, int rx, int ry) {
+        int[][] at = labels(n, 0, 0, rx, ry);
+        int half = ringHalf(stretch(rx, ry), false);
+        for (int a = 0; a < n; a++) {
+            if (overlap(at[a][0], at[a][1], LABEL_W, LABEL_H, -half, -RING, 2 * half, 2 * RING)) return false;
+            for (int b = a + 1; b < n; b++)
+                if (overlap(at[a][0], at[a][1], LABEL_W, LABEL_H, at[b][0], at[b][1], LABEL_W, LABEL_H)) return false;
+        }
+        return true;
+    }
+
+    private static boolean overlap(int ax, int ay, int aw, int ah, int bx, int by, int bw, int bh) {
+        return ax < bx + bw && bx < ax + aw && ay < by + bh && by < ay + ah;
     }
 
     public static List<String> order(List<String> defaults, List<String> saved) {

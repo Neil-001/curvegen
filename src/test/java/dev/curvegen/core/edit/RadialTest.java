@@ -269,6 +269,57 @@ class RadialTest {
     }
 
     @Test
+    void aMenuNarrowsTowardsACircleWhileItsLabelsStayClear() {
+        for (int[] screen : new int[][]{{427, 240}, {640, 360}, {960, 540}, {1920, 1080}}) {
+            int[] r = Radial.radii(screen[0], screen[1]);
+            for (int n = 1; n <= Radial.MAX_WEDGES; n++) {
+                int rx = Radial.fit(n, r[0], r[1]), half = Radial.ringHalf(Radial.stretch(rx, r[1]), false);
+                assertTrue(rx <= r[0], screen[0] + " wide, " + n + " wedges: no wider than the screen allows");
+                assertTrue(Radial.stretch(rx, r[1]) >= 1, "never taller than wide");
+                int[][] at = Radial.labels(n, 0, 0, rx, r[1]);
+                for (int a = 0; a < n; a++) {
+                    assertFalse(overlap(at[a][0], at[a][1], Radial.LABEL_W, Radial.LABEL_H, -half, -Radial.RING, 2 * half, 2 * Radial.RING),
+                            screen[0] + " wide, " + n + " wedges: label " + a + " is clear of the ring");
+                    for (int b = a + 1; b < n; b++)
+                        assertFalse(overlap(at[a][0], at[a][1], Radial.LABEL_W, Radial.LABEL_H, at[b][0], at[b][1], Radial.LABEL_W, Radial.LABEL_H),
+                                screen[0] + " wide, " + n + " wedges: labels " + a + " and " + b + " overlap");
+                }
+            }
+        }
+        int[] r = Radial.radii(640, 360);
+        assertEquals(1, Radial.stretch(Radial.fit(5, r[0], r[1]), r[1]), 0.01, "the start menu is round");
+        assertEquals(1, Radial.stretch(Radial.fit(8, r[0], r[1]), r[1]), 0.01, "and so is the editing menu");
+        assertTrue(Radial.stretch(Radial.fit(10, r[0], r[1]), r[1]) > 1.2, "ten labels need a wider oval");
+    }
+
+    @Test
+    void mirroredLabelsSitLevel() {
+        for (int n = 2; n <= Radial.MAX_WEDGES; n++) {
+            int[][] at = Radial.labels(n, 213, 120, 100, 70);
+            for (int k = 1; k < n; k++) {
+                assertEquals(at[k][1], at[n - k][1], n + " wedges: labels " + k + " and " + (n - k));
+                assertEquals(213 - (at[k][0] + Radial.LABEL_W - 213), at[n - k][0], n + " wedges: mirrored across the middle");
+            }
+        }
+    }
+
+    @Test
+    void aSharperRingShowsTheSameWedges() {
+        for (boolean round : new boolean[]{false, true})
+            for (int n = 1; n <= Radial.MAX_WEDGES; n++) {
+                int scale = 3, half = Radial.ringHalf(1.6, round, scale), high = Radial.RING * scale;
+                byte[] ring = Radial.ring(n, 1.6, round, scale);
+                assertEquals(2 * half * 2 * high, ring.length);
+                assertArrayEquals(Radial.ring(n, 1.6, round), Radial.ring(n, 1.6, round, 1));
+                for (int j = 0; j < 2 * high; j++)
+                    for (int i = 0; i < 2 * half; i++) {
+                        int w = ring[j * 2 * half + i];
+                        if (w >= 0) assertEquals(w, Radial.wedgeAt((i + 0.5 - half) / scale, (j + 0.5 - high) / scale, n, 0, 1.6, round));
+                    }
+            }
+    }
+
+    @Test
     void aLabelSitsInItsWedgesDirection() {
         int[] r = Radial.radii(427, 240);
         for (int n = 1; n <= Radial.MAX_WEDGES; n++) {
