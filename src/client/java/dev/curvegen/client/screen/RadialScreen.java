@@ -399,6 +399,9 @@ public class RadialScreen extends Screen {
         boolean scrolls = wedges.stream().anyMatch(w -> w.scroll != null);
         String hint = tr("curvegen.radial.hint." + (latched ? "click" : "release") + (scrolls ? ".scroll" : ""), title, key);
         String foot = tip != null ? tip : hint;
+        // A label clipped at a word can lose the part that tells it apart, so the footer leads with it in full.
+        String full = hot >= 0 && font.width(wedges.get(hot).label) > Radial.LABEL_W - 8 - (wedges.get(hot).icon != null ? 18 : 0) ? wedges.get(hot).label : null;
+        if (full != null) foot = full + '\n' + foot;
         TwoLines two = TwoLines.of(font, foot, width - 12);
         List<String> lines = two.lines();
         int shown = lines.size(), bottom = height - HOTBAR, top = bottom - shown * 10, w = two.width(font), low = 0;
@@ -406,7 +409,7 @@ public class RadialScreen extends Screen {
         // On a short screen a two-line hint would reach the lowest label, so it covers the top of the hotbar instead.
         if (top - 3 < low + 2) { bottom = height - 2; top = bottom - shown * 10; }
         ctx.fill((width - w) / 2 - 4, top - 3, (width + w) / 2 + 4, bottom + 1, PANEL);
-        boolean why = hot >= 0 && wedges.get(hot).off != null, named = why && shown > 1 && lines.getFirst().equals(wedges.get(hot).value);
+        boolean why = hot >= 0 && wedges.get(hot).off != null, named = shown > 1 && hot >= 0 && (lines.getFirst().equals(wedges.get(hot).value) || lines.getFirst().equals(full));
         for (int k = 0; k < shown; k++)
             ctx.text(font, lines.get(k), (width - font.width(lines.get(k))) / 2, top + k * 10, why && !(named && k == 0) ? VALUE : 0xFFDDE3EA);
         if (two.cut()) ctx.setTooltipForNextFrame(font.split(Component.literal(foot), 240), mx, my);
