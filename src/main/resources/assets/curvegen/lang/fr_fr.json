@@ -917,8 +917,6 @@
   "curvegen.screen.paint_shortcut_tip": "Peint la forme bloc par bloc par-dessus les choix de l'onglet Blocs.",
   "curvegen.screen.outline_tip": "Dessine la forme idéale par-dessus les blocs pour voir à quel point ils la suivent.",
   "curvegen.screen.surface_handles_hint": "Fais glisser les poignées dans l'aperçu. Survole-en une pour voir sa ligne et sa colonne.",
-  "curvegen.screen.fit_note_2d": "Un pourcentage plus bas en haut signifie que les blocs suivent mieux la courbe.",
-  "curvegen.screen.fit_note_3d": "Un pourcentage plus bas en haut signifie que les blocs suivent mieux la forme.",
   "curvegen.screen.simplify": "Simplifier",
   "curvegen.screen.surface_rows_hint": "Lignes de points de contrôle, de %s à %s. En ajouter une ne change pas la surface. En retirer une la conserve au mieux.",
   "curvegen.screen.surface_columns_hint": "Colonnes de points de contrôle, de %s à %s. En ajouter une ne change pas la surface. En retirer une la conserve au mieux.",

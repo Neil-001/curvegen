@@ -917,8 +917,6 @@
   "curvegen.screen.paint_shortcut_tip": "블록 탭의 선택 위에 모양을 블록 단위로 칠합니다.",
   "curvegen.screen.outline_tip": "이상적인 모양을 블록 위에 그려 얼마나 잘 따르는지 보여 줍니다.",
   "curvegen.screen.surface_handles_hint": "미리보기의 핸들을 끌어 옮기세요. 핸들에 커서를 올리면 행과 열이 표시됩니다.",
-  "curvegen.screen.fit_note_2d": "위의 비율이 낮을수록 블록이 곡선에 더 가깝습니다.",
-  "curvegen.screen.fit_note_3d": "위의 비율이 낮을수록 블록이 모양에 더 가깝습니다.",
   "curvegen.screen.simplify": "단순화",
   "curvegen.screen.surface_rows_hint": "제어점 행 수는 %s~%s입니다. 추가해도 곡면은 바뀌지 않습니다. 제거할 때는 모양을 최대한 유지합니다.",
   "curvegen.screen.surface_columns_hint": "제어점 열 수는 %s~%s입니다. 추가해도 곡면은 바뀌지 않습니다. 제거할 때는 모양을 최대한 유지합니다.",

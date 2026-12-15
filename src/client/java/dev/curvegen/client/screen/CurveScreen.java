@@ -817,18 +817,6 @@ public class CurveScreen extends ControlScreen {
         }
     }
 
-    /** Explains the status line's percentage under the panel's controls when there is room above the preset buttons. */
-    private void drawFitNote(GuiGraphicsExtractor ctx) {
-        int used = top();
-        for (var w : children())
-            if (w instanceof AbstractWidget a && a.isVisible() && a.getX() < M + panelW && a.getY() < presetRowY()) used = Math.max(used, a.getY() + a.getHeight());
-        if (hint != null) used = Math.max(used, hintY + font.split(Component.literal(hint), panelW).size() * 9);
-        if (listCount > 0) return;
-        Component note = Component.translatable(mode3d ? "curvegen.screen.fit_note_3d" : "curvegen.screen.fit_note_2d");
-        int y = used + 10;
-        if (y + font.split(note, panelW).size() * 9 <= presetRowY() - 6) ctx.textWithWordWrap(font, note, M, y, panelW, 0xFF7E8894, false);
-    }
-
     /** The Count list stops short of the card's edge to leave room for its more-below arrow. */
     private int countBottom() { return height - 38; }
 
@@ -1558,7 +1546,6 @@ public class CurveScreen extends ControlScreen {
         for (Icon ic : icons) ctx.item(ic.stack, ic.x, ic.y);
         int hintLimit = tab == Tab.BLOCKS || tab == Tab.COUNT ? height - 30 : presetRowY() - 4;
         if (hint != null && hintY + 18 < hintLimit) ctx.textWithWordWrap(font, Component.literal(hint), M, hintY, panelW, 0xFF9AA5B3, false);
-        if (tab != Tab.BLOCKS && tab != Tab.COUNT) drawFitNote(ctx);
         if (listCount > listVisible) {
             int h = listVisible * POINT_ROW - 2, bar = Math.max(6, h * listVisible / listCount);
             int by = listTop + (h - bar) * pointScroll / Math.max(1, listCount - listVisible);
