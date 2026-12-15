@@ -12,11 +12,14 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
 
 public class WedgeOrderScreen extends ControlScreen {
-    private static final int M = 6, GAP = 8, CARD_TOP = 38, HEAD = 16, INSET = 4, ARROW_W = 20;
+    private static final int M = 6, GAP = 8, HEAD = 16, INSET = 4, ARROW_W = 20;
     private static final int CARD = 0xF015181D, EDGE = 0xFF3A424D, STRIPE = 0x14FFFFFF, HOVER = 0x28FFFFFF;
-    private int row, rowH, colW;
+    private int row, rowH, colW, cardTop;
+    /** The subtitle wraps in longer languages and pushes the lists down. */
+    private List<FormattedCharSequence> subtitle = List.of();
 
     private final Screen parent;
     private List<String> start, edit;
@@ -45,7 +48,9 @@ public class WedgeOrderScreen extends ControlScreen {
         rows.clear();
         ups.clear();
         downs.clear();
-        row = Math.min(20, (height - 34 - CARD_TOP - HEAD - INSET) / Math.max(start.size(), edit.size()));
+        subtitle = font.split(Component.translatable("curvegen.screen.the_first_wedge_is_at_the_top_and_the"), width - 2 * M);
+        cardTop = 28 + 10 * subtitle.size();
+        row = Math.min(20, (height - 34 - cardTop - HEAD - INSET) / Math.max(start.size(), edit.size()));
         rowH = Math.min(18, row - 2);
         colW = Math.min(200, (width - 2 * M - GAP) / 2);
         int left = (width - 2 * colW - GAP) / 2, right = left + colW + GAP;
@@ -65,9 +70,9 @@ public class WedgeOrderScreen extends ControlScreen {
     }
 
     private void column(int x, int col, String heading, List<String> ids) {
-        int top = CARD_TOP + HEAD;
-        cards.add(new Card(x, CARD_TOP, HEAD + ids.size() * row + INSET));
-        labels.add(new Label(x + 6, CARD_TOP + 4, heading, 0xFFFFFFFF));
+        int top = cardTop + HEAD;
+        cards.add(new Card(x, cardTop, HEAD + ids.size() * row + INSET));
+        labels.add(new Label(x + 6, cardTop + 4, heading, 0xFFFFFFFF));
         for (int k = 0; k < ids.size(); k++) {
             int y = top + k * row, at = k, by = y + (row - rowH) / 2;
             rows.add(new Row(x + 1, y, x + colW - 1, y + row, k, col));
@@ -120,7 +125,7 @@ public class WedgeOrderScreen extends ControlScreen {
         for (Button b : ups) triangle(ctx, b, true);
         for (Button b : downs) triangle(ctx, b, false);
         ctx.centeredText(font, title, width / 2, 9, 0xFFFFFFFF);
-        ctx.centeredText(font, tr("curvegen.screen.the_first_wedge_is_at_the_top_and_the"), width / 2, 21, 0xFFC8CED6);
+        for (int i = 0; i < subtitle.size(); i++) ctx.centeredText(font, subtitle.get(i), width / 2, 21 + 10 * i, 0xFFC8CED6);
         for (Label l : labels) ctx.text(font, l.text, l.x, l.y, l.color, false);
     }
 

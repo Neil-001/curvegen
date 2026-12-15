@@ -69,9 +69,10 @@ public class NameDialogScreen extends Screen {
         addRenderableWidget(field);
         setInitialFocus(field);
         if (optionLabel != null) {
+            String optTip = optionTip;
             CycleButton<Boolean> opt = CycleButton.onOffBuilder(option).displayOnlyValue()
+                    .withTooltip(_ -> optTip == null ? null : Tooltip.create(Component.literal(optTip)))
                     .create(x0() + W - PAD - OPTION_W, y + 36, OPTION_W, 20, Component.literal(optionLabel), (_, v) -> option = v);
-            if (optionTip != null) opt.setTooltip(Tooltip.create(Component.literal(optionTip)));
             addRenderableWidget(opt);
         }
         int by = y0() + h() - 20 - PAD, bw = (W - 2 * PAD - 6) / 2;
@@ -88,7 +89,8 @@ public class NameDialogScreen extends Screen {
         if (unchanged) state = new Check(false, state.confirmLabel(), tr("curvegen.screen.type_a_different_name_to_rename"));
         confirm.active = state.allowed();
         confirm.setMessage(Component.literal(state.confirmLabel()));
-        confirm.setTooltip(state.allowed() || state.note() == null ? null : Tooltip.create(Component.literal(state.note())));
+        // The note line can clip in longer languages, so the button always carries the full note.
+        confirm.setTooltip(state.note() == null ? null : Tooltip.create(Component.literal(state.note())));
     }
 
     private void submit() {
@@ -99,7 +101,8 @@ public class NameDialogScreen extends Screen {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
-        if (event.isConfirmation()) { submit(); return true; }
+        // Enter on a button or the option should press it, not submit the dialog.
+        if (event.isConfirmation() && (getFocused() == null || getFocused() == field)) { submit(); return true; }
         return super.keyPressed(event);
     }
 

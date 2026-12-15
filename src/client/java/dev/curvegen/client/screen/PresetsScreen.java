@@ -31,7 +31,6 @@ import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.gui.GuiPipeline;
@@ -48,6 +47,7 @@ public class PresetsScreen extends Screen {
     private String query = "";
     private List<Preset> shown = List.of();
     private Preset selected, previewed, hovered;
+    private int lastMouseX, lastMouseY, keyMouseX = Integer.MIN_VALUE, keyMouseY = Integer.MIN_VALUE;
     private int scroll;
     private Preset lastClicked;
     private long lastClickTime;
@@ -102,6 +102,8 @@ public class PresetsScreen extends Screen {
         search.setValue(query);
         search.setResponder(v -> { query = v; scroll = 0; refilter(); });
         addRenderableWidget(search);
+        // Initial focus starts text input, so typing searches straight away.
+        setInitialFocus(search);
 
         int by = height - 26, bw = Math.max(60, Math.max(font.width(tr("curvegen.screen.load")), font.width(tr("curvegen.screen.cancel"))) + 20);
         Component blocksName = Component.translatable("curvegen.screen.load_blocks");
@@ -132,6 +134,9 @@ public class PresetsScreen extends Screen {
         if (shown.isEmpty()) return;
         int i = selected == null ? (by > 0 ? 0 : shown.size() - 1) : Math.max(0, Math.min(shown.size() - 1, shown.indexOf(selected) + by));
         select(shown.get(i));
+        keyMouseX = lastMouseX;
+        keyMouseY = lastMouseY;
+        minecraft.getNarrator().saySystemNow(Component.literal(selected.name));
         if (i < scroll) scroll = i;
         else if (i >= scroll + visibleRows()) scroll = i - visibleRows() + 1;
     }
@@ -254,7 +259,10 @@ public class PresetsScreen extends Screen {
     @Override
     public void extractRenderState(GuiGraphicsExtractor ctx) {
         int mx = ctx.mouseX(), my = ctx.mouseY();
-        int hr = rowAt(mx, my);
+        lastMouseX = mx;
+        lastMouseY = my;
+        // After arrow keys, a resting pointer shouldn't keep previewing the row under it.
+        int hr = mx == keyMouseX && my == keyMouseY ? -1 : rowAt(mx, my);
         hovered = hr >= 0 ? shown.get(hr) : null;
         loadButton.active = selected != null;
         loadButton.setTooltip(selected == null ? Tooltip.create(Component.translatable("curvegen.screen.select_a_preset_first")) : null);
@@ -272,14 +280,18 @@ public class PresetsScreen extends Screen {
         int x0 = listX(), x1 = x0 + listW(), top = listTop();
         ctx.fill(x0, top, x1, listBottom(), PANEL);
         ctx.outline(x0 - 1, top - 1, x1 - x0 + 2, listBottom() - top + 2, EDGE);
+        String footTip = null;
         if (shown.isEmpty()) {
             String msg = query.isBlank() ? tr("curvegen.screen.no_presets_yet_use_save_preset_in_the_generator") : tr("curvegen.screen.no_presets_match_your_search");
             ctx.textWithWordWrap(font, Component.literal(msg), x0 + 6, top + 6, listW() - 12, MUTED, false);
         } else {
             ctx.fill(x0, listRowsBottom(), x1, listRowsBottom() + 1, EDGE);
-            ctx.text(font, font.plainSubstrByWidth(tr("curvegen.screen.double_click_a_preset_to_load_it"), listW() - 12), x0 + 6, listRowsBottom() + 3, MUTED, false);
+            String hint = tr("curvegen.screen.double_click_a_preset_to_load_it");
+            boolean clipped = font.width(hint) > listW() - 12;
+            ctx.text(font, clipped ? font.plainSubstrByWidth(hint, listW() - 12 - font.width("…")) + "…" : hint, x0 + 6, listRowsBottom() + 3, MUTED, false);
+            if (clipped && mx >= x0 && mx < x1 && my >= listRowsBottom() && my < listBottom()) footTip = hint;
         }
-        String tip = null;
+        String tip = footTip;
         for (int i = scroll; i < shown.size() && i < scroll + visibleRows(); i++) {
             Preset p = shown.get(i);
             int y = top + (i - scroll) * ROW;
@@ -408,14 +420,9 @@ public class PresetsScreen extends Screen {
     }
 
     @Override
-    public boolean charTyped(CharacterEvent event) {
-        if (getFocused() == null) setFocused(search);
-        return super.charTyped(event);
-    }
-
-    @Override
     public boolean keyPressed(KeyEvent event) {
-        if (event.isConfirmation() && selected != null) { load(selected); return true; }
+        // Enter loads only from the search box or the list, so it still presses a focused button.
+        if (event.isConfirmation() && selected != null && (getFocused() == null || getFocused() == search)) { load(selected); return true; }
         if (event.key() == InputConstants.KEY_UP || event.key() == InputConstants.KEY_DOWN) {
             moveSelection(event.key() == InputConstants.KEY_UP ? -1 : 1);
             return true;

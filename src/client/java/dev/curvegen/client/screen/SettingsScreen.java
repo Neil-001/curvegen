@@ -143,7 +143,9 @@ public class SettingsScreen extends ControlScreen {
     }
 
     private <T> void choice(String label, String tip, List<T> values, T initial, Function<T, Component> names, Consumer<T> onChange) {
+        // A tooltip from the builder survives value changes; setTooltip alone is reset on each cycle.
         CycleButton<T> b = CycleButton.builder(names, initial).withValues(values).displayOnlyValue()
+                .withTooltip(_ -> Tooltip.create(Component.literal(tip)))
                 .create(controlX(), rowY, CTRL, 20, Component.literal(label), (_, v) -> onChange.accept(v));
         reverse.put(b, () -> {
             T prev = values.get((values.indexOf(b.getValue()) - 1 + values.size()) % values.size());
