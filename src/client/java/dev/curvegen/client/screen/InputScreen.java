@@ -55,8 +55,8 @@ public class InputScreen extends ControlScreen {
             return tr("curvegen.screen.enter_a_number");
         }
         if (!Double.isFinite(v)) return tr("curvegen.screen.enter_a_number");
-        if (v > max) return tr("curvegen.screen.the_maximum_is_s", fmt(max));
-        if (v < min) return tr("curvegen.screen.the_minimum_is_s", fmt(min));
+        if (v > max) return tr("curvegen.screen.s_is_more_than_the_maximum", fmt(v));
+        if (v < min) return tr("curvegen.screen.s_is_less_than_the_minimum", fmt(v));
         if (whole && v != Math.rint(v)) return tr("curvegen.screen.use_a_whole_number");
         return null;
     }
@@ -89,15 +89,20 @@ public class InputScreen extends ControlScreen {
         java.util.List<String> lines = new java.util.ArrayList<>();
         if (number) lines.add(range.text);
         if (problem != null) lines.addAll(TwoLines.of(font, problem, width).lines());
-        else lines.add(tr(HINT));
+        else if (!hintBesideButtons()) lines.add(tr(HINT));
         return lines;
     }
+    /** A text box's key hint shares the button row when it fits, so the dialog has no empty corner. */
+    private boolean hintBesideButtons() {
+        return !number && problem == null && font.width(tr(HINT)) + 8 + buttonsW() <= w() - 16;
+    }
+    private int buttonsW() { return tw(tr("curvegen.screen.apply")) + tw(tr("curvegen.screen.cancel")) + 2 * 20 + 4; }
     private int buttonsY() { return y0() + TOP + LINE * notes(w() - 16).size() + 2; }
     private int h() { return buttonsY() + 28 - y0(); }
     private int w() {
         int text = Math.max(font.width(title), font.width(tr(HINT)));
-        if (number) text = Math.max(text, Math.max(font.width(range.text), Math.max(font.width(tr("curvegen.screen.the_maximum_is_s", fmt(range.max))), font.width(tr("curvegen.screen.the_minimum_is_s", fmt(range.min))))));
-        int buttons = tw(tr("curvegen.screen.apply")) + tw(tr("curvegen.screen.cancel")) + 2 * 20 + 4;
+        if (number) text = Math.max(text, Math.max(font.width(range.text), Math.max(font.width(tr("curvegen.screen.s_is_more_than_the_maximum", fmt(range.max))), font.width(tr("curvegen.screen.s_is_less_than_the_minimum", fmt(range.min))))));
+        int buttons = buttonsW();
         return Math.min(width - 12, Math.max(wantW, Math.max(text, buttons) + 16));
     }
     private int x0() { return (width - w()) / 2; }
@@ -209,6 +214,7 @@ public class InputScreen extends ControlScreen {
         selection(ctx);
         BlockPickerScreen.primary(ctx, apply);
         if (problem != null) ctx.outline(field.getX() - 1, field.getY() - 1, field.getWidth() + 2, field.getHeight() + 2, ERROR);
+        if (hintBesideButtons()) ctx.text(font, tr(HINT), x + 8, by + 6, HINT_COLOUR, false);
         java.util.List<String> notes = notes(w - 16);
         for (int i = 0; i < notes.size(); i++) {
             String line = notes.get(i);

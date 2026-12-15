@@ -33,7 +33,7 @@ public class ColorPickerScreen extends ControlScreen {
     /** The side of the saturation and value square, which grows into spare height when the list leaves room. */
     private int sq = 120;
 
-    private static final int HUE_W = 12, GAP = 16, CHIP = 20, MARGIN = 6, PAD = 8, HEADER = 22, FOOTER = 30;
+    private static final int HUE_W = 12, GAP = 16, CHIP = 26, CHIP_H = 14, MARGIN = 6, PAD = 8, HEADER = 22, FOOTER = 30;
     private static final int POOR = 0xFFFF8098;
     /** Match grades by CIELAB distance: the largest distance for each grade, its key and its colour. */
     private static final double[] GRADE_MAX = {3, 12, 25, Double.MAX_VALUE};
@@ -47,7 +47,7 @@ public class ColorPickerScreen extends ControlScreen {
         hue = hsv[0]; sat = hsv[1]; val = hsv[2];
     }
 
-    private int panelW() { return Math.min(width - 2 * MARGIN, 470); }
+    private int panelW() { return Math.min(width - 2 * MARGIN, 500); }
     private int panelX() { return (width - panelW()) / 2; }
     private int pitch() { return Math.max(16, Math.min(22, (height - 2 * MARGIN - HEADER - FOOTER) / BlockChoices.FAMILIES.length)); }
     private int bodyH() { return Math.max(sq + 44, pitch() * BlockChoices.FAMILIES.length); }
@@ -61,8 +61,8 @@ public class ColorPickerScreen extends ControlScreen {
 
     @Override
     protected void init() {
-        // Room for the hex row, its note and two lines of help under the square, while the list keeps at least 270 pixels.
-        sq = Math.max(120, Math.min(150, Math.min(pitch() * BlockChoices.FAMILIES.length - 72, panelW() - 2 * PAD - GAP - 8 - HUE_W - 270)));
+        // Room for the hex row and its help line under the square, while the list keeps at least 270 pixels.
+        sq = Math.max(120, Math.min(160, Math.min(pitch() * BlockChoices.FAMILIES.length - 40, panelW() - 2 * PAD - GAP - 8 - HUE_W - 270)));
         int fieldX = sqX() + 26;
         hex = new EditBox(font, fieldX, sqY() + sq + 8, sqX() + leftW() - fieldX, 20, Component.translatable("curvegen.screen.hex_colour"));
         hex.setTooltip(Tooltip.create(Component.translatable("curvegen.screen.hex_colour_tip")));
@@ -134,10 +134,12 @@ public class ColorPickerScreen extends ControlScreen {
         ctx.fill(x0, sy, x0 + 20, sy + 20, 0xFF000000 | rgb());
         if (badHex) ctx.text(font, font.plainSubstrByWidth(tr("curvegen.screen.use_6_hex_digits"), leftW()), x0, sy + 26, POOR, false);
         else ctx.text(font, font.plainSubstrByWidth(tr("curvegen.screen.drag_or_type_a_colour"), leftW()), x0, sy + 26, BlockPickerScreen.DIM, false);
-        // Shown only where the column has room under the hex field; short screens leave it out.
-        java.util.List<String> note = TwoLines.of(font, tr("curvegen.screen.each_type_takes_its_closest_match"), leftW()).lines();
-        if (sy + 44 + 10 * note.size() <= y0 + bodyH())
-            for (int i = 0; i < note.size(); i++) ctx.text(font, note.get(i), x0, sy + 44 + 10 * i, BlockPickerScreen.DIM, false);
+        // The note sits in the footer beside the buttons, on one or two lines, with the full text in a tooltip when cut.
+        int fy = panelY() + panelH() - FOOTER + 5, noteW = use.getX() - 8 - x0;
+        TwoLines note = TwoLines.of(font, tr("curvegen.screen.each_type_takes_its_closest_match"), noteW);
+        java.util.List<String> lines = note.lines();
+        for (int i = 0; i < lines.size(); i++)
+            ctx.text(font, lines.get(i), x0, fy + (lines.size() == 1 ? 6 : 1 + 10 * i), BlockPickerScreen.DIM, false);
         BlockPickerScreen.primary(ctx, use);
 
         int target = rgb(), pitch = pitch(), tile = Math.min(18, pitch - 2), ly = y0;
@@ -162,10 +164,10 @@ public class ColorPickerScreen extends ControlScreen {
             String name = b.getName().getString(), shown = BlockPickerScreen.clip(font, name, nameW);
             ctx.text(font, shown, nameX, textY, BlockPickerScreen.TEXT, false);
             double d = ColorIndex.distance(ColorIndex.of(b), target);
-            int cy = ly + (pitch - 12) / 2;
-            ctx.fill(chipX - 1, cy - 1, chipX + CHIP + 1, cy + 13, BlockPickerScreen.BORDER);
-            ctx.fill(chipX, cy, chipX + CHIP / 2, cy + 12, 0xFF000000 | target);
-            ctx.fill(chipX + CHIP / 2, cy, chipX + CHIP, cy + 12, 0xFF000000 | ColorIndex.of(b));
+            int chipH = Math.min(CHIP_H, pitch - 4), cy = ly + (pitch - chipH) / 2;
+            ctx.fill(chipX - 1, cy - 1, chipX + CHIP + 1, cy + chipH + 1, BlockPickerScreen.BORDER);
+            ctx.fill(chipX, cy, chipX + CHIP / 2, cy + chipH, 0xFF000000 | target);
+            ctx.fill(chipX + CHIP / 2, cy, chipX + CHIP, cy + chipH, 0xFF000000 | ColorIndex.of(b));
             int g = 0;
             while (d > GRADE_MAX[g]) g++;
             // Similarity is 100 minus the CIELAB distance, so an identical colour reads 100%.
@@ -176,6 +178,7 @@ public class ColorPickerScreen extends ControlScreen {
             else if (!shown.equals(name) && mx >= nameX && mx < nameX + nameW && my >= ly && my < ly + pitch) clipped = name;
             ly += pitch;
         }
+        if (note.cut() && mx >= x0 && mx < x0 + noteW && my >= fy && my < fy + 20) clipped = tr("curvegen.screen.each_type_takes_its_closest_match");
         if (clipped != null) ctx.setTooltipForNextFrame(font, Component.literal(clipped), mx, my);
     }
 

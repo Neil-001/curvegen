@@ -41,8 +41,8 @@ public class BlockPickerScreen extends ControlScreen {
     private Button cancel;
 
     static final int BORDER = 0xFF5A6472, PANEL = 0xFF1F252C, TEXT = 0xFFFFFFFF, SECONDARY = 0xFFC8CED6, DIM = 0xFF9AA5B3,
-            CURRENT = 0xFFFFB84D, TILE = 0xFF414A56, TILE_HOVER = 0xFF5C6878, PRIMARY = 0xFF8FD694;
-    private static final int CELL = 22, MARGIN = 6, PAD = 8, HEADER = 50, FOOTER = 30, MIN_W = 360;
+            CURRENT = 0xFFFFB84D, TILE = 0xFF414A56, TILE_HOVER = 0xFF5C6878, TILE_EDGE = 0xFF56616F, PRIMARY = 0xFF8FD694;
+    private static final int CELL = 22, MARGIN = 6, PAD = 8, HEADER = 50, FOOTER = 30, MIN_W = 360, BAR = 6;
 
     public BlockPickerScreen(Screen parent, Family family, Consumer<Block> onPick) {
         super(Component.translatable("curvegen.screen.choose_s", BlockChoices.familyName(family)));
@@ -54,22 +54,23 @@ public class BlockPickerScreen extends ControlScreen {
         return BlockChoices.pickedColor >= 0 ? BlockChoices.pickedColor : ColorIndex.of(BlockChoices.CHOICE.get(family));
     }
 
-    // The panel's top stays where the unfiltered list puts it, so the search box stays put while its bottom follows the results.
     private int panelX() { return (width - panelW()) / 2; }
+    /** The panel wraps the grid exactly, with room for the scroll bar only when the whole family cannot fit. */
+    private int panelW() { return cols() * CELL - 2 + 2 * PAD + (scrolls() ? BAR : 0); }
+    private int fitRows() { return Math.max(1, (height - 2 * MARGIN - HEADER - FOOTER) / CELL); }
+    private boolean scrolls() { return (all.size() + columns(false) - 1) / columns(false) > fitRows(); }
+    private int cols() { return columns(scrolls()); }
     /** Small families get a narrower panel, about four times wider than tall, so their tiles are not strung out in a line. */
-    private int panelW() {
-        int cols = (int) Math.ceil(Math.sqrt(all.size() * 4.0));
-        return Math.min(width - 2 * MARGIN, Math.max(MIN_W, cols * CELL + 2 * PAD + 6));
+    private int columns(boolean bar) {
+        int want = Math.max((int) Math.ceil(Math.sqrt(all.size() * 4.0)), (MIN_W - 2 * PAD + 2) / CELL);
+        return Math.max(1, Math.min(want, (width - 2 * MARGIN - 2 * PAD + 2 - (bar ? BAR : 0)) / CELL));
     }
-    private int cols() { return Math.max(1, (panelW() - 2 * PAD - 6) / CELL); }
-    private int maxRows() {
-        int fit = Math.max(1, (height - 2 * MARGIN - HEADER - FOOTER) / CELL);
-        return Math.min(fit, Math.max(2, (all.size() + cols() - 1) / cols()));
-    }
-    private int rows() { return Math.min(maxRows(), Math.max(2, (shown.size() + cols() - 1) / cols())); }
+    private int maxRows() { return Math.min(fitRows(), Math.max(2, (all.size() + cols() - 1) / cols())); }
+    /** The panel keeps the full family's height while searching, so it stays centred and nothing moves as results change. */
+    private int rows() { return maxRows(); }
     private int panelH() { return HEADER + rows() * CELL + FOOTER; }
     private int panelY() { return (height - HEADER - maxRows() * CELL - FOOTER) / 2; }
-    private int gridX() { return panelX() + (panelW() - 6 - cols() * CELL) / 2 + 1; }
+    private int gridX() { return panelX() + PAD; }
     private int gridY() { return panelY() + HEADER; }
     private int footerY() { return panelY() + panelH() - FOOTER + 5; }
     private int maxScroll() { return Math.max(0, (shown.size() + cols() - 1) / cols() - rows()); }
@@ -143,6 +144,8 @@ public class BlockPickerScreen extends ControlScreen {
             int x = gx + c * CELL, y = gy + r * CELL;
             Block b = shown.get(n);
             ctx.fill(x, y, x + CELL - 2, y + CELL - 2, n == hovered || n == cursor ? TILE_HOVER : TILE);
+            // A faint edge keeps dark and see-through blocks such as glass readable against the tile.
+            ctx.outline(x, y, CELL - 2, CELL - 2, TILE_EDGE);
             ctx.item(new ItemStack(b), x + (CELL - 18) / 2, y + (CELL - 18) / 2);
             if (b == current) {
                 ctx.outline(x - 1, y - 1, CELL, CELL, CURRENT);
@@ -158,10 +161,10 @@ public class BlockPickerScreen extends ControlScreen {
         }
         int maxScroll = maxScroll();
         if (maxScroll > 0) {
-            int sx = px + pw - PAD + 1, h = rows * CELL - 2, bar = Math.max(10, h * rows / (maxScroll + rows));
+            int sx = px + pw - PAD - 4, h = rows * CELL - 2, bar = Math.max(10, h * rows / (maxScroll + rows));
             int by = gy + (h - bar) * scroll / maxScroll;
-            ctx.fill(sx, gy, sx + 4, gy + h, 0xFF3A424D);
-            ctx.fill(sx, by, sx + 4, by + bar, TEXT);
+            ctx.fill(sx, gy, sx + 4, gy + h, 0xFF2C333C);
+            ctx.fill(sx, by, sx + 4, by + bar, DIM);
         }
 
         // Footer: the current choice on the left, and the tile under the mouse or arrow keys on the right.
@@ -190,6 +193,11 @@ public class BlockPickerScreen extends ControlScreen {
         if (hovered >= 0) {
             Block b = shown.get(hovered);
             ctx.setTooltipForNextFrame(font, Component.literal(b.getName().getString() + "  " + String.format(Locale.ROOT, "#%06X", ColorIndex.of(b))), mx, my);
+        } else if (mx >= textX && mx < textX + leftW && my >= fy && my < fy + 20) {
+            // Narrow screens cut the footer text, so its full wording shows on hover.
+            String currentText = tr("curvegen.screen.current_s", current.getName().getString());
+            if (font.width(currentText) > leftW || font.width(help) > leftW)
+                ctx.setTooltipForNextFrame(font.split(Component.literal(currentText + '\n' + help), 240), mx, my);
         }
     }
 
