@@ -41,7 +41,7 @@ public class BlockPickerScreen extends ControlScreen {
     private Button cancel;
 
     static final int BORDER = 0xFF5A6472, PANEL = 0xFF1F252C, TEXT = 0xFFFFFFFF, SECONDARY = 0xFFC8CED6, DIM = 0xFF9AA5B3,
-            CURRENT = 0xFFFFB84D, TILE = 0xFF414A56, TILE_HOVER = 0xFF5C6878, TILE_EDGE = 0xFF56616F, PRIMARY = 0xFF8FD694;
+            CURRENT = 0xFFFFB84D, TILE = 0xFF414A56, TILE_HOVER = 0xFF5C6878, TILE_EDGE = 0xFF56616F, SLOT = 0xFF272E37, PRIMARY = 0xFF8FD694;
     private static final int CELL = 22, MARGIN = 6, PAD = 8, HEADER = 50, FOOTER = 30, MIN_W = 360, BAR = 6;
 
     public BlockPickerScreen(Screen parent, Family family, Consumer<Block> onPick) {
@@ -138,6 +138,12 @@ public class BlockPickerScreen extends ControlScreen {
         int cols = cols(), gx = gridX(), gy = gridY(), rows = rows();
         Block current = BlockChoices.CHOICE.get(family);
         int hovered = tileAt(mx, my);
+        // Empty slots fill the rest of the grid, so a short result list still reads as part of the same grid.
+        if (!shown.isEmpty())
+            for (int n = Math.max(shown.size(), scroll * cols); n < (scroll + rows) * cols; n++) {
+                int x = gx + n % cols * CELL, y = gy + (n / cols - scroll) * CELL;
+                ctx.fill(x, y, x + CELL - 2, y + CELL - 2, SLOT);
+            }
         for (int n = scroll * cols; n < shown.size(); n++) {
             int r = n / cols - scroll, c = n % cols;
             if (r >= rows) break;
@@ -164,7 +170,7 @@ public class BlockPickerScreen extends ControlScreen {
             int sx = px + pw - PAD - 4, h = rows * CELL - 2, bar = Math.max(10, h * rows / (maxScroll + rows));
             int by = gy + (h - bar) * scroll / maxScroll;
             ctx.fill(sx, gy, sx + 4, gy + h, 0xFF2C333C);
-            ctx.fill(sx, by, sx + 4, by + bar, DIM);
+            ctx.fill(sx, by, sx + 4, by + bar, SECONDARY);
         }
 
         // Footer: the current choice on the left, and the tile under the mouse or arrow keys on the right.

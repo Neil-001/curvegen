@@ -89,12 +89,12 @@ public class InputScreen extends ControlScreen {
         java.util.List<String> lines = new java.util.ArrayList<>();
         if (number) lines.add(range.text);
         if (problem != null) lines.addAll(TwoLines.of(font, problem, width).lines());
-        else if (!hintBesideButtons()) lines.add(tr(HINT));
+        if (!hintBesideButtons()) lines.add(tr(HINT));
         return lines;
     }
     /** A text box's key hint shares the button row when it fits, so the dialog has no empty corner. */
     private boolean hintBesideButtons() {
-        return !number && problem == null && font.width(tr(HINT)) + 8 + buttonsW() <= w() - 16;
+        return !number && font.width(tr(HINT)) + 8 + buttonsW() <= w() - 16;
     }
     private int buttonsW() { return tw(tr("curvegen.screen.apply")) + tw(tr("curvegen.screen.cancel")) + 2 * 20 + 4; }
     private int buttonsY() { return y0() + TOP + LINE * notes(w() - 16).size() + 2; }
@@ -218,7 +218,8 @@ public class InputScreen extends ControlScreen {
         java.util.List<String> notes = notes(w - 16);
         for (int i = 0; i < notes.size(); i++) {
             String line = notes.get(i);
-            boolean error = problem != null && (!number || i > 0);
+            int first = number ? 1 : 0, errorLines = problem == null ? 0 : TwoLines.of(font, problem, w - 16).lines().size();
+            boolean error = i >= first && i < first + errorLines;
             ctx.text(font, font.plainSubstrByWidth(line, w - 16), x + 8, y + TOP + i * LINE, error ? ERROR : HINT_COLOUR, false);
         }
         if (problem != null && TwoLines.of(font, problem, w - 16).cut()) {

@@ -784,7 +784,7 @@
   "curvegen.screen.s_blocks": "%s blocks",
   "curvegen.screen.try_another_name": "Try another name, or clear the search.",
   "curvegen.screen.current_s": "Current: %s",
-  "curvegen.screen.click_a_block_to_use_it": "Click a block, or press Down to browse with the arrow keys.",
+  "curvegen.screen.click_a_block_to_use_it": "Click a block, or use the arrow keys.",
   "curvegen.screen.press_down_to_browse_the_results": "Press Down to browse the results.",
   "curvegen.screen.sort_tip": "Closest colour puts the blocks nearest the last matched colour, or the current block's colour, first.",
   "curvegen.screen.increase": "Increase",
