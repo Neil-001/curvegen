@@ -43,7 +43,7 @@ public class MixChooserScreen extends Screen {
     private String query = "";
     private int scroll;
     private Mix selected;
-    private Button useButton;
+    private AbstractButton useButton;
 
     public MixChooserScreen(Screen parent, Consumer<Mix> onPick) {
         super(Component.translatable("curvegen.paint.mix_title"));
@@ -90,10 +90,10 @@ public class MixChooserScreen extends Screen {
     }
 
     /** Adds a chooser's Use and Cancel buttons, right-aligned to {@code right}, and returns Use. */
-    static Button addButtons(Consumer<Button> add, Font font, int right, int y, Runnable use, Runnable cancel) {
+    static AbstractButton addButtons(Consumer<AbstractButton> add, Font font, int right, int y, Runnable use, Runnable cancel) {
         int cw = Math.max(60, font.width(tr("curvegen.screen.cancel")) + 20), uw = Math.max(60, font.width(tr("curvegen.screen.use")) + 20);
         Button cancelButton = Button.builder(Component.translatable("curvegen.screen.cancel"), _ -> cancel.run()).bounds(right - cw, y, cw, 20).build();
-        Button useButton = Button.builder(Component.translatable("curvegen.screen.use"), _ -> use.run()).bounds(right - cw - 4 - uw, y, uw, 20).build();
+        AbstractButton useButton = new PatternLibraryScreen.TintButton(right - cw - 4 - uw, y, uw, 20, Component.translatable("curvegen.screen.use"), false, use);
         add.accept(useButton);
         add.accept(cancelButton);
         return useButton;

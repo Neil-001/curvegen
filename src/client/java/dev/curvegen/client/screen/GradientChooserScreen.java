@@ -12,7 +12,7 @@ import java.util.List;
 import java.util.function.Consumer;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import com.mojang.blaze3d.platform.InputConstants;
-import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.gui.screens.Screen;
@@ -28,7 +28,7 @@ public class GradientChooserScreen extends Screen {
     private final String empty;
     private int scroll;
     private Gradient selected;
-    private Button useButton;
+    private AbstractButton useButton;
 
     public GradientChooserScreen(Screen parent, Consumer<Gradient> onPick) {
         super(Component.translatable("curvegen.paint.gradient_title"));

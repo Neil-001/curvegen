@@ -8,6 +8,7 @@ import dev.curvegen.core.paint.ImagePattern;
 import dev.curvegen.core.paint.Pattern;
 import java.util.function.Consumer;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
@@ -23,7 +24,7 @@ class ImagePatternScreen extends ControlScreen {
     private final int maxWidth;
     private int cells;
     private EditBox name, widthField;
-    private Button save;
+    private AbstractButton save;
     private String note;
     private Pattern preview;
     private int previewCells;
@@ -66,7 +67,7 @@ class ImagePatternScreen extends ControlScreen {
         widthField.setTooltip(Tooltip.create(Component.translatable("curvegen.image.width_tip", maxWidth, Pattern.MAX)));
 
         int by = y0() + h() - 28, bw = (W - 30) / 2, bx = x0() + 10;
-        save = Button.builder(Component.translatable("curvegen.screen.save"), _ -> submit()).bounds(bx, by, bw, 20).build();
+        save = new PatternLibraryScreen.TintButton(bx, by, bw, 20, Component.translatable("curvegen.screen.save"), false, this::submit);
         addRenderableWidget(save);
         addRenderableWidget(Button.builder(Component.translatable("curvegen.screen.cancel"), _ -> onClose()).bounds(bx + bw + 10, by, bw, 20).build());
         refresh();

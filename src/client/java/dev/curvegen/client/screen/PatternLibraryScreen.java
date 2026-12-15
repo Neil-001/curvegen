@@ -55,7 +55,8 @@ public class PatternLibraryScreen extends Screen {
     private Pattern unsaved, selected = S.paint.pattern;
     private int scroll;
     private final PaintPicture picture = new PaintPicture();
-    private Button captureButton, cancelButton, useButton, pinButton, renameButton, deleteButton;
+    private Button captureButton, cancelButton, pinButton, renameButton, deleteButton;
+    private AbstractButton useButton;
     private String dropProblem, dropProblemTip;
 
     public PatternLibraryScreen(Screen parent, Consumer<Pattern> onPick, Supplier<Screen> reopen) {
@@ -140,7 +141,7 @@ public class PatternLibraryScreen extends Screen {
     private int actionY() { return barY() - 26; }
     private int listBottom() { return TOP + visible() * ROW; }
     private int zoneBottom() { return actionY() - 8; }
-    private int zoneTop() { return zoneBottom() - 26; }
+    private int zoneTop() { return zoneBottom() - 30; }
     private int visible() { return Math.max(1, (zoneTop() - 4 - TOP) / ROW); }
     private int rows() { return shown.size() + (unsaved != null ? 1 : 0); }
     private int pvX0() { return listX() + listW() + 10; }
@@ -156,7 +157,7 @@ public class PatternLibraryScreen extends Screen {
         int by = barY();
         int cw = Math.max(60, font.width(tr("curvegen.screen.cancel")) + 20), uw = Math.max(60, font.width(tr("curvegen.screen.use")) + 20);
         cancelButton = addRenderableWidget(Button.builder(Component.translatable("curvegen.screen.cancel"), _ -> onClose()).bounds(width - M - cw, by, cw, 20).build());
-        useButton = addRenderableWidget(Button.builder(Component.translatable("curvegen.screen.use"), _ -> use()).bounds(width - M - cw - 4 - uw, by, uw, 20).build());
+        useButton = addRenderableWidget(new TintButton(width - M - cw - 4 - uw, by, uw, 20, Component.translatable("curvegen.screen.use"), false, this::use));
         int nw = Math.min(listW(), useButton.getX() - 8 - listX());
         Button capture = Button.builder(Component.translatable("curvegen.patterns.capture"), _ -> capture()).bounds(listX(), by, nw, 20).build();
         capture.setTooltip(Tooltip.create(Component.translatable("curvegen.patterns.capture_tip")));
@@ -483,12 +484,14 @@ public class PatternLibraryScreen extends Screen {
     @Override
     public boolean isPauseScreen() { return parent != null && parent.isPauseScreen(); }
 
-    /** A red button for an action that can't be undone. */
-    private static final class DangerButton extends AbstractButton {
+    /** A vanilla button tinted to mark a screen's main action blue or an action that can't be undone red. */
+    static final class TintButton extends AbstractButton {
         private final Runnable action;
+        private final boolean danger;
 
-        DangerButton(int x, int y, int w, int h, Component label, Runnable action) {
+        TintButton(int x, int y, int w, int h, Component label, boolean danger, Runnable action) {
             super(x, y, w, h, label);
+            this.danger = danger;
             this.action = action;
         }
 
@@ -498,10 +501,12 @@ public class PatternLibraryScreen extends Screen {
         protected void extractContents(GuiGraphicsExtractor ctx) {
             int x = getX(), y = getY();
             extractDefaultSprite(ctx);
-            // Tint inside the vanilla frame so the bevel and focus outline still show.
-            ctx.fill(x + 1, y + 1, x + width - 1, y + height - 1, isHovered() || isFocused() ? 0xB0D03A48 : 0xB0A82A37);
+            // Tint inside the vanilla frame so the bevel and focus outline still show. A disabled button keeps the vanilla look.
+            boolean lit = isHovered() || isFocused();
+            if (active) ctx.fill(x + 1, y + 1, x + width - 1, y + height - 1,
+                    danger ? (lit ? 0xB0D03A48 : 0xB0A82A37) : (lit ? 0xA05A93F0 : 0x803F7BE0));
             Font font = Minecraft.getInstance().font;
-            ctx.text(font, getMessage(), x + (width - font.width(getMessage())) / 2, y + (height - 8) / 2, 0xFFFFFFFF);
+            ctx.text(font, getMessage(), x + (width - font.width(getMessage())) / 2, y + (height - 8) / 2, active ? 0xFFFFFFFF : 0xFFA0A0A0);
         }
 
         @Override
@@ -529,7 +534,7 @@ public class PatternLibraryScreen extends Screen {
             boolean inUse = saved.pattern.sameCells(S.paint.pattern);
             lines = font.split(Component.translatable(inUse ? "curvegen.patterns.delete_body_in_use" : "curvegen.patterns.delete_body"), W - 20);
             int x = x0() + 10, by = y0() + h() - 28, bw = (W - 30) / 2;
-            addRenderableWidget(new DangerButton(x, by, bw, 20, Component.translatable("curvegen.screen.delete"), () -> {
+            addRenderableWidget(new TintButton(x, by, bw, 20, Component.translatable("curvegen.screen.delete"), true, () -> {
                 PatternStore.delete(saved);
                 if (parent.selected == saved.pattern) parent.selected = null;
                 minecraft.gui.setScreen(parent);
