@@ -39,12 +39,12 @@ public class BlockPickerScreen extends ControlScreen {
     private int cursor = -1;
     private EditBox search;
     private Button cancel;
-    /** Whether the grid has scrolled to the current block yet, which happens once when the screen opens. */
-    private boolean located;
+    /** Whether the player has moved the grid; until then each layout centres it on the current block. */
+    private boolean moved;
 
     static final int BORDER = 0xFF5A6472, PANEL = 0xFF1F252C, TEXT = 0xFFFFFFFF, SECONDARY = 0xFFC8CED6, DIM = 0xFF9AA5B3,
-            CURRENT = 0xFFFFB84D, TILE = 0xFF414A56, TILE_HOVER = 0xFF5C6878, TILE_EDGE = 0xFF56616F, SLOT = 0xFF272E37, PRIMARY = 0xFF8FD694;
-    private static final int CELL = 22, MARGIN = 6, PAD = 8, HEADER = 50, FOOTER = 30, MIN_W = 360, BAR = 6;
+            CURRENT = 0xFFFFB84D, TILE = 0xFF414A56, TILE_HOVER = 0xFF5C6878, TILE_EDGE = 0xFF4C5664, PRIMARY = 0xFF8FD694;
+    private static final int CELL = 22, MARGIN = 6, PAD = 8, HEADER = 50, FOOTER = 30, MIN_W = 360, BAR = 6, MAX_COLS = 22;
 
     public BlockPickerScreen(Screen parent, Family family, Consumer<Block> onPick) {
         super(Component.translatable("curvegen.screen.choose_s", BlockChoices.familyName(family)));
@@ -62,14 +62,17 @@ public class BlockPickerScreen extends ControlScreen {
     private int fitRows() { return Math.max(1, (height - 2 * MARGIN - HEADER - FOOTER) / CELL); }
     private boolean scrolls() { return (all.size() + columns(false) - 1) / columns(false) > fitRows(); }
     private int cols() { return columns(scrolls()); }
-    /** Small families get a narrower panel, about four times wider than tall, so their tiles are not strung out in a line. */
+    /**
+     * Small families get a narrower panel, about four times wider than tall, so their tiles are not strung out in a line.
+     * Large ones stop at {@link #MAX_COLS} so a wide screen does not spread the grid edge to edge.
+     */
     private int columns(boolean bar) {
-        int want = Math.max((int) Math.ceil(Math.sqrt(all.size() * 4.0)), (MIN_W - 2 * PAD + 2) / CELL);
+        int want = Math.min(MAX_COLS, Math.max((int) Math.ceil(Math.sqrt(all.size() * 4.0)), (MIN_W - 2 * PAD + 2) / CELL));
         return Math.max(1, Math.min(want, (width - 2 * MARGIN - 2 * PAD + 2 - (bar ? BAR : 0)) / CELL));
     }
     private int maxRows() { return Math.min(fitRows(), Math.max(2, (all.size() + cols() - 1) / cols())); }
-    /** The panel keeps the full family's height while searching, so it stays centred and nothing moves as results change. */
-    private int rows() { return maxRows(); }
+    /** A search shrinks the grid to its results; the panel keeps its top edge, so the search box stays put while typing. */
+    private int rows() { return query.isBlank() ? maxRows() : Math.min(maxRows(), Math.max(2, (shown.size() + cols() - 1) / cols())); }
     private int panelH() { return HEADER + rows() * CELL + FOOTER; }
     private int panelY() { return (height - HEADER - maxRows() * CELL - FOOTER) / 2; }
     private int gridX() { return panelX() + PAD; }
@@ -87,7 +90,7 @@ public class BlockPickerScreen extends ControlScreen {
         search = new EditBox(font, x, y, right - x - sortW - 6, 20, Component.translatable("curvegen.screen.search_blocks"));
         search.setMaxLength(64);
         search.setValue(query);
-        search.setResponder(v -> { query = v; scroll = 0; cursor = -1; refilter(); });
+        search.setResponder(v -> { query = v; scroll = 0; cursor = -1; moved = true; refilter(); });
         addRenderableWidget(search);
         search.setHint(Component.translatable("curvegen.screen.search_blocks").withColor(DIM & 0xFFFFFF));
         CycleButton<Sort> sorter = cycler(List.of(Sort.values()), sort, BlockPickerScreen::sortName, right - sortW, y, sortW,
@@ -98,11 +101,9 @@ public class BlockPickerScreen extends ControlScreen {
         cancel = addRenderableWidget(Button.builder(Component.translatable("curvegen.screen.cancel"), _ -> onClose())
                 .bounds(right - cancelW, footerY(), cancelW, 20).build());
         refilter();
-        if (!located) {
-            located = true;
-            int at = shown.indexOf(BlockChoices.CHOICE.get(family));
-            if (at >= 0) scroll = Math.max(0, Math.min(maxScroll(), at / cols() - rows() / 2));
-        }
+        // A resize changes the columns, so the grid finds the current block or the highlighted tile again.
+        int at = cursor >= 0 ? cursor : moved ? -1 : shown.indexOf(BlockChoices.CHOICE.get(family));
+        if (at >= 0) scroll = Math.max(0, Math.min(maxScroll(), at / cols() - rows() / 2));
     }
 
     /**
@@ -150,6 +151,7 @@ public class BlockPickerScreen extends ControlScreen {
     @Override
     public void extractRenderState(GuiGraphicsExtractor ctx) {
         int mx = ctx.mouseX(), my = ctx.mouseY();
+        cancel.setY(footerY());
         super.extractRenderState(ctx);
         int px = panelX(), py = panelY(), pw = panelW(), ph = panelH();
 
@@ -160,12 +162,6 @@ public class BlockPickerScreen extends ControlScreen {
         int cols = cols(), gx = gridX(), gy = gridY(), rows = rows();
         Block current = BlockChoices.CHOICE.get(family);
         int hovered = tileAt(mx, my);
-        // Empty slots fill the rest of the grid, so a short result list still reads as part of the same grid.
-        if (!shown.isEmpty())
-            for (int n = Math.max(shown.size(), scroll * cols); n < (scroll + rows) * cols; n++) {
-                int x = gx + n % cols * CELL, y = gy + (n / cols - scroll) * CELL;
-                ctx.fill(x, y, x + CELL - 2, y + CELL - 2, SLOT);
-            }
         for (int n = scroll * cols; n < shown.size(); n++) {
             int r = n / cols - scroll, c = n % cols;
             if (r >= rows) break;
@@ -179,7 +175,10 @@ public class BlockPickerScreen extends ControlScreen {
                 ctx.outline(x - 1, y - 1, CELL, CELL, CURRENT);
                 ctx.outline(x, y, CELL - 2, CELL - 2, CURRENT);
             }
-            if (n == cursor) ctx.outline(x - 1, y - 1, CELL, CELL, TEXT);
+            if (n == cursor) {
+                ctx.outline(x - 1, y - 1, CELL, CELL, TEXT);
+                ctx.outline(x, y, CELL - 2, CELL - 2, TEXT);
+            }
             else if (n == hovered) ctx.outline(x, y, CELL - 2, CELL - 2, TEXT);
         }
         if (shown.isEmpty()) {
@@ -192,41 +191,48 @@ public class BlockPickerScreen extends ControlScreen {
             int sx = px + pw - PAD - 4, h = rows * CELL - 2, bar = Math.max(10, h * rows / (maxScroll + rows));
             int by = gy + (h - bar) * scroll / maxScroll;
             ctx.fill(sx, gy, sx + 4, gy + h, 0xFF353D47);
+            ctx.outline(sx - 1, gy - 1, 6, h + 2, BORDER);
             ctx.fill(sx, by, sx + 4, by + bar, SECONDARY);
         }
 
         // Footer: the current choice on the left, and the tile under the mouse or arrow keys on the right.
         int focus = hovered >= 0 ? hovered : cursor;
         int fy = footerY(), cancelX = cancel.getX(), avail = cancelX - 8 - (px + PAD), textX = px + PAD + 24;
-        String focusName = focus >= 0 ? shown.get(focus).getName().getString() : "";
-        int rightW = focus < 0 ? 0 : Math.min(avail / 2 - 32, Math.max(font.width(focusName), font.width(tr("curvegen.screen.colour_s", "#000000"))));
-        int leftW = avail - 24 - (focus < 0 ? 0 : rightW + 24 + 12);
+        String focusText = focus >= 0 ? tr("curvegen.screen.highlighted_s", shown.get(focus).getName().getString()) : "";
+        // The way to use the highlighted block sits under its name, so the two read together.
+        String action = tr(hovered >= 0 ? "curvegen.screen.click_to_use_it" : "curvegen.screen.press_enter_to_use_it");
+        int rightW = focus < 0 ? 0 : Math.min(avail / 2 - 32, Math.max(font.width(focusText), font.width(action)));
+        int leftW = avail - 24 - (focus < 0 ? 0 : rightW + 24 + 20);
         ctx.fill(px + PAD, fy + 1, px + PAD + 18, fy + 19, TILE);
         ctx.item(new ItemStack(current), px + PAD + 1, fy + 2);
         ctx.outline(px + PAD, fy + 1, 18, 18, CURRENT);
-        ctx.text(font, clip(font, tr("curvegen.screen.current_s", current.getName().getString()), leftW), textX, fy + 1, TEXT);
-        String help = tr(cursor >= 0 ? "curvegen.screen.press_enter_to_use_the_highlighted_block"
-                : query.isBlank() || shown.isEmpty() ? "curvegen.screen.click_a_block_to_use_it" : "curvegen.screen.press_down_to_browse_the_results");
-        ctx.text(font, clip(font, help, leftW), textX, fy + 11, DIM, false);
+        // Once a block is highlighted its own hint takes over, so the general one steps back.
+        ctx.text(font, clip(font, tr("curvegen.screen.current_s", current.getName().getString()), leftW), textX, focus >= 0 ? fy + 6 : fy + 1, TEXT);
+        String help = tr(cursor < 0 && !query.isBlank() && !shown.isEmpty() ? "curvegen.screen.press_down_to_browse_the_results" : "curvegen.screen.click_a_block_to_use_it");
+        if (focus < 0) ctx.text(font, clip(font, help, leftW), textX, fy + 11, DIM, false);
+        int rx = cancelX - 14 - rightW;
         if (focus >= 0) {
             Block b = shown.get(focus);
-            String name = focusName, hex = tr("curvegen.screen.colour_s", String.format(Locale.ROOT, "#%06X", ColorIndex.of(b)));
-            int rx = cancelX - 8 - rightW, ix = rx - 24;
+            int ix = rx - 24;
             ctx.fill(ix, fy + 1, ix + 18, fy + 19, TILE_HOVER);
             ctx.item(new ItemStack(b), ix + 1, fy + 2);
             ctx.outline(ix, fy + 1, 18, 18, TEXT);
-            ctx.text(font, clip(font, name, rightW), rx, fy + 1, TEXT);
-            ctx.text(font, hex, rx, fy + 11, DIM, false);
+            ctx.text(font, clip(font, focusText, rightW), rx, fy + 1, TEXT);
+            ctx.text(font, clip(font, action, rightW), rx, fy + 11, DIM, false);
         }
 
         if (hovered >= 0) {
+            // The footer cannot be hovered without leaving the tile, so a cut instruction joins the tile's own tooltip.
             Block b = shown.get(hovered);
-            ctx.setTooltipForNextFrame(font, Component.literal(b.getName().getString() + "  " + String.format(Locale.ROOT, "#%06X", ColorIndex.of(b))), mx, my);
+            String tile = b.getName().getString() + "  " + String.format(Locale.ROOT, "#%06X", ColorIndex.of(b));
+            ctx.setTooltipForNextFrame(font.split(Component.literal(font.width(action) > rightW ? tile + '\n' + action : tile), 240), mx, my);
         } else if (mx >= textX && mx < textX + leftW && my >= fy && my < fy + 20) {
             // Narrow screens cut the footer text, so its full wording shows on hover.
             String currentText = tr("curvegen.screen.current_s", current.getName().getString());
-            if (font.width(currentText) > leftW || font.width(help) > leftW)
-                ctx.setTooltipForNextFrame(font.split(Component.literal(currentText + '\n' + help), 240), mx, my);
+            if (font.width(currentText) > leftW || focus < 0 && font.width(help) > leftW)
+                ctx.setTooltipForNextFrame(font.split(Component.literal(focus < 0 ? currentText + '\n' + help : currentText), 240), mx, my);
+        } else if (focus >= 0 && (font.width(focusText) > rightW || font.width(action) > rightW) && mx >= rx && mx < rx + rightW && my >= fy && my < fy + 20) {
+            ctx.setTooltipForNextFrame(font.split(Component.literal(focusText + '\n' + action), 240), mx, my);
         }
     }
 
@@ -265,6 +271,7 @@ public class BlockPickerScreen extends ControlScreen {
     @Override
     public boolean mouseScrolled(double mx, double my, double h, double v) {
         scroll = Math.max(0, Math.min(maxScroll(), scroll - (int) Math.signum(v)));
+        moved = true;
         return true;
     }
 
@@ -281,6 +288,7 @@ public class BlockPickerScreen extends ControlScreen {
         int cols = cols();
         if (event.isConfirmation()) { pick(cursor); return true; }
         if (event.isEscape()) return super.keyPressed(event);
+        if (event.key() == com.mojang.blaze3d.platform.InputConstants.KEY_BACKSPACE) { toSearch(); return search.keyPressed(event); }
         if (event.isLeft()) moveCursor(Math.max(0, cursor - 1));
         else if (event.isRight()) moveCursor(Math.min(shown.size() - 1, cursor + 1));
         else if (event.isDown()) moveCursor(Math.min(shown.size() - 1, cursor + cols));
@@ -306,6 +314,7 @@ public class BlockPickerScreen extends ControlScreen {
     private void moveCursor(int n) {
         if (cursor < 0) setFocused(null);
         cursor = n;
+        moved = true;
         int row = n / cols();
         if (row < scroll) scroll = row;
         else if (row >= scroll + rows()) scroll = row - rows() + 1;

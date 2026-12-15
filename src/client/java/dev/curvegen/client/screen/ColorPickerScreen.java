@@ -39,7 +39,7 @@ public class ColorPickerScreen extends ControlScreen {
     /** Match grades by CIELAB distance: the largest distance for each grade, its key and its colour. */
     private static final double[] GRADE_MAX = {3, 12, 25, Double.MAX_VALUE};
     private static final String[] GRADE_KEY = {"curvegen.screen.exact_match", "curvegen.screen.close_match", "curvegen.screen.fair_match", "curvegen.screen.poor_match"};
-    private static final int[] GRADE_COLOUR = {0xFF5FE07A, 0xFFA8D8AE, 0xFFFFB84D, POOR};
+    private static final int[] GRADE_COLOUR = {0xFF5FE07A, 0xFF9BE072, 0xFFFFB84D, POOR};
 
     public ColorPickerScreen(Screen parent, int rgb, IntConsumer onApply) {
         super(Component.translatable("curvegen.screen.match_blocks_to_a_colour"));
@@ -62,8 +62,8 @@ public class ColorPickerScreen extends ControlScreen {
 
     @Override
     protected void init() {
-        // Room for the hex row and its help line under the square, while the list keeps at least 270 pixels.
-        sq = Math.max(120, Math.min(160, Math.min(pitch() * BlockChoices.FAMILIES.length - 40, panelW() - 2 * PAD - GAP - 8 - HUE_W - 270)));
+        // Room for the hex row, its help line and the note under the square, while the list keeps at least 270 pixels when it can.
+        sq = Math.max(100, Math.min(160, Math.min(pitch() * BlockChoices.FAMILIES.length - 64, panelW() - 2 * PAD - GAP - 8 - HUE_W - 270)));
         int fieldX = sqX() + 26;
         hex = new EditBox(font, fieldX, sqY() + sq + 8, sqX() + leftW() - fieldX, 20, Component.translatable("curvegen.screen.hex_colour"));
         hex.setTooltip(Tooltip.create(Component.translatable("curvegen.screen.hex_colour_tip")));
@@ -118,9 +118,9 @@ public class ColorPickerScreen extends ControlScreen {
         super.extractRenderState(ctx);
         int x0 = sqX(), y0 = sqY(), lx = listX(), right = panelX() + panelW() - PAD;
         // Text cut to fit, here and below, shows in full on hover.
-        String tip = null, titleText = title.getString(), titleShown = BlockPickerScreen.clip(font, titleText, leftW() + GAP - 4);
+        String tip = null, titleText = title.getString(), titleShown = BlockPickerScreen.clip(font, titleText, leftW() + GAP / 2);
         ctx.text(font, titleShown, x0, panelY() + 8, BlockPickerScreen.TEXT);
-        if (!titleShown.equals(titleText) && mx >= x0 && mx < x0 + leftW() + GAP - 4 && my >= panelY() + 6 && my < panelY() + 18) tip = titleText;
+        if (!titleShown.equals(titleText) && mx >= x0 && mx < x0 + leftW() + GAP / 2 && my >= panelY() + 6 && my < panelY() + 18) tip = titleText;
 
         for (int i = 0; i < sq; i++) {
             int topC = 0xFF000000 | hsvToRgb(hue, i / (float) (sq - 1), 1f);
@@ -142,13 +142,24 @@ public class ColorPickerScreen extends ControlScreen {
         String hint = tr(badHex ? "curvegen.screen.use_6_hex_digits" : "curvegen.screen.drag_or_type_a_colour"), hintShown = BlockPickerScreen.clip(font, hint, leftW());
         ctx.text(font, hintShown, x0, sy + 26, badHex ? POOR : BlockPickerScreen.DIM, false);
         if (!hintShown.equals(hint) && mx >= x0 && mx < x0 + leftW() && my >= sy + 24 && my < sy + 36) tip = hint;
-        // The note sits in the footer beside the buttons, on one or two lines, with the full text in a tooltip when cut.
-        int fy = panelY() + panelH() - FOOTER + 5, noteW = use.getX() - 8 - x0;
-        TwoLines note = TwoLines.of(font, tr("curvegen.screen.each_type_takes_its_closest_match"), noteW);
+        // The note under the help line explains the list, on one or two lines, with the full text in a tooltip when cut.
+        // Wrapping at about half the text's width keeps the two lines even, so no word is left alone on the second.
+        String noteText = tr("curvegen.screen.each_type_takes_its_closest_match");
+        int ny = sy + 40, noteW = leftW(), full = font.width(noteText);
+        TwoLines note = TwoLines.of(font, noteText, full <= noteW ? noteW : Math.min(noteW, full / 2 + 24));
         java.util.List<String> lines = note.lines();
-        for (int i = 0; i < lines.size(); i++)
-            ctx.text(font, lines.get(i), x0, fy + (lines.size() == 1 ? 6 : 1 + 10 * i), BlockPickerScreen.DIM, false);
+        for (int i = 0; i < lines.size(); i++) ctx.text(font, lines.get(i), x0, ny + 10 * i, BlockPickerScreen.DIM, false);
         BlockPickerScreen.primary(ctx, use);
+        // Beside the buttons, a small split swatch explains the ones in the list.
+        int fy = panelY() + panelH() - FOOTER + 5, legendW = use.getX() - 8 - x0 - 18;
+        String legendText = tr("curvegen.screen.swatch_legend");
+        TwoLines legend = sentences(legendText, legendW);
+        int ly0 = fy + (legend.lines().size() == 1 ? 6 : 1);
+        ctx.fill(x0 - 1, fy + 5, x0 + 13, fy + 15, BlockPickerScreen.BORDER);
+        ctx.fill(x0, fy + 6, x0 + 6, fy + 14, 0xFF000000 | rgb());
+        ctx.fill(x0 + 6, fy + 6, x0 + 12, fy + 14, BlockPickerScreen.TILE_HOVER);
+        for (int i = 0; i < legend.lines().size(); i++) ctx.text(font, legend.lines().get(i), x0 + 18, ly0 + 10 * i, BlockPickerScreen.DIM, false);
+        if (legend.cut() && mx >= x0 && mx < x0 + 18 + legendW && my >= fy && my < fy + 20) tip = legendText;
 
         int target = rgb(), pitch = pitch(), tile = Math.min(18, pitch - 2), ly = y0;
         int famW = 0, qualW = 0;
@@ -159,8 +170,15 @@ public class ColorPickerScreen extends ControlScreen {
         // Column headings line up with the type, block and match columns.
         String match = tr("curvegen.screen.match");
         int hy0 = panelY() + 8;
-        ctx.text(font, font.plainSubstrByWidth(tr("curvegen.screen.type"), iconX - lx - 4), lx, hy0, BlockPickerScreen.DIM, false);
-        ctx.text(font, font.plainSubstrByWidth(tr("curvegen.screen.closest_blocks"), right - font.width(match) - 8 - iconX), iconX, hy0, BlockPickerScreen.DIM, false);
+        String typeText = tr("curvegen.screen.type"), blocksText = tr("curvegen.screen.closest_blocks");
+        int typeW = iconX - lx - 4, blocksW = right - font.width(match) - 8 - iconX;
+        String typeShown = BlockPickerScreen.clip(font, typeText, typeW), blocksShown = BlockPickerScreen.clip(font, blocksText, blocksW);
+        ctx.text(font, typeShown, lx, hy0, BlockPickerScreen.DIM, false);
+        ctx.text(font, blocksShown, iconX, hy0, BlockPickerScreen.DIM, false);
+        if (my >= hy0 - 2 && my < hy0 + 10) {
+            if (!typeShown.equals(typeText) && mx >= lx && mx < lx + typeW) tip = typeText;
+            else if (!blocksShown.equals(blocksText) && mx >= iconX && mx < iconX + blocksW) tip = blocksText;
+        }
         ctx.text(font, match, right - font.width(match), hy0, BlockPickerScreen.DIM, false);
         String clipped = tip;
         for (Family f : BlockChoices.FAMILIES) {
@@ -181,13 +199,13 @@ public class ColorPickerScreen extends ControlScreen {
             while (d > GRADE_MAX[g]) g++;
             // Similarity is 100 minus the CIELAB distance, so an identical colour reads 100%.
             String q = tr("curvegen.screen.s_percent", (int) Math.round(Math.max(0, 100 - d)));
-            ctx.text(font, q, right - font.width(q), textY, GRADE_COLOUR[g], false);
+            ctx.text(font, q, right - font.width(q), textY, gradeColour(g, d), false);
             if (mx >= right - qualW && mx < right && my >= ly && my < ly + pitch) clipped = tr(GRADE_KEY[g]);
             else if (mx >= chipX && mx < chipX + CHIP && my >= ly && my < ly + pitch) clipped = tr("curvegen.screen.target_and_block_colours");
             else if (!shown.equals(name) && mx >= nameX && mx < nameX + nameW && my >= ly && my < ly + pitch) clipped = name;
             ly += pitch;
         }
-        if (note.cut() && mx >= x0 && mx < x0 + noteW && my >= fy && my < fy + 20) clipped = tr("curvegen.screen.each_type_takes_its_closest_match");
+        if (note.cut() && mx >= x0 && mx < x0 + noteW && my >= ny - 2 && my < ny + 20) clipped = tr("curvegen.screen.each_type_takes_its_closest_match");
         if (clipped != null) ctx.setTooltipForNextFrame(font, Component.literal(clipped), mx, my);
     }
 
@@ -222,6 +240,25 @@ public class ColorPickerScreen extends ControlScreen {
         }
         syncHex();
         refreshPreview();
+    }
+
+    /** Two short sentences take a line each when they fit, which reads better than wrapping mid-sentence. */
+    private TwoLines sentences(String text, int width) {
+        if (font.width(text) <= width) return new TwoLines(java.util.List.of(text), false);
+        int at = text.indexOf(". ");
+        int end = at >= 0 ? at + 1 : text.indexOf('。') + 1;
+        if (end > 0 && end < text.length()) {
+            String first = text.substring(0, end).strip(), second = text.substring(end).strip();
+            if (font.width(first) <= width && font.width(second) <= width) return new TwoLines(java.util.List.of(first, second), false);
+        }
+        return TwoLines.of(font, text, width);
+    }
+
+    /** Close matches shade from the exact green towards yellow, so good matches can be told apart at a glance. */
+    private static int gradeColour(int g, double d) {
+        if (g != 1) return GRADE_COLOUR[g];
+        float t = (float) ((d - GRADE_MAX[0]) / (GRADE_MAX[1] - GRADE_MAX[0]));
+        return 0xFF000000 | Math.round(0x5F + t * (0xD8 - 0x5F)) << 16 | 0xE0 << 8 | Math.round(0x7A + t * (0x6A - 0x7A));
     }
 
     private static boolean inRect(double x, double y, int rx, int ry, int w, int h) { return x >= rx && x < rx + w && y >= ry && y < ry + h; }
