@@ -31,7 +31,7 @@ public class ColorPickerScreen extends ControlScreen {
     private Button use;
     private final Map<Family, Block> preview = new EnumMap<>(Family.class);
 
-    private static final int SQ = 120, HUE_W = 12, LEFT_W = SQ + 8 + HUE_W, GAP = 16, CHIP = 16, MARGIN = 6, PAD = 8, HEADER = 22, FOOTER = 30;
+    private static final int SQ = 120, HUE_W = 12, LEFT_W = SQ + 8 + HUE_W, GAP = 16, CHIP = 20, MARGIN = 6, PAD = 8, HEADER = 22, FOOTER = 30;
     private static final int POOR = 0xFFFF8098;
     /** Match grades by CIELAB distance: the largest distance for each grade, its key and its colour. */
     private static final double[] GRADE_MAX = {3, 12, 25, Double.MAX_VALUE};
@@ -109,7 +109,9 @@ public class ColorPickerScreen extends ControlScreen {
         super.extractRenderState(ctx);
         int x0 = sqX(), y0 = sqY(), lx = listX(), right = panelX() + panelW() - PAD;
         ctx.text(font, font.plainSubstrByWidth(title.getString(), LEFT_W + GAP - 4), x0, panelY() + 8, BlockPickerScreen.TEXT);
-        ctx.text(font, font.plainSubstrByWidth(tr("curvegen.screen.closest_blocks"), right - lx), lx, panelY() + 8, BlockPickerScreen.SECONDARY, false);
+        String match = tr("curvegen.screen.match");
+        ctx.text(font, font.plainSubstrByWidth(tr("curvegen.screen.closest_blocks"), right - lx - font.width(match) - 8), lx, panelY() + 8, BlockPickerScreen.SECONDARY, false);
+        ctx.text(font, match, right - font.width(match), panelY() + 8, BlockPickerScreen.SECONDARY, false);
 
         for (int i = 0; i < SQ; i++) {
             int topC = 0xFF000000 | hsvToRgb(hue, i / (float) (SQ - 1), 1f);
@@ -139,8 +141,7 @@ public class ColorPickerScreen extends ControlScreen {
         int target = rgb(), pitch = pitch(), tile = Math.min(18, pitch - 2), ly = y0;
         int famW = 0, qualW = 0;
         for (Family f : BlockChoices.FAMILIES) famW = Math.max(famW, font.width(BlockChoices.familyName(f)));
-        for (String k : GRADE_KEY)
-            qualW = Math.max(qualW, font.width(tr(k)));
+        qualW = font.width(tr("curvegen.screen.s_percent", 100));
         int chipX = right - qualW - 6 - CHIP, nameX = lx + tile + 6 + famW + 8, nameW = chipX - 6 - nameX;
         String clipped = null;
         for (Family f : BlockChoices.FAMILIES) {
@@ -149,20 +150,21 @@ public class ColorPickerScreen extends ControlScreen {
             int ty = ly + (pitch - tile) / 2, textY = ly + (pitch - 8) / 2;
             ctx.fill(lx, ty, lx + tile, ty + tile, BlockPickerScreen.TILE);
             ctx.item(new ItemStack(b), lx + (tile - 16) / 2, ty + (tile - 16) / 2);
-            ctx.text(font, BlockChoices.familyName(f), lx + tile + 6, textY, BlockPickerScreen.DIM, false);
-            String name = b.getName().getString(), shown = font.plainSubstrByWidth(name, nameW);
-            if (!shown.equals(name)) shown = font.plainSubstrByWidth(name, nameW - font.width("…")) + "…";
+            ctx.text(font, BlockChoices.familyName(f), lx + tile + 6, textY, BlockPickerScreen.SECONDARY, false);
+            String name = b.getName().getString(), shown = BlockPickerScreen.clip(font, name, nameW);
             ctx.text(font, shown, nameX, textY, BlockPickerScreen.TEXT, false);
             double d = ColorIndex.distance(ColorIndex.of(b), target);
-            int cy = ly + (pitch - 10) / 2;
-            ctx.fill(chipX - 1, cy - 1, chipX + CHIP + 1, cy + 11, BlockPickerScreen.BORDER);
-            ctx.fill(chipX, cy, chipX + CHIP / 2, cy + 10, 0xFF000000 | target);
-            ctx.fill(chipX + CHIP / 2, cy, chipX + CHIP, cy + 10, 0xFF000000 | ColorIndex.of(b));
+            int cy = ly + (pitch - 12) / 2;
+            ctx.fill(chipX - 1, cy - 1, chipX + CHIP + 1, cy + 13, BlockPickerScreen.BORDER);
+            ctx.fill(chipX, cy, chipX + CHIP / 2, cy + 12, 0xFF000000 | target);
+            ctx.fill(chipX + CHIP / 2, cy, chipX + CHIP, cy + 12, 0xFF000000 | ColorIndex.of(b));
             int g = 0;
             while (d > GRADE_MAX[g]) g++;
-            String q = tr(GRADE_KEY[g]);
+            // Similarity is 100 minus the CIELAB distance, so an identical colour reads 100%.
+            String q = tr("curvegen.screen.s_percent", (int) Math.round(Math.max(0, 100 - d)));
             ctx.text(font, q, right - font.width(q), textY, GRADE_COLOUR[g], false);
-            if (mx >= chipX && mx < chipX + CHIP && my >= ly && my < ly + pitch) clipped = tr("curvegen.screen.target_and_block_colours");
+            if (mx >= right - qualW && mx < right && my >= ly && my < ly + pitch) clipped = tr(GRADE_KEY[g]);
+            else if (mx >= chipX && mx < chipX + CHIP && my >= ly && my < ly + pitch) clipped = tr("curvegen.screen.target_and_block_colours");
             else if (!shown.equals(name) && mx >= nameX && mx < nameX + nameW && my >= ly && my < ly + pitch) clipped = name;
             ly += pitch;
         }

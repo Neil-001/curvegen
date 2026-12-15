@@ -41,7 +41,7 @@ public class BlockPickerScreen extends ControlScreen {
     private Button cancel;
 
     static final int BORDER = 0xFF5A6472, PANEL = 0xFF1F252C, TEXT = 0xFFFFFFFF, SECONDARY = 0xFFC8CED6, DIM = 0xFF9AA5B3,
-            CURRENT = 0xFFFFB84D, TILE = 0xFF2A3038, TILE_HOVER = 0xFF46505D;
+            CURRENT = 0xFFFFB84D, TILE = 0xFF333B46, TILE_HOVER = 0xFF4C5766, PRIMARY = 0xFF8FD694;
     private static final int CELL = 20, MARGIN = 6, PAD = 8, HEADER = 50, FOOTER = 30;
 
     public BlockPickerScreen(Screen parent, Family family, Consumer<Block> onPick) {
@@ -82,7 +82,7 @@ public class BlockPickerScreen extends ControlScreen {
         search.setValue(query);
         search.setResponder(v -> { query = v; scroll = 0; cursor = -1; refilter(); });
         addRenderableWidget(search);
-        search.setHint(Component.translatable("curvegen.screen.search_blocks"));
+        search.setHint(Component.translatable("curvegen.screen.search_blocks").withColor(DIM & 0xFFFFFF));
         CycleButton<Sort> sorter = cycler(List.of(Sort.values()), sort, BlockPickerScreen::sortName, right - sortW, y, sortW,
                 sortLabel.getString(), v -> { sort = v; cursor = -1; refilter(); });
         sorter.setTooltip(Tooltip.create(Component.translatable("curvegen.screen.sort_tip")));
@@ -160,18 +160,27 @@ public class BlockPickerScreen extends ControlScreen {
             ctx.fill(sx, by, sx + 4, by + bar, TEXT);
         }
 
-        // Footer: the tile under the mouse or arrow keys, otherwise the current choice.
+        // Footer: the current choice on the left, and the tile under the mouse or arrow keys on the right.
         int focus = hovered >= 0 ? hovered : cursor;
-        Block info = focus >= 0 ? shown.get(focus) : current;
-        int fy = footerY(), maxW = pw - 2 * PAD - 24 - (tw(tr("curvegen.screen.cancel")) + 24) - 8;
+        int fy = footerY(), cancelX = cancel.getX(), avail = cancelX - 8 - (px + PAD), textX = px + PAD + 24;
+        String focusName = focus >= 0 ? shown.get(focus).getName().getString() : "";
+        int rightW = focus < 0 ? 0 : Math.min(avail / 2 - 32, Math.max(font.width(focusName), font.width("#000000")));
+        int leftW = avail - 24 - (focus < 0 ? 0 : rightW + 24 + 12);
         ctx.fill(px + PAD, fy + 1, px + PAD + 18, fy + 19, TILE);
-        ctx.item(new ItemStack(info), px + PAD + 1, fy + 2);
-        if (info == current) ctx.outline(px + PAD, fy + 1, 18, 18, CURRENT);
-        String head = focus >= 0 ? info.getName().getString() : tr("curvegen.screen.current_s", info.getName().getString());
-        ctx.text(font, font.plainSubstrByWidth(head, maxW), px + PAD + 24, fy + 1, TEXT);
-        String hint = focus < 0 ? tr("curvegen.screen.click_a_block_to_use_it")
-                : String.format(Locale.ROOT, "#%06X", ColorIndex.of(info)) + "   " + tr("curvegen.screen.current_s", current.getName().getString());
-        ctx.text(font, font.plainSubstrByWidth(hint, maxW), px + PAD + 24, fy + 11, DIM, false);
+        ctx.item(new ItemStack(current), px + PAD + 1, fy + 2);
+        ctx.outline(px + PAD, fy + 1, 18, 18, CURRENT);
+        ctx.text(font, clip(font, tr("curvegen.screen.current_s", current.getName().getString()), leftW), textX, fy + 1, TEXT);
+        ctx.text(font, clip(font, tr("curvegen.screen.click_a_block_to_use_it"), leftW), textX, fy + 11, DIM, false);
+        if (focus >= 0) {
+            Block b = shown.get(focus);
+            String name = focusName, hex = String.format(Locale.ROOT, "#%06X", ColorIndex.of(b));
+            int rx = cancelX - 8 - rightW, ix = rx - 24;
+            ctx.fill(ix, fy + 1, ix + 18, fy + 19, TILE_HOVER);
+            ctx.item(new ItemStack(b), ix + 1, fy + 2);
+            ctx.outline(ix, fy + 1, 18, 18, TEXT);
+            ctx.text(font, clip(font, name, rightW), rx, fy + 1, TEXT);
+            ctx.text(font, hex, rx, fy + 11, DIM, false);
+        }
 
         if (hovered >= 0) {
             Block b = shown.get(hovered);
@@ -190,9 +199,15 @@ public class BlockPickerScreen extends ControlScreen {
         ctx.fill(x, y, x + w, y + h, PANEL);
     }
 
-    /** Marks the button that confirms a dialog with a light frame while it can be pressed. */
+    /** Shortens text to a width, ending it with an ellipsis when cut. */
+    static String clip(net.minecraft.client.gui.Font font, String text, int width) {
+        if (font.width(text) <= width) return text;
+        return font.plainSubstrByWidth(text, width - font.width("…")).stripTrailing() + "…";
+    }
+
+    /** Marks the button that confirms a dialog with a green frame while it can be pressed. */
     static void primary(GuiGraphicsExtractor ctx, Button b) {
-        if (b.active) ctx.outline(b.getX() - 1, b.getY() - 1, b.getWidth() + 2, b.getHeight() + 2, TEXT);
+        if (b.active) ctx.outline(b.getX(), b.getY(), b.getWidth(), b.getHeight(), PRIMARY);
     }
 
     @Override

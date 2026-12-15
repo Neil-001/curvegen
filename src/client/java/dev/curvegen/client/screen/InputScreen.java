@@ -33,7 +33,7 @@ public class InputScreen extends ControlScreen {
 
     private record Range(boolean whole, double min, double max, String text) {}
 
-    private static final int HINT_COLOUR = 0xFF9AA5B3, ERROR = 0xFFFF8098, STEP_W = 20, LINE = 12, TOP = 46;
+    private static final int HINT_COLOUR = 0xFF9AA5B3, ERROR = 0xFFFF8098, SELECTION = 0xFF41618C, STEP_W = 20, LINE = 12, TOP = 46;
     private static final String HINT = "curvegen.screen.enter_to_apply_escape_to_cancel";
 
     private InputScreen(String title, String initial, int wantW, Range range, UnaryOperator<String> check, Consumer<String> onConfirm) {
@@ -206,6 +206,7 @@ public class InputScreen extends ControlScreen {
         BlockPickerScreen.panel(ctx, x, y, w, h());
         ctx.text(font, font.plainSubstrByWidth(title.getString(), w - 16), x + 8, y + 7, 0xFFFFFFFF);
         super.extractRenderState(ctx);
+        selection(ctx);
         BlockPickerScreen.primary(ctx, apply);
         if (problem != null) ctx.outline(field.getX() - 1, field.getY() - 1, field.getWidth() + 2, field.getHeight() + 2, ERROR);
         java.util.List<String> notes = notes(w - 16);
@@ -219,6 +220,19 @@ public class InputScreen extends ControlScreen {
             if (mx >= x && mx < x + w && my >= y + TOP - 2 && my < by)
                 ctx.setTooltipForNextFrame(font, Component.literal(problem), mx, my);
         }
+    }
+
+    /**
+     * Repaints the box's whole-value selection, which opens selected, in the panel's palette instead of the
+     * stock saturated blue. Partial selections and scrolled text keep the stock look.
+     */
+    private void selection(GuiGraphicsExtractor ctx) {
+        String value = field.getValue();
+        if (!field.isFocused() || value.isEmpty() || !field.getHighlighted().equals(value) || font.width(value) > field.getInnerWidth()) return;
+        // getScreenX leaves out the 4-pixel text inset of a bordered box.
+        int x0 = field.getScreenX(0) + 4, x1 = field.getScreenX(value.length()) + 4, ty = field.getY() + (field.getHeight() - 8) / 2;
+        ctx.fill(x0 - 1, ty - 2, x1 + 1, ty + 10, SELECTION);
+        ctx.text(font, value, x0, ty, problem != null ? ERROR : 0xFFFFFFFF);
     }
 
     @Override

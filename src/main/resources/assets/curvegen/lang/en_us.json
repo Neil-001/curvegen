@@ -921,6 +921,8 @@
   "curvegen.screen.close_match": "Close match",
   "curvegen.screen.fair_match": "Fair match",
   "curvegen.screen.poor_match": "Poor match",
+  "curvegen.screen.match": "Match",
+  "curvegen.screen.s_percent": "%s%%",
   "curvegen.screen.title": "Curve Generator",
   "curvegen.screen.piece_family_state": "%s, %s",
   "curvegen.screen.piece_count": "%s: %s ×%s",
