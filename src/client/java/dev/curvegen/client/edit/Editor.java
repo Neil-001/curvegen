@@ -1023,14 +1023,16 @@ public final class Editor {
                     .hint(hint("curvegen.editor.hint.redo"), cap(CurveGenClient.REDO))
                     .hint(hint("curvegen.editor.hint.rotate"), cap(CurveGenClient.ROTATE))
                     .hint(hint("curvegen.editor.hint.tip"), cap(CurveGenClient.TIP));
-            panel.gridRow()
-                    .hint(hint("curvegen.editor.hint.replace"), cap(CurveGenClient.REPLACE), toggle(S.overwrite))
-                    .hint(hint("curvegen.editor.hint.carve"), cap(CurveGenClient.CARVE), toggle(S.carve));
             panel.row().hint(hint("curvegen.editor.hint.move"), cap(CurveGenClient.FORWARD), cap(CurveGenClient.BACK));
             panel.row().hint(hint("curvegen.editor.hint.resize"), cap(CurveGenClient.BUMP_OUT), cap(CurveGenClient.BUMP_IN));
             if (points) panel.row()
                     .hint(hint(grid() ? "curvegen.editor.hint.add_row" : "curvegen.editor.hint.add_point"), cap(CurveGenClient.ADD_POINT))
                     .hint(hint(grid() ? "curvegen.editor.hint.remove_row" : "curvegen.editor.hint.remove_point"), cap(CurveGenClient.REMOVE_POINT));
+            // The toggles come after the editing keys because short screens drop rows from the bottom, and their
+            // state is also reported when they change.
+            panel.row()
+                    .hint(hint("curvegen.editor.hint.replace"), cap(CurveGenClient.REPLACE), toggle(S.overwrite))
+                    .hint(hint("curvegen.editor.hint.carve"), cap(CurveGenClient.CARVE), toggle(S.carve));
             if (locked && handleKinds != 0) {
                 panel.row().hint(Lang.tr("curvegen.editor.legend.title"));
                 for (int k = 3; k >= 0; k--)
@@ -1045,8 +1047,10 @@ public final class Editor {
         panel.fill().maxBottom(dc.guiHeight() / 2 - 8).render(dc, 4, 4, width);
 
         Handle aimed = hover;
-        if (hints && locked && aimed != null && aimed.isPoint()) {
-            String tip = Lang.tr(grid() ? "curvegen.editor.hint.drag_surface_point" : "curvegen.editor.hint.drag_point");
+        if (hints && locked && aimed != null) {
+            // Under the crosshair too, because short screens can leave the legend off the card.
+            String tip = Lang.tr(!aimed.isPoint() ? "curvegen.editor.legend.resize"
+                    : grid() ? "curvegen.editor.hint.drag_surface_point" : "curvegen.editor.hint.drag_point");
             HudPanel.label(dc, mc.font, tip, dc.guiWidth() / 2, dc.guiHeight() / 2 + 20, HudPanel.TEXT);
         }
     }

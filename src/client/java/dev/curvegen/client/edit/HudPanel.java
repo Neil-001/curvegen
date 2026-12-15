@@ -1,7 +1,9 @@
 package dev.curvegen.client.edit;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -27,7 +29,7 @@ final class HudPanel {
     private boolean fill;
     private final List<Line> lines = new ArrayList<>(), notes = new ArrayList<>();
     private final List<List<List<Token>>> groups = new ArrayList<>();
-    private final java.util.Set<Integer> gridRows = new java.util.HashSet<>();
+    private final Set<Integer> gridRows = new HashSet<>();
     private int maxBottom = Integer.MAX_VALUE;
 
     /** A laid-out row of hints. Rows of a grid share {@code stops}, the x offset of each column; flowing rows have none. */
