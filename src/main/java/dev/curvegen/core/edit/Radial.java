@@ -9,7 +9,7 @@ public final class Radial {
     public static final List<String> START = List.of("2d", "3d", "presets", "last", "capture"),
             EDIT = List.of("options", "blocks", "paint", "presets", "export", "full", "place", "cancel");
 
-    public static final int LABEL_W = 80, LABEL_H = 24, MAX_WEDGES = 12, GAP = 8, SPOKE = 12;
+    public static final int LABEL_W = 80, LABEL_H = 24, MAX_WEDGES = 12, GAP = 8, SPOKE = 12, APART = 12;
     public static final int RING = 34, RING_MAX = 48, RING_IN = 14, FOOT = 40;
 
     public static String name(String id) {
@@ -161,7 +161,7 @@ public final class Radial {
     private static boolean apart(int[][] at) {
         for (int a = 0; a < at.length; a++)
             for (int b = a + 1; b < at.length; b++)
-                if (overlap(at[a][0] - GAP, at[a][1] - GAP, LABEL_W + 2 * GAP, LABEL_H + 2 * GAP, at[b][0], at[b][1], LABEL_W, LABEL_H)) return false;
+                if (overlap(at[a][0] - APART, at[a][1] - APART, LABEL_W + 2 * APART, LABEL_H + 2 * APART, at[b][0], at[b][1], LABEL_W, LABEL_H)) return false;
         return true;
     }
 

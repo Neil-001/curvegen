@@ -333,7 +333,7 @@ public class RadialScreen extends Screen {
                 int end = i + 1;
                 while (end < ringW && ring[j * ringW + end] == w && zones[j * ringW + end] == zone) end++;
                 int color = zone == HUB ? (hot < 0 ? 0xFF2C4A78 : 0xFF101317) : zone == 0 ? 0 : w < 0 ? 0xFF0B0E11
-                        : w != hot ? (w % 2 == 0 ? 0xFF2A323C : 0xFF323B46) : wedges.get(w).off != null ? HOT_OFF : HOT_WEDGE;
+                        : w != hot ? (wedges.get(w).off != null ? 0xFF1E242B : w % 2 == 0 ? 0xFF2A323C : 0xFF323B46) : wedges.get(w).off != null ? HOT_OFF : HOT_WEDGE;
                 if (color != 0) ctx.fill(i - half, j - high, end - half, j - high + 1, color);
                 i = end;
             }
@@ -351,6 +351,15 @@ public class RadialScreen extends Screen {
                 }
         }
         m.popMatrix();
+        double mid = (Radial.RING_IN + radius) / 2.0 + 2;
+        if (2 * Math.PI * mid / n >= 22)
+            for (int k = 0; k < n; k++) {
+                Wedge w = wedges.get(k);
+                if (w.icon == null) continue;
+                double a = 2 * Math.PI * k / n;
+                int ix = (int) Math.round(Radial.centre(width, round) + mid * (round ? 1 : stretch()) * Math.sin(a)), iy = (int) Math.round(Radial.centre(height, round) - mid * Math.cos(a));
+                ctx.item(w.icon, ix - 8, iy - 8);
+            }
         String glyph = page == Page.ROOT ? "×" : "←";
         m.pushMatrix();
         m.translate(cx, cy);
@@ -390,7 +399,10 @@ public class RadialScreen extends Screen {
         String foot = tip != null ? tip : hint;
         TwoLines two = TwoLines.of(font, foot, width - 12);
         List<String> lines = two.lines();
-        int shown = lines.size(), bottom = height - HOTBAR, top = bottom - shown * 10, w = two.width(font);
+        int shown = lines.size(), bottom = height - HOTBAR, top = bottom - shown * 10, w = two.width(font), low = 0;
+        for (int[] a : at) low = Math.max(low, cy + a[1] + Radial.LABEL_H);
+        // On a short screen a two-line hint would reach the lowest label, so it covers the top of the hotbar instead.
+        if (top - 3 < low + 2) { bottom = height - 2; top = bottom - shown * 10; }
         ctx.fill((width - w) / 2 - 4, top - 3, (width + w) / 2 + 4, bottom + 1, PANEL);
         boolean why = hot >= 0 && wedges.get(hot).off != null, named = why && shown > 1 && lines.getFirst().equals(wedges.get(hot).value);
         for (int k = 0; k < shown; k++)
