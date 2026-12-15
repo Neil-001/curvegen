@@ -925,6 +925,8 @@
   "curvegen.screen.status_updating": "%s  更新中…",
   "curvegen.screen.status_2d": "%s 个部件，%s×%s，误差 %s 方块²（%s%%）",
   "curvegen.screen.status_2d_short": "%s 个部件，%s×%s，误差 %s%%",
+  "curvegen.screen.status_2d_compact": "每层 %s 个方块 · 偏差 %s%%",
+  "curvegen.screen.status_3d_compact": "%s 个方块 · 偏差 %s%%",
   "curvegen.screen.status_above": "俯视：%s",
   "curvegen.screen.hover_empty": "第 %s 列，第 %s 行：%s",
   "curvegen.screen.hover_block": "第 %s 列，第 %s 行：%s（%s）",

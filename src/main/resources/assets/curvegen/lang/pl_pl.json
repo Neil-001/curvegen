@@ -925,6 +925,8 @@
   "curvegen.screen.status_updating": "%s  Aktualizowanie…",
   "curvegen.screen.status_2d": "%s elementów na %s×%s, niedopasowanie %s bloków² (%s%%)",
   "curvegen.screen.status_2d_short": "%s elementów na %s×%s, niedopasowanie %s%%",
+  "curvegen.screen.status_2d_compact": "%s bloków na warstwę · %s%% odchylenia",
+  "curvegen.screen.status_3d_compact": "%s bloków · %s%% odchylenia",
   "curvegen.screen.status_above": "Widok z góry: %s",
   "curvegen.screen.hover_empty": "Kolumna %s, wiersz %s: %s",
   "curvegen.screen.hover_block": "Kolumna %s, wiersz %s: %s (%s)",

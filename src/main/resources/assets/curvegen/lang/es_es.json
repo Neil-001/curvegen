@@ -925,6 +925,8 @@
   "curvegen.screen.status_updating": "%s  Actualizando…",
   "curvegen.screen.status_2d": "%s piezas en %s×%s, diferencia de %s bloques² (%s%%)",
   "curvegen.screen.status_2d_short": "%s piezas en %s×%s, diferencia del %s%%",
+  "curvegen.screen.status_2d_compact": "%s bloques por capa · %s%% de desvío",
+  "curvegen.screen.status_3d_compact": "%s bloques · %s%% de desvío",
   "curvegen.screen.status_above": "Visto desde arriba: %s",
   "curvegen.screen.hover_empty": "Columna %s, fila %s: %s",
   "curvegen.screen.hover_block": "Columna %s, fila %s: %s (%s)",

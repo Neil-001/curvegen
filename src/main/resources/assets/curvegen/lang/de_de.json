@@ -925,6 +925,8 @@
   "curvegen.screen.status_updating": "%s  Wird aktualisiert…",
   "curvegen.screen.status_2d": "%s Bauteile auf %s×%s, Abweichung %s Blöcke² (%s%%)",
   "curvegen.screen.status_2d_short": "%s Bauteile auf %s×%s, Abweichung %s%%",
+  "curvegen.screen.status_2d_compact": "%s Blöcke je Schicht · %s%% Abweichung",
+  "curvegen.screen.status_3d_compact": "%s Blöcke · %s%% Abweichung",
   "curvegen.screen.status_above": "Von oben: %s",
   "curvegen.screen.hover_empty": "Spalte %s, Zeile %s: %s",
   "curvegen.screen.hover_block": "Spalte %s, Zeile %s: %s (%s)",

@@ -925,6 +925,8 @@
   "curvegen.screen.status_updating": "%s  Обновление…",
   "curvegen.screen.status_2d": "%s деталей на %s×%s, погрешность %s блоков² (%s%%)",
   "curvegen.screen.status_2d_short": "%s деталей на %s×%s, погрешность %s%%",
+  "curvegen.screen.status_2d_compact": "%s блоков на слой · отклонение %s%%",
+  "curvegen.screen.status_3d_compact": "%s блоков · отклонение %s%%",
   "curvegen.screen.status_above": "Вид сверху: %s",
   "curvegen.screen.hover_empty": "Столбец %s, ряд %s: %s",
   "curvegen.screen.hover_block": "Столбец %s, ряд %s: %s (%s)",

@@ -925,6 +925,8 @@
   "curvegen.screen.status_updating": "%s  갱신 중…",
   "curvegen.screen.status_2d": "부품 %s개, %s×%s, 오차 %s블록² (%s%%)",
   "curvegen.screen.status_2d_short": "부품 %s개, %s×%s, 오차 %s%%",
+  "curvegen.screen.status_2d_compact": "층당 %s블록 · 오차 %s%%",
+  "curvegen.screen.status_3d_compact": "%s블록 · 오차 %s%%",
   "curvegen.screen.status_above": "위에서 본 모습: %s",
   "curvegen.screen.hover_empty": "%s열, %s행: %s",
   "curvegen.screen.hover_block": "%s열, %s행: %s (%s)",
