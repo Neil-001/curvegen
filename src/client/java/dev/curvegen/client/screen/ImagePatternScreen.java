@@ -82,10 +82,10 @@ class ImagePatternScreen extends ControlScreen {
         save.setMessage(Component.translatable(taken ? "curvegen.capture.replace" : "curvegen.screen.save"));
     }
 
-    /** Draws a pattern scaled to fill a square box, keeping its shape. */
+    /** Draws a pattern scaled to fill a square box, keeping its shape, centred across and aligned to the top. */
     private static void drawFitted(GuiGraphicsExtractor ctx, Pattern p, int x, int y, int size) {
         int n = Math.max(p.width, p.height), dw = size * p.width / n, dh = size * p.height / n;
-        int ox = x + (size - dw) / 2, oy = y + (size - dh) / 2;
+        int ox = x + (size - dw) / 2, oy = y;
         int[] colour = new int[p.paletteSize()];
         for (int k = 0; k < colour.length; k++) colour[k] = PatternLibraryScreen.colour(p.cell(k));
         for (int r = 0; r < p.height; r++)
@@ -115,8 +115,10 @@ class ImagePatternScreen extends ControlScreen {
         ctx.text(font, title, x + 10, y + 9, 0xFFFFFFFF);
         int px = x + 10, py = y + 34;
         ctx.text(font, tr("curvegen.screen.preview"), px, y + 24, PatternLibraryScreen.MUTED, false);
-        ctx.fill(px - 1, py - 1, px + PREVIEW + 1, py + PREVIEW + 1, 0x40FFFFFF);
-        ctx.fill(px, py, px + PREVIEW, py + PREVIEW, PreviewTexture.BG);
+        int n = Math.max(image.width, image.height), dw = Math.max(1, PREVIEW * image.width / n), dh = Math.max(1, PREVIEW * image.height / n);
+        int fx = px + (PREVIEW - dw) / 2, fy = py;
+        ctx.fill(fx - 1, fy - 1, fx + dw + 1, fy + dh + 1, 0x40FFFFFF);
+        ctx.fill(fx, fy, fx + dw, fy + dh, PreviewTexture.BG);
         if (widthOk() && preview != null) drawFitted(ctx, preview, px, py, PREVIEW);
         ctx.text(font, tr("curvegen.screen.name"), cx, y + 24, PatternLibraryScreen.MUTED, false);
         int fieldX = widthField.getX();

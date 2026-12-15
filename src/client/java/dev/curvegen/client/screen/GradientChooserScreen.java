@@ -76,7 +76,7 @@ public class GradientChooserScreen extends Screen {
 
     @Override
     protected void init() {
-        useButton = MixChooserScreen.addButtons(this::addRenderableWidget, font, listX() + listW(), listBottom() + 6, this::use, this::onClose);
+        useButton = MixChooserScreen.addButtons(this::addRenderableWidget, font, listX() + listW(), listBottom() + 8, this::use, this::onClose);
         refreshUse();
         scroll = Math.max(0, Math.min(scroll, rows.size() - visible()));
     }
@@ -113,7 +113,7 @@ public class GradientChooserScreen extends Screen {
         super.extractRenderState(ctx);
         ctx.text(font, title, listX(), top() - 16, 0xFFFFFFFF);
         int x0 = listX(), x1 = x0 + listW(), hover = rowAt(mx, my);
-        ctx.fill(x0 - 1, top() - 1, x1 + 1, listBottom() + 1, PatternLibraryScreen.PANEL);
+        ctx.fill(x0 - 1, top() - 1, x1 + 1, listBottom() + 3, PatternLibraryScreen.PANEL);
         if (empty != null) {
             int ly = top() + 7;
             for (var line : font.split(Component.literal(empty), listW() - 8)) { ctx.text(font, line, x0 + 4, ly, 0xFF9AA5B3, false); ly += 10; }
@@ -136,7 +136,8 @@ public class GradientChooserScreen extends Screen {
         if (rows.size() > visible()) {
             int h = visible() * ROW, bar = Math.max(8, h * visible() / rows.size());
             int by = top() + (h - bar) * scroll / (rows.size() - visible());
-            ctx.fill(x1 + 2, by, x1 + 4, by + bar, 0xA0FFFFFF);
+            ctx.fill(x1 + 2, top(), x1 + 5, top() + h, 0x40FFFFFF);
+            ctx.fill(x1 + 2, by, x1 + 5, by + bar, 0xC0FFFFFF);
         }
         if (hover >= 0) {
             Gradient g = rows.get(hover);
