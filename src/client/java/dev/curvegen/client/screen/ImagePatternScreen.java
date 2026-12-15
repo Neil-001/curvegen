@@ -50,6 +50,8 @@ class ImagePatternScreen extends ControlScreen {
 
     @Override
     protected void init() {
+        // The library stays focused under the modal and would draw its focused widget's tooltip.
+        parent.clearFocus();
         int x = colX(), y = top() + 10;
         String text = name != null ? name.getValue() : initialName;
         name = new EditBox(font, x, y, colW(), 20, Component.translatable("curvegen.screen.name"));

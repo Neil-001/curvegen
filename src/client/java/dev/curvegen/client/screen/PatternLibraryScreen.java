@@ -35,6 +35,7 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.util.Util;
 import net.minecraft.world.level.block.Block;
 
 public class PatternLibraryScreen extends Screen {
@@ -382,7 +383,7 @@ public class PatternLibraryScreen extends Screen {
         select(row);
         // Return focus to the search box, so Enter uses the row instead of pressing a button clicked earlier.
         setFocused(search);
-        if (doubled && again) { if (useButton.active) use(); else onClose(); }
+        if (doubled && again) use();
         return true;
     }
 
@@ -394,7 +395,7 @@ public class PatternLibraryScreen extends Screen {
             case InputConstants.KEY_DOWN -> { if (rows() > 0) select(Math.min(rows() - 1, row + 1)); return true; }
             default -> { }
         }
-        if (MixChooserScreen.confirms(this, event)) { if (useButton.active) use(); else if (selected != null) onClose(); return true; }
+        if (MixChooserScreen.confirms(this, event)) { if (useButton.active) use(); return true; }
         return super.keyPressed(event);
     }
 
@@ -495,7 +496,9 @@ public class PatternLibraryScreen extends Screen {
         private final PatternLibraryScreen parent;
         private final Saved saved;
         private List<FormattedCharSequence> lines = List.of();
+        private final long openedAt = Util.getMillis();
         private Button cancel;
+        private AccentButton delete;
 
         DeleteDialog(PatternLibraryScreen parent, Saved saved) {
             super(Component.translatable("curvegen.patterns.delete_title"));
@@ -509,20 +512,27 @@ public class PatternLibraryScreen extends Screen {
 
         @Override
         protected void init() {
+            // The library stays focused under the modal and would draw its focused widget's tooltip.
+            parent.clearFocus();
             boolean inUse = inUse(saved.pattern);
             lines = font.split(Component.translatable(inUse ? "curvegen.patterns.delete_body_in_use" : "curvegen.patterns.delete_body"), W - 2 * PAD);
             int x = x0() + PAD, by = y0() + h() - 20 - PAD, bw = (W - 2 * PAD - 6) / 2;
-            addRenderableWidget(new AccentButton(x, by, bw, Component.translatable("curvegen.screen.delete"), AccentButton.DANGER, () -> {
+            delete = addRenderableWidget(new AccentButton(x, by, bw, Component.translatable("curvegen.screen.delete"), AccentButton.DANGER, () -> {
                 PatternStore.delete(saved);
                 if (parent.selected == saved.pattern) parent.selected = null;
                 minecraft.gui.setScreen(parent);
                 parent.refilter();
             }));
             cancel = addRenderableWidget(Button.builder(Component.translatable("curvegen.screen.cancel"), _ -> onClose()).bounds(x + bw + 6, by, bw, 20).build());
+            delete.active = armed();
         }
+
+        /** Delete can open under the trash icon's click, so it stays inactive briefly and a double-click can't press it. */
+        private boolean armed() { return Util.getMillis() - openedAt >= 500; }
 
         @Override
         public void extractRenderState(GuiGraphicsExtractor ctx) {
+            delete.active = armed();
             int x = x0(), y = y0();
             NameDialogScreen.frame(ctx, parent, font, width, height, x, y, W, h(), title, BAND);
             int sy = y + HEADER + 8;

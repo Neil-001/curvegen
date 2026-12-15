@@ -263,7 +263,7 @@ public class MixChooserScreen extends Screen {
         select(row);
         // Return focus to the search box, so Enter uses the row instead of pressing a button clicked earlier.
         setFocused(search);
-        if (doubled && again) { if (useButton.active) use(); else onClose(); }
+        if (doubled && again) use();
         return true;
     }
 
@@ -274,7 +274,7 @@ public class MixChooserScreen extends Screen {
             case InputConstants.KEY_DOWN -> { step(1); return true; }
             default -> { }
         }
-        if (confirms(this, event)) { if (useButton.active) use(); else if (selected != null) onClose(); return true; }
+        if (confirms(this, event)) { if (useButton.active) use(); return true; }
         return super.keyPressed(event);
     }
 
