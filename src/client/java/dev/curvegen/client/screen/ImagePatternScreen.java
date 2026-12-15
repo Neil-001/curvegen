@@ -15,7 +15,7 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 
 class ImagePatternScreen extends ControlScreen {
-    private static final int W = 300, H = 156, PREVIEW = 96;
+    private static final int W = 300, H = 166, PREVIEW = 96;
     private final PatternLibraryScreen parent;
     private final ImageFile image;
     private final String initialName;
@@ -48,8 +48,8 @@ class ImagePatternScreen extends ControlScreen {
         name = new EditBox(font, x, y, colW(), 20, Component.translatable("curvegen.screen.name"));
         name.setMaxLength(80);
         name.setValue(text);
-        name.setCursorPosition(0);
-        name.setHighlightPos(text.length());
+        name.setCursorPosition(text.length());
+        name.setHighlightPos(0);
         name.setResponder(_ -> refresh());
         addRenderableWidget(name);
         setInitialFocus(name);
@@ -113,7 +113,8 @@ class ImagePatternScreen extends ControlScreen {
         int x = x0(), y = y0(), cx = colX();
         PatternLibraryScreen.drawDialog(ctx, parent, width, height, x, y, W, H);
         ctx.text(font, title, x + 10, y + 9, 0xFFFFFFFF);
-        int px = x + 10, py = y + 24;
+        int px = x + 10, py = y + 34;
+        ctx.text(font, tr("curvegen.screen.preview"), px, y + 24, PatternLibraryScreen.MUTED, false);
         ctx.fill(px - 1, py - 1, px + PREVIEW + 1, py + PREVIEW + 1, 0x40FFFFFF);
         ctx.fill(px, py, px + PREVIEW, py + PREVIEW, PreviewTexture.BG);
         if (widthOk() && preview != null) drawFitted(ctx, preview, px, py, PREVIEW);

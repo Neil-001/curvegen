@@ -22,6 +22,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
@@ -37,8 +38,8 @@ import net.minecraft.world.level.block.Block;
 public class PatternLibraryScreen extends Screen {
     private static final ShapeSettings S = CurveGenClient.SETTINGS;
     private static final int M = 8, ROW = 22, SWATCH = 18, ICON = 12, TOP = 50;
-    static final int SELECTED = 0x603F7BE0, HOVERED = 0x20FFFFFF, IN_USE = 0xFF6FA8FF;
-    static final int TEXT = 0xFFE4E9EF, MUTED = 0xFF9AA5B3, ERROR = 0xFFFF6B7F, DIM = 0x80101317, PANEL = 0xD0101317, DANGER = 0xFFD04050;
+    static final int SELECTED = 0x603F7BE0, HOVERED = 0x20FFFFFF, IN_USE = 0xFF7FD38A;
+    static final int TEXT = 0xFFE4E9EF, MUTED = 0xFF9AA5B3, ERROR = 0xFFFF6B7F, DIM = 0x80101317, PANEL = 0xD0101317, DANGER = 0xFFFF8A8A;
     private final Screen parent;
     private final Consumer<Pattern> onPick;
     private final Supplier<Screen> reopen;
@@ -100,6 +101,14 @@ public class PatternLibraryScreen extends Screen {
         ctx.fill(0, 0, width, height, 0xA0000000);
         ctx.fill(x - 1, y - 1, x + w + 1, y + h + 1, 0xFF5A6472);
         ctx.fill(x, y, x + w, y + h, 0xFF1F252C);
+    }
+
+    /** Draws an "In use" tag that ends at {@code end} and returns where it starts. */
+    static int drawInUse(GuiGraphicsExtractor ctx, Font font, int end, int y) {
+        String tag = tr("curvegen.patterns.in_use");
+        int x = end - font.width(tag);
+        ctx.text(font, tag, x, y + 7, IN_USE, false);
+        return x;
     }
 
     static void frame(GuiGraphicsExtractor ctx, int x0, int y0, int x1, int y1, int argb) {
@@ -274,6 +283,7 @@ public class PatternLibraryScreen extends Screen {
             String n = saved != null ? saved.name() : tr("curvegen.patterns.unsaved", PatternStore.shownName(p));
             String size = p.width + "×" + p.height;
             int nameX = x0 + SWATCH + 10, right = icons || saved != null && saved.pinned ? iconX(0) - 4 : x1 - 5 - font.width(size) - 6;
+            if (inUse && !icons) right = drawInUse(ctx, font, right, y) - 4;
             String whole = null;
             if (font.width(n) > right - nameX) { whole = n; n = font.plainSubstrByWidth(n, right - nameX - font.width("…")) + "…"; }
             ctx.text(font, n, nameX, y + 7, TEXT, false);
@@ -461,7 +471,6 @@ public class PatternLibraryScreen extends Screen {
         private final PatternLibraryScreen parent;
         private final Saved saved;
         private List<FormattedCharSequence> lines = List.of();
-        private Button deleteButton;
 
         DeleteDialog(PatternLibraryScreen parent, Saved saved) {
             super(Component.translatable("curvegen.patterns.delete_title"));
@@ -477,7 +486,7 @@ public class PatternLibraryScreen extends Screen {
             boolean inUse = saved.pattern.sameCells(S.paint.pattern);
             lines = font.split(Component.translatable(inUse ? "curvegen.patterns.delete_body_in_use" : "curvegen.patterns.delete_body"), W - 20);
             int x = x0() + 10, by = y0() + h() - 28, bw = (W - 30) / 2;
-            deleteButton = addRenderableWidget(Button.builder(Component.translatable("curvegen.screen.delete"), _ -> {
+            addRenderableWidget(Button.builder(Component.translatable("curvegen.screen.delete").withColor(DANGER), _ -> {
                 PatternStore.delete(saved);
                 if (parent.selected == saved.pattern) parent.selected = null;
                 minecraft.gui.setScreen(parent);
@@ -498,7 +507,6 @@ public class PatternLibraryScreen extends Screen {
             ctx.text(font, saved.pattern.width + "×" + saved.pattern.height, x + W - 10 - font.width(saved.pattern.width + "×" + saved.pattern.height), y + 29, MUTED, false);
             int ly = y + 52;
             for (FormattedCharSequence line : lines) { ctx.text(font, line, x + 10, ly, MUTED, false); ly += 10; }
-            frame(ctx, deleteButton.getX() - 2, deleteButton.getY() - 2, deleteButton.getRight() + 2, deleteButton.getBottom() + 2, DANGER);
             for (var child : children()) if (child instanceof Renderable r) r.extractRenderState(ctx);
         }
 

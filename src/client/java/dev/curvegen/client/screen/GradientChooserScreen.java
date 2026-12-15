@@ -128,6 +128,7 @@ public class GradientChooserScreen extends Screen {
             drawSwatch(ctx, g, x0 + 4, y + (ROW - SWATCH_H) / 2, SWATCH_W, SWATCH_H);
             String n = g.name, count = tr("curvegen.paint.gradient_steps", g.paletteSize());
             int sw = font.width(count), room = listW() - SWATCH_W - 14 - sw - 8;
+            if (g.equals(current)) room = PatternLibraryScreen.drawInUse(ctx, font, x1 - 5 - sw - 8, y) - 6 - (x0 + SWATCH_W + 10);
             if (font.width(n) > room) n = font.plainSubstrByWidth(n, room - font.width("…")) + "…";
             ctx.text(font, n, x0 + SWATCH_W + 10, y + 7, PatternLibraryScreen.TEXT, false);
             ctx.text(font, count, x1 - 5 - sw, y + 7, PatternLibraryScreen.MUTED, false);
