@@ -353,8 +353,7 @@ public class PaintScreen extends ControlScreen {
         if (painted == null || !paint.on()) return new Status(tr("curvegen.screen.working"), null, null);
         boolean colours = paint.source == Source.PATTERN && paint.pattern.colourOnly();
         StringBuilder tip = new StringBuilder();
-        Why[] sections = colours ? new Why[]{Why.CLOSEST, Why.EMPTY, Why.BLOCKS_TAB, Why.GAP} : new Why[]{Why.CLOSEST, Why.BLOCKS_TAB, Why.GAP};
-        for (Why w : sections) {
+        for (Why w : new Why[]{Why.CLOSEST, Why.EMPTY, Why.BLOCKS_TAB, Why.GAP}) {
             StringBuilder lines = new StringBuilder();
             for (Family f : BlockChoices.FAMILIES) {
                 long n = painted.count(f, w) + (colours && w == Why.CLOSEST ? painted.count(f, Why.OWN) : 0);
