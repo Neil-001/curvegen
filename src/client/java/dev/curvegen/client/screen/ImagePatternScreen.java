@@ -15,7 +15,7 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 
 class ImagePatternScreen extends ControlScreen {
-    private static final int W = 240, H = 136;
+    private static final int W = 300, H = 140, PREVIEW = 82;
     private final PatternLibraryScreen parent;
     private final ImageFile image;
     private final String initialName;
@@ -25,6 +25,8 @@ class ImagePatternScreen extends ControlScreen {
     private EditBox name, widthField;
     private Button save;
     private String note;
+    private Pattern preview;
+    private int previewCells;
     private boolean noteOk;
 
     ImagePatternScreen(PatternLibraryScreen parent, ImageFile image, String name, Consumer<Pattern> onSaved) {
@@ -36,12 +38,14 @@ class ImagePatternScreen extends ControlScreen {
 
     private int x0() { return (width - W) / 2; }
     private int y0() { return (height - H) / 2; }
+    private int colX() { return x0() + 20 + PREVIEW; }
+    private int colW() { return W - 30 - PREVIEW; }
 
     @Override
     protected void init() {
-        int x = x0() + 10, y = y0() + 24;
+        int x = colX(), y = y0() + 34;
         String text = name != null ? name.getValue() : initialName;
-        name = new EditBox(font, x, y, W - 20, 20, Component.translatable("curvegen.image.title"));
+        name = new EditBox(font, x, y, colW(), 20, Component.translatable("curvegen.screen.name"));
         name.setMaxLength(80);
         name.setValue(text);
         name.setCursorPosition(0);
@@ -51,16 +55,16 @@ class ImagePatternScreen extends ControlScreen {
         setInitialFocus(name);
 
         int fw = 56;
-        widthField = spin(x0() + W - 10 - fw, y + 26, fw, 20, String.valueOf(cells), v -> {
+        widthField = spin(x + colW() - fw, y + 26, fw, 20, String.valueOf(cells), v -> {
             try { cells = Integer.parseInt(v.trim()); } catch (NumberFormatException _) { cells = -1; }
             refresh();
         }, () -> cells, 1, 1, maxWidth, () -> true, true);
         widthField.setTooltip(Tooltip.create(Component.translatable("curvegen.image.width_tip", maxWidth, Pattern.MAX)));
 
-        int by = y0() + H - 28, bw = (W - 30) / 2;
-        save = Button.builder(Component.translatable("curvegen.screen.save"), _ -> submit()).bounds(x, by, bw, 20).build();
+        int by = y0() + H - 28, bw = (W - 30) / 2, bx = x0() + 10;
+        save = Button.builder(Component.translatable("curvegen.screen.save"), _ -> submit()).bounds(bx, by, bw, 20).build();
         addRenderableWidget(save);
-        addRenderableWidget(Button.builder(Component.translatable("curvegen.screen.cancel"), _ -> onClose()).bounds(x + bw + 10, by, bw, 20).build());
+        addRenderableWidget(Button.builder(Component.translatable("curvegen.screen.cancel"), _ -> onClose()).bounds(bx + bw + 10, by, bw, 20).build());
         refresh();
     }
 
@@ -72,6 +76,7 @@ class ImagePatternScreen extends ControlScreen {
         note = n.isEmpty() ? tr("curvegen.capture.type_a_name") : !widthOk() ? tr("curvegen.image.width_range", maxWidth)
                 : taken ? tr("curvegen.capture.name_taken") : null;
         noteOk = taken && widthOk();
+        if (widthOk() && cells != previewCells) { preview = image.pattern(initialName, cells); previewCells = cells; }
         save.active = !n.isEmpty() && widthOk();
         save.setTooltip(save.active ? null : Tooltip.create(Component.literal(note)));
         save.setMessage(Component.translatable(taken ? "curvegen.capture.replace" : "curvegen.screen.save"));
@@ -92,23 +97,23 @@ class ImagePatternScreen extends ControlScreen {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor ctx) {
-        ctx.extractWithoutMouse(() -> {
-            parent.extractBackground(ctx);
-            parent.extractRenderState(ctx);
-        });
-        ctx.nextStratum();
-        ctx.fill(0, 0, width, height, 0xA0000000);
-        int x = x0(), y = y0();
-        ctx.fill(x - 1, y - 1, x + W + 1, y + H + 1, 0xFF5A6472);
-        ctx.fill(x, y, x + W, y + H, 0xFF1F252C);
+        int x = x0(), y = y0(), cx = colX();
+        PatternLibraryScreen.drawDialog(ctx, parent, width, height, x, y, W, H);
         ctx.text(font, title, x + 10, y + 9, 0xFFFFFFFF);
+        int px = x + 10, py = y + 24;
+        if (widthOk() && preview != null) PatternLibraryScreen.drawSwatch(ctx, preview, px, py, PREVIEW);
+        else {
+            ctx.fill(px - 1, py - 1, px + PREVIEW + 1, py + PREVIEW + 1, 0x40FFFFFF);
+            ctx.fill(px, py, px + PREVIEW, py + PREVIEW, PreviewTexture.BG);
+        }
+        ctx.text(font, tr("curvegen.screen.name"), cx, y + 24, PatternLibraryScreen.MUTED, false);
         int fieldX = widthField.getX();
-        ctx.text(font, font.plainSubstrByWidth(tr("curvegen.image.width"), fieldX - x - 16), x + 10, y + 56, 0xFFE4E9EF, false);
+        ctx.text(font, font.plainSubstrByWidth(tr("curvegen.image.width"), fieldX - cx - 6), cx, y + 66, PatternLibraryScreen.TEXT, false);
         if (widthOk()) {
             String size = tr("curvegen.image.size", cells, ImagePattern.heightFor(image.width, image.height, cells));
-            ctx.text(font, font.plainSubstrByWidth(size, W - 20), x + 10, y + 78, 0xFF9AA5B3, false);
+            ctx.text(font, font.plainSubstrByWidth(size, colW()), cx, y + 86, PatternLibraryScreen.MUTED, false);
         }
-        if (note != null) ctx.text(font, font.plainSubstrByWidth(note, W - 20), x + 10, y + 92, noteOk ? 0xFFE0C07A : 0xFFFF8098, false);
+        if (note != null) ctx.text(font, font.plainSubstrByWidth(note, colW()), cx, y + 98, noteOk ? 0xFFE0C07A : PatternLibraryScreen.ERROR, false);
         super.extractRenderState(ctx);
     }
 

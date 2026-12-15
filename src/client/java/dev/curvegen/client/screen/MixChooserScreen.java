@@ -13,15 +13,20 @@ import dev.curvegen.core.paint.Pattern;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
+import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.block.Block;
 
 public class MixChooserScreen extends Screen {
-    private static final int M = 8, ROW = 22, SWATCH = 18, TOP = 26;
+    private static final int M = 8, ROW = 22, SWATCH = 18, TOP = 26, HEADING = 0xFF8FB4E8;
     private final Screen parent;
     private final Consumer<Mix> onPick;
     private record Row(String text, boolean heading, Mix mix) {
@@ -29,6 +34,7 @@ public class MixChooserScreen extends Screen {
     }
     private final List<Row> rows = new ArrayList<>();
     private int scroll;
+    private Mix selected;
 
     public MixChooserScreen(Screen parent, Consumer<Mix> onPick) {
         super(Component.translatable("curvegen.paint.mix_title"));
@@ -50,6 +56,22 @@ public class MixChooserScreen extends Screen {
         if (palettes == null || palettes.isEmpty())
             rows.add(new Row(tr(palettes == null ? "curvegen.paint.mix_palettes_none" : "curvegen.paint.mix_palettes_empty"), false, null));
         else for (Mix m : palettes) rows.add(Row.of(m));
+        selected = current;
+    }
+
+    /** Adds a chooser's Use and Cancel buttons, right-aligned to {@code right}, and returns Use. */
+    static Button addButtons(Consumer<Button> add, Font font, int right, int y, Runnable use, Runnable cancel) {
+        int cw = Math.max(60, font.width(tr("curvegen.screen.cancel")) + 20), uw = Math.max(60, font.width(tr("curvegen.screen.use")) + 20);
+        Button cancelButton = Button.builder(Component.translatable("curvegen.screen.cancel"), _ -> cancel.run()).bounds(right - cw, y, cw, 20).build();
+        Button useButton = Button.builder(Component.translatable("curvegen.screen.use"), _ -> use.run()).bounds(right - cw - 4 - uw, y, uw, 20).build();
+        add.accept(useButton);
+        add.accept(cancelButton);
+        return useButton;
+    }
+
+    /** Whether Enter should use the selected row rather than press a focused button. */
+    static boolean confirms(Screen screen, KeyEvent event) {
+        return event.isConfirmation() && !(screen.getFocused() instanceof AbstractButton);
     }
 
     static String name(Mix m) { return PatternStore.shownName(m.name); }
@@ -81,14 +103,38 @@ public class MixChooserScreen extends Screen {
 
     private int listW() { return Math.min(320, width - 2 * M); }
     private int listX() { return (width - listW()) / 2; }
-    private int listBottom() { return height - 32; }
-    private int visible() { return Math.max(1, (listBottom() - TOP) / ROW); }
+    private int visible() { return Math.max(1, Math.min(rows.size(), (height - 32 - TOP) / ROW)); }
+    private int listBottom() { return TOP + visible() * ROW; }
 
     @Override
     protected void init() {
-        int w = Math.max(80, font.width(tr("curvegen.screen.cancel")) + 24);
-        addRenderableWidget(Button.builder(Component.translatable("curvegen.screen.cancel"), _ -> onClose()).bounds(width - M - w, height - 26, w, 20).build());
+        Button use = addButtons(this::addRenderableWidget, font, listX() + listW(), listBottom() + 6, this::use, this::onClose);
+        use.setTooltip(Tooltip.create(Component.translatable("curvegen.paint.mix_use_tip")));
         scroll = Math.max(0, Math.min(scroll, rows.size() - visible()));
+        int row = selectedRow();
+        if (row >= scroll + visible()) scroll = row - visible() + 1;
+    }
+
+    private int selectedRow() {
+        for (int i = 0; i < rows.size(); i++) if (rows.get(i).mix != null && rows.get(i).mix.equals(selected)) return i;
+        return -1;
+    }
+
+    private void use() {
+        onPick.accept(selected);
+        onClose();
+    }
+
+    private void select(int row) {
+        selected = rows.get(row).mix;
+        int top = row > 0 && rows.get(row - 1).heading ? row - 1 : row;
+        if (top < scroll) scroll = top;
+        else if (row >= scroll + visible()) scroll = row - visible() + 1;
+    }
+
+    private void step(int dir) {
+        for (int i = selectedRow() + dir; i >= 0 && i < rows.size(); i += dir)
+            if (rows.get(i).mix != null) { select(i); return; }
     }
 
     private int rowAt(double mx, double my) {
@@ -109,19 +155,23 @@ public class MixChooserScreen extends Screen {
             Row row = rows.get(i);
             int y = TOP + (i - scroll) * ROW;
             if (row.mix == null) {
-                String t = font.plainSubstrByWidth(row.text, listW() - 10 - (row.heading ? 0 : SWATCH + 5));
-                ctx.text(font, t, x0 + (row.heading ? 4 : SWATCH + 9), y + 7, row.heading ? 0xFFC8CED6 : 0xFF808A96, false);
+                String t = font.plainSubstrByWidth(row.text, listW() - 10 - (row.heading ? 0 : SWATCH + 6));
+                if (row.heading) {
+                    ctx.text(font, t, x0 + 4, y + 9, HEADING, false);
+                    ctx.fill(x0 + 4 + font.width(t) + 6, y + 13, x1 - 5, y + 14, 0x40FFFFFF);
+                } else ctx.text(font, t, x0 + SWATCH + 10, y + 7, PatternLibraryScreen.MUTED, false);
                 continue;
             }
             Mix m = row.mix;
-            if (m.equals(current)) ctx.fill(x0, y, x1, y + ROW, 0x603F7BE0);
-            else if (i == hover) ctx.fill(x0, y, x1, y + ROW, 0x20FFFFFF);
-            drawSwatch(ctx, m, x0 + 3, y + (ROW - SWATCH) / 2, SWATCH);
+            if (m.equals(selected)) ctx.fill(x0, y, x1, y + ROW, PatternLibraryScreen.SELECTED);
+            else if (i == hover) ctx.fill(x0, y, x1, y + ROW, PatternLibraryScreen.HOVERED);
+            if (m.equals(current)) ctx.fill(x0, y, x0 + 2, y + ROW, PatternLibraryScreen.IN_USE);
+            drawSwatch(ctx, m, x0 + 4, y + (ROW - SWATCH) / 2, SWATCH);
             String n = name(m), count = m.paletteSize() == 1 ? tr("curvegen.paint.mix_count_one") : tr("curvegen.paint.mix_count", m.paletteSize());
             int sw = font.width(count), room = listW() - SWATCH - 14 - sw - 8;
             if (font.width(n) > room) n = font.plainSubstrByWidth(n, room - font.width("…")) + "…";
-            ctx.text(font, n, x0 + SWATCH + 9, y + 7, 0xFFE4E9EF, false);
-            ctx.text(font, count, x1 - 5 - sw, y + 7, 0xFF9AA5B3, false);
+            ctx.text(font, n, x0 + SWATCH + 10, y + 7, PatternLibraryScreen.TEXT, false);
+            ctx.text(font, count, x1 - 5 - sw, y + 7, PatternLibraryScreen.MUTED, false);
         }
         if (rows.size() > visible()) {
             int h = visible() * ROW, bar = Math.max(8, h * visible() / rows.size());
@@ -129,7 +179,8 @@ public class MixChooserScreen extends Screen {
             ctx.fill(x1 + 2, by, x1 + 4, by + bar, 0xA0FFFFFF);
         }
         Row over = hover >= 0 ? rows.get(hover) : null;
-        String tip = over == null || over.heading ? null : over.mix != null ? tip(over.mix) : over.text;
+        String tip = over == null || over.heading ? null : over.mix == null ? over.text
+                : over.mix.equals(current) ? tr("curvegen.patterns.in_use") + '\n' + tip(over.mix) : tip(over.mix);
         if (tip != null) ctx.setTooltipForNextFrame(font.split(Component.literal(tip), 220), mx, my);
     }
 
@@ -137,10 +188,22 @@ public class MixChooserScreen extends Screen {
     public boolean mouseClicked(MouseButtonEvent event, boolean doubled) {
         if (super.mouseClicked(event, doubled)) return true;
         int row = rowAt(event.x(), event.y());
-        if (row < 0 || rows.get(row).mix == null) return false;
-        onPick.accept(rows.get(row).mix);
-        onClose();
+        if (row < 0 || rows.get(row).mix == null || event.button() != InputConstants.MOUSE_BUTTON_LEFT) return false;
+        boolean again = rows.get(row).mix.equals(selected);
+        select(row);
+        if (doubled && again) use();
         return true;
+    }
+
+    @Override
+    public boolean keyPressed(KeyEvent event) {
+        switch (event.key()) {
+            case InputConstants.KEY_UP -> { step(-1); return true; }
+            case InputConstants.KEY_DOWN -> { step(1); return true; }
+            default -> { }
+        }
+        if (confirms(this, event)) { use(); return true; }
+        return super.keyPressed(event);
     }
 
     @Override
