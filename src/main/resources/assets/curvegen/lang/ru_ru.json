@@ -776,6 +776,8 @@
   "curvegen.screen.use_a_whole_number": "Нужно целое число.",
   "curvegen.screen.s_is_more_than_s": "%s больше максимума %s.",
   "curvegen.screen.s_is_less_than_s": "%s меньше минимума %s.",
+  "curvegen.screen.already_at_the_maximum_s": "Уже максимум, %s.",
+  "curvegen.screen.already_at_the_minimum_s": "Уже минимум, %s.",
   "curvegen.screen.search_blocks": "Поиск блоков",
   "curvegen.screen.name": "Название",
   "curvegen.screen.closest_colour": "Ближайший цвет",

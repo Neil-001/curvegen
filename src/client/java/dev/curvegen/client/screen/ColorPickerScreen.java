@@ -29,6 +29,7 @@ public class ColorPickerScreen extends ControlScreen {
     private EditBox hex;
     private boolean updatingHex, badHex;
     private Button use;
+    private final Tooltip badHexTip = Tooltip.create(Component.translatable("curvegen.screen.use_6_hex_digits"));
     private final Map<Family, Block> preview = new EnumMap<>(Family.class);
     /** The side of the saturation and value square, which grows into spare height when the list leaves room. */
     private int sq = 120;
@@ -111,9 +112,15 @@ public class ColorPickerScreen extends ControlScreen {
     @Override
     public void extractRenderState(GuiGraphicsExtractor ctx) {
         int mx = ctx.mouseX(), my = ctx.mouseY();
+        // An unreadable hex value cannot be used; the button says why.
+        use.active = !badHex;
+        use.setTooltip(badHex ? badHexTip : null);
         super.extractRenderState(ctx);
         int x0 = sqX(), y0 = sqY(), lx = listX(), right = panelX() + panelW() - PAD;
-        ctx.text(font, font.plainSubstrByWidth(title.getString(), leftW() + GAP - 4), x0, panelY() + 8, BlockPickerScreen.TEXT);
+        // Text cut to fit, here and below, shows in full on hover.
+        String tip = null, titleText = title.getString(), titleShown = BlockPickerScreen.clip(font, titleText, leftW() + GAP - 4);
+        ctx.text(font, titleShown, x0, panelY() + 8, BlockPickerScreen.TEXT);
+        if (!titleShown.equals(titleText) && mx >= x0 && mx < x0 + leftW() + GAP - 4 && my >= panelY() + 6 && my < panelY() + 18) tip = titleText;
 
         for (int i = 0; i < sq; i++) {
             int topC = 0xFF000000 | hsvToRgb(hue, i / (float) (sq - 1), 1f);
@@ -132,8 +139,9 @@ public class ColorPickerScreen extends ControlScreen {
         int sy = y0 + sq + 8;
         ctx.fill(x0 - 1, sy - 1, x0 + 21, sy + 21, BlockPickerScreen.BORDER);
         ctx.fill(x0, sy, x0 + 20, sy + 20, 0xFF000000 | rgb());
-        if (badHex) ctx.text(font, font.plainSubstrByWidth(tr("curvegen.screen.use_6_hex_digits"), leftW()), x0, sy + 26, POOR, false);
-        else ctx.text(font, font.plainSubstrByWidth(tr("curvegen.screen.drag_or_type_a_colour"), leftW()), x0, sy + 26, BlockPickerScreen.DIM, false);
+        String hint = tr(badHex ? "curvegen.screen.use_6_hex_digits" : "curvegen.screen.drag_or_type_a_colour"), hintShown = BlockPickerScreen.clip(font, hint, leftW());
+        ctx.text(font, hintShown, x0, sy + 26, badHex ? POOR : BlockPickerScreen.DIM, false);
+        if (!hintShown.equals(hint) && mx >= x0 && mx < x0 + leftW() && my >= sy + 24 && my < sy + 36) tip = hint;
         // The note sits in the footer beside the buttons, on one or two lines, with the full text in a tooltip when cut.
         int fy = panelY() + panelH() - FOOTER + 5, noteW = use.getX() - 8 - x0;
         TwoLines note = TwoLines.of(font, tr("curvegen.screen.each_type_takes_its_closest_match"), noteW);
@@ -154,7 +162,7 @@ public class ColorPickerScreen extends ControlScreen {
         ctx.text(font, font.plainSubstrByWidth(tr("curvegen.screen.type"), iconX - lx - 4), lx, hy0, BlockPickerScreen.DIM, false);
         ctx.text(font, font.plainSubstrByWidth(tr("curvegen.screen.closest_blocks"), right - font.width(match) - 8 - iconX), iconX, hy0, BlockPickerScreen.DIM, false);
         ctx.text(font, match, right - font.width(match), hy0, BlockPickerScreen.DIM, false);
-        String clipped = null;
+        String clipped = tip;
         for (Family f : BlockChoices.FAMILIES) {
             Block b = preview.get(f);
             if (b == null) continue;

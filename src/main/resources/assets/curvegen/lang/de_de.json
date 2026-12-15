@@ -776,6 +776,8 @@
   "curvegen.screen.use_a_whole_number": "Nutze eine ganze Zahl.",
   "curvegen.screen.s_is_more_than_s": "%s ist größer als das Maximum %s.",
   "curvegen.screen.s_is_less_than_s": "%s ist kleiner als das Minimum %s.",
+  "curvegen.screen.already_at_the_maximum_s": "Bereits am Maximum, %s.",
+  "curvegen.screen.already_at_the_minimum_s": "Bereits am Minimum, %s.",
   "curvegen.screen.search_blocks": "Blöcke suchen",
   "curvegen.screen.name": "Name",
   "curvegen.screen.closest_colour": "Ähnlichste Farbe",

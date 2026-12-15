@@ -96,7 +96,7 @@ public class BlockPickerScreen extends ControlScreen {
         addRenderableWidget(sorter);
         int cancelW = tw(tr("curvegen.screen.cancel")) + 24;
         cancel = addRenderableWidget(Button.builder(Component.translatable("curvegen.screen.cancel"), _ -> onClose())
-                .bounds(right - cancelW, 0, cancelW, 20).build());
+                .bounds(right - cancelW, footerY(), cancelW, 20).build());
         refilter();
         if (!located) {
             located = true;
@@ -105,9 +105,21 @@ public class BlockPickerScreen extends ControlScreen {
         }
     }
 
-    /** The search box starts unfocused so its hint shows, even when the screen opens from the keyboard; typing reaches it anyway. */
+    /**
+     * The search box starts unfocused so its hint shows, even when the screen opens from the keyboard; typing reaches it
+     * anyway. After a resize it keeps the focus while it holds a search, so editing keys still reach it.
+     */
     @Override
-    protected void setInitialFocus() { }
+    protected void setInitialFocus() {
+        if (!query.isEmpty() && cursor < 0) setInitialFocus(search);
+    }
+
+    /** The arrow keys and Enter drive the grid only while nothing else has the focus, so a click or Tab hands them back. */
+    @Override
+    public void setFocused(net.minecraft.client.gui.components.events.GuiEventListener focused) {
+        super.setFocused(focused);
+        if (focused != null) cursor = -1;
+    }
 
     private static Component sortName(Sort s) {
         return Component.translatable(s == Sort.NAME ? "curvegen.screen.name" : "curvegen.screen.closest_colour");
@@ -124,7 +136,6 @@ public class BlockPickerScreen extends ControlScreen {
             shown.sort(Comparator.comparingDouble(b -> ColorIndex.distance(ColorIndex.of(b), ref)));
         }
         scroll = Math.min(scroll, maxScroll());
-        if (cancel != null) cancel.setY(footerY());
     }
 
     private int tileAt(double mx, double my) {

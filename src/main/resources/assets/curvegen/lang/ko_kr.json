@@ -776,6 +776,8 @@
   "curvegen.screen.use_a_whole_number": "정수를 입력하세요.",
   "curvegen.screen.s_is_more_than_s": "%s은(는) 최댓값 %s보다 큽니다.",
   "curvegen.screen.s_is_less_than_s": "%s은(는) 최솟값 %s보다 작습니다.",
+  "curvegen.screen.already_at_the_maximum_s": "이미 최댓값 %s입니다.",
+  "curvegen.screen.already_at_the_minimum_s": "이미 최솟값 %s입니다.",
   "curvegen.screen.search_blocks": "블록 검색",
   "curvegen.screen.name": "이름",
   "curvegen.screen.closest_colour": "가장 가까운 색",

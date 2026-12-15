@@ -776,6 +776,8 @@
   "curvegen.screen.use_a_whole_number": "请输入整数。",
   "curvegen.screen.s_is_more_than_s": "%s 超过最大值 %s。",
   "curvegen.screen.s_is_less_than_s": "%s 低于最小值 %s。",
+  "curvegen.screen.already_at_the_maximum_s": "已是最大值 %s。",
+  "curvegen.screen.already_at_the_minimum_s": "已是最小值 %s。",
   "curvegen.screen.search_blocks": "搜索方块",
   "curvegen.screen.name": "名称",
   "curvegen.screen.closest_colour": "最接近的颜色",

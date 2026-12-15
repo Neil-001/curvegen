@@ -776,6 +776,8 @@
   "curvegen.screen.use_a_whole_number": "整数を入力してください。",
   "curvegen.screen.s_is_more_than_s": "%s は最大値 %s を超えています。",
   "curvegen.screen.s_is_less_than_s": "%s は最小値 %s を下回っています。",
+  "curvegen.screen.already_at_the_maximum_s": "すでに最大値 %s です。",
+  "curvegen.screen.already_at_the_minimum_s": "すでに最小値 %s です。",
   "curvegen.screen.search_blocks": "ブロックを検索",
   "curvegen.screen.name": "名前",
   "curvegen.screen.closest_colour": "最も近い色",

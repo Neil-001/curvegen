@@ -27,6 +27,7 @@ public class InputScreen extends ControlScreen {
     private final Range range;
     private EditBox field;
     private Button minus, plus;
+    private Tooltip decrease, increase, atMin, atMax;
     private Button apply, cancel;
     private String problem;
     private KeyMapping held;
@@ -55,8 +56,9 @@ public class InputScreen extends ControlScreen {
             return tr("curvegen.screen.enter_a_number");
         }
         if (!Double.isFinite(v)) return tr("curvegen.screen.enter_a_number");
-        if (v > max) return tr("curvegen.screen.s_is_more_than_s", fmt(v), fmt(max));
-        if (v < min) return tr("curvegen.screen.s_is_less_than_s", fmt(v), fmt(min));
+        // The message repeats what was typed, which formatting the parsed value could round or saturate.
+        if (v > max) return tr("curvegen.screen.s_is_more_than_s", text.trim(), fmt(max));
+        if (v < min) return tr("curvegen.screen.s_is_less_than_s", text.trim(), fmt(min));
         if (whole && v != Math.rint(v)) return tr("curvegen.screen.use_a_whole_number");
         return null;
     }
@@ -128,11 +130,14 @@ public class InputScreen extends ControlScreen {
         });
         addRenderableWidget(field);
         if (number) {
+            decrease = Tooltip.create(Component.translatable("curvegen.screen.decrease"));
+            increase = Tooltip.create(Component.translatable("curvegen.screen.increase"));
+            atMin = Tooltip.create(Component.translatable("curvegen.screen.already_at_the_minimum_s", fmt(range.min)));
+            atMax = Tooltip.create(Component.translatable("curvegen.screen.already_at_the_maximum_s", fmt(range.max)));
             minus = addRenderableWidget(Button.builder(Component.literal("-"), _ -> nudge(-1))
-                    .bounds(x0() + 8, field.getY(), STEP_W, 20).tooltip(Tooltip.create(Component.translatable("curvegen.screen.decrease"))).build());
+                    .bounds(x0() + 8, field.getY(), STEP_W, 20).tooltip(decrease).build());
             plus = addRenderableWidget(Button.builder(Component.literal("+"), _ -> nudge(1))
-                    .bounds(field.getRight() + 2, field.getY(), STEP_W, 20).tooltip(Tooltip.create(Component.translatable("curvegen.screen.increase"))).build());
-            wheel(field, this::nudge, () -> true);
+                    .bounds(field.getRight() + 2, field.getY(), STEP_W, 20).tooltip(increase).build());
         }
         int right = x0() + w() - 8, cancelW = tw(tr("curvegen.screen.cancel")) + 20, applyW = tw(tr("curvegen.screen.apply")) + 20;
         cancel = addRenderableWidget(Button.builder(Component.translatable("curvegen.screen.cancel"), _ -> onClose())
@@ -149,6 +154,16 @@ public class InputScreen extends ControlScreen {
 
     private void nudge(int dir) {
         write(field, Stepper.step(current(), dir * (range.whole ? 1 : 0.1), range.min, range.max), range.whole);
+    }
+
+    /** The wheel steps the value anywhere along the row of the field and its step buttons. */
+    @Override
+    public boolean mouseScrolled(double mx, double my, double h, double v) {
+        if (number && v != 0 && mx >= minus.getX() && mx < plus.getRight() && my >= field.getY() && my < field.getBottom()) {
+            nudge(v > 0 ? 1 : -1);
+            return true;
+        }
+        return super.mouseScrolled(mx, my, h, v);
     }
 
     @Override
@@ -178,8 +193,10 @@ public class InputScreen extends ControlScreen {
     @Override
     public boolean keyPressed(KeyEvent event) {
         if (held != null && held.matches(event)) return true;
-        if (event.isConfirmation()) { submit(); return true; }
-        if (number && (event.isUp() || event.isDown())) { nudge(event.isUp() ? 1 : -1); return true; }
+        // Enter and the arrows belong to the field; a button reached with Tab handles its own keys.
+        boolean onField = getFocused() == null || getFocused() == field;
+        if (onField && event.isConfirmation()) { submit(); return true; }
+        if (onField && number && (event.isUp() || event.isDown())) { nudge(event.isUp() ? 1 : -1); return true; }
         return super.keyPressed(event);
     }
 
@@ -213,6 +230,8 @@ public class InputScreen extends ControlScreen {
             double v = current();
             plus.active = v < range.max - 1e-9;
             minus.active = v > range.min + 1e-9;
+            plus.setTooltip(plus.active ? increase : atMax);
+            minus.setTooltip(minus.active ? decrease : atMin);
         }
         BlockPickerScreen.panel(ctx, x, y, w, h());
         ctx.text(font, font.plainSubstrByWidth(title.getString(), w - 16), x + 8, y + 7, 0xFFFFFFFF);
