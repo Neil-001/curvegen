@@ -761,6 +761,8 @@
   "curvegen.screen.opens_minecraft_s_controls_at_curve_generator": "Opens Minecraft's key binds at the Curve Generator section.",
   "curvegen.screen.restores_every_setting_on_this_screen": "Restores every setting on this screen. Key bindings are not changed.",
   "curvegen.screen.every_setting_is_already_at_its_default": "Every setting is already at its default.",
+  "curvegen.screen.already_the_highest_value": "This is already the highest value.",
+  "curvegen.screen.already_the_lowest_value": "This is already the lowest value.",
   "curvegen.screen.save": "Save",
   "curvegen.screen.cancel": "Cancel",
   "curvegen.screen.search": "Search",

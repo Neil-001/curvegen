@@ -12,6 +12,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.util.Util;
 
 /** A modal over its parent that asks before a destructive action. Cancel has the initial focus. */
 public class ConfirmDialogScreen extends Screen {
@@ -22,6 +23,7 @@ public class ConfirmDialogScreen extends Screen {
     private final Runnable onConfirm;
     private List<FormattedCharSequence> lines = List.of();
     private int w;
+    private final long openedAt = Util.getMillis();
 
     public ConfirmDialogScreen(Screen parent, Component title, Component message, Component confirmLabel, Runnable onConfirm) {
         super(title);
@@ -45,6 +47,8 @@ public class ConfirmDialogScreen extends Screen {
         lines = font.split(message, w - 2 * PAD);
         int x = x0() + PAD, by = y0() + h() - 20 - PAD, bw = (w - 2 * PAD - 6) / 2;
         addRenderableWidget(new AccentButton(x, by, bw, confirmLabel, AccentButton.DANGER, () -> {
+            // The confirm button can open under the click that opened the dialog, so a double-click must not confirm.
+            if (Util.getMillis() - openedAt < 500) return;
             minecraft.gui.setScreen(parent);
             onConfirm.run();
         }));

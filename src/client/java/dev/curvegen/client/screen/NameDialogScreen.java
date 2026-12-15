@@ -108,7 +108,12 @@ public class NameDialogScreen extends Screen {
     @Override
     public boolean keyPressed(KeyEvent event) {
         // Enter on a button or the option should press it, not submit the dialog.
-        if (event.isConfirmation() && (getFocused() == null || getFocused() == field)) { submit(); return true; }
+        if (event.isConfirmation() && (getFocused() == null || getFocused() == field)) {
+            // A field reached by arrow keys isn't editing yet, and Enter starts editing it first.
+            if (getFocused() == field && field.keyPressed(event)) return true;
+            submit();
+            return true;
+        }
         return super.keyPressed(event);
     }
 

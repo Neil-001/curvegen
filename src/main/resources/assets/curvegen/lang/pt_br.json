@@ -761,6 +761,8 @@
   "curvegen.screen.opens_minecraft_s_controls_at_curve_generator": "Abre os controles do Minecraft na seção do Curve Generator.",
   "curvegen.screen.restores_every_setting_on_this_screen": "Restaura todas as configurações desta tela. Os controles não mudam.",
   "curvegen.screen.every_setting_is_already_at_its_default": "Todas as configurações já estão no padrão.",
+  "curvegen.screen.already_the_highest_value": "Este já é o valor máximo.",
+  "curvegen.screen.already_the_lowest_value": "Este já é o valor mínimo.",
   "curvegen.screen.save": "Salvar",
   "curvegen.screen.cancel": "Cancelar",
   "curvegen.screen.search": "Buscar",

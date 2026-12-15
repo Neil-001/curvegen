@@ -441,7 +441,11 @@ public class PresetsScreen extends Screen {
     @Override
     public boolean keyPressed(KeyEvent event) {
         // Enter loads only from the search box or the list, so it still presses a focused button.
-        if (event.isConfirmation() && selected != null && (getFocused() == null || getFocused() == search)) { load(selected); return true; }
+        if (event.isConfirmation() && selected != null && (getFocused() == null || getFocused() == search)) {
+            if (getFocused() == search && search.keyPressed(event)) return true;
+            load(selected);
+            return true;
+        }
         if (event.key() == InputConstants.KEY_UP || event.key() == InputConstants.KEY_DOWN) {
             moveSelection(event.key() == InputConstants.KEY_UP ? -1 : 1);
             return true;

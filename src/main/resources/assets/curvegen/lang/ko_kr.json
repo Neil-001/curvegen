@@ -761,6 +761,8 @@
   "curvegen.screen.opens_minecraft_s_controls_at_curve_generator": "Minecraft 키 설정을 Curve Generator 항목에서 엽니다.",
   "curvegen.screen.restores_every_setting_on_this_screen": "이 화면의 모든 설정을 되돌립니다. 키 설정은 바뀌지 않습니다.",
   "curvegen.screen.every_setting_is_already_at_its_default": "모든 설정이 이미 기본값입니다.",
+  "curvegen.screen.already_the_highest_value": "이미 최댓값입니다.",
+  "curvegen.screen.already_the_lowest_value": "이미 최솟값입니다.",
   "curvegen.screen.save": "저장",
   "curvegen.screen.cancel": "취소",
   "curvegen.screen.search": "검색",
