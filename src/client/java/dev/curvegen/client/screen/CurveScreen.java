@@ -305,7 +305,7 @@ public class CurveScreen extends ControlScreen {
         Component build = Component.translatable("curvegen.screen.build");
         int namedOrient = Math.max(tw(CommonComponents.optionNameValue(build, Component.translatable("curvegen.screen.upright")).getString()),
                 tw(CommonComponents.optionNameValue(build, Component.translatable("curvegen.screen.flat")).getString()));
-        int orientText = namedOrient, labelW = Math.max(tw(tr("curvegen.screen.depth")), tw(tr("curvegen.screen.height"))) + 5, fieldW = 30;
+        int orientText = namedOrient, labelW = Math.max(tw(tr("curvegen.screen.depth")), tw(tr("curvegen.screen.height"))) + 2, fieldW = 30;
         int replaceText = Math.max(tw(CommonComponents.optionNameValue(Component.translatable("curvegen.screen.replace"), Component.literal(on)).getString()), tw(CommonComponents.optionNameValue(Component.translatable("curvegen.screen.replace"), Component.literal(off)).getString())), carveText = Math.max(tw(CommonComponents.optionNameValue(Component.translatable("curvegen.screen.carve"), Component.literal(on)).getString()), tw(CommonComponents.optionNameValue(Component.translatable("curvegen.screen.carve"), Component.literal(off)).getString()));
         String placeKey = Editor.isActive() ? "curvegen.screen.back_to_shape" : "curvegen.screen.place";
         int[] actionTexts = {tw(tr(placeKey)), tw(tr("curvegen.screen.export")), tw(tr("curvegen.screen.done"))};
@@ -313,11 +313,14 @@ public class CurveScreen extends ControlScreen {
         int actionText = Math.max(actionTexts[1], actionTexts[2]), primaryText = Math.max(actionTexts[0], actionText);
         int bpad = 12, bgap = 4;
         boolean ownWidths = false;
+        // A little air between the Build button and the Depth label, which otherwise read as one control. It goes first when the row is full.
+        int depthAir = 3;
         for (;;) {
-            int left = M + orientText + bpad + bgap + labelW + fieldW + bgap + replaceText + bpad + bgap + carveText + bpad;
+            int left = M + orientText + bpad + bgap + depthAir + labelW + fieldW + bgap + replaceText + bpad + bgap + carveText + bpad;
             int right = ownWidths ? actionTexts[0] + actionTexts[1] + actionTexts[2] + 3 * bpad + 2 * bgap : primaryText + 2 * actionText + 3 * (bpad + 8) + 2 * bgap;
             if (left + bgap + right + M <= width) break;
-            if (bpad > 4) {
+            if (depthAir > 0) depthAir = 0;
+            else if (bpad > 4) {
                 bpad -= 2;
                 if (bgap > 2) bgap--;
             } else if (orientText == namedOrient) {
@@ -339,9 +342,8 @@ public class CurveScreen extends ControlScreen {
         }
         addRenderableWidget(orient);
         x += orientText + bpad + bgap;
-        // A little air between the Build button and the Depth label, which otherwise read as one control.
-        labels.add(new Label(x + 3, by + 6, S.floor ? tr("curvegen.screen.height") : tr("curvegen.screen.depth"), () -> !S.is3d()));
-        x += labelW;
+        labels.add(new Label(x + depthAir, by + 6, S.floor ? tr("curvegen.screen.height") : tr("curvegen.screen.depth"), () -> !S.is3d()));
+        x += depthAir + labelW;
         EditBox depthField = spin(x, by, fieldW, 20, String.valueOf(S.depth), v -> {
             int d = clampInt(v, 1, 64, S.depth);
             if (d != S.depth) { S.depth = d; dirty = true; }
@@ -575,8 +577,15 @@ public class CurveScreen extends ControlScreen {
                 tw(CommonComponents.optionNameValue(Component.literal(snapName), CommonComponents.OPTION_OFF).getString()));
         // A narrow Snap button uses the short name, so the ON/OFF state stays in view. The tooltip keeps the full one.
         boolean shortSnap = snapText + 8 > snapW;
-        CycleButton<Boolean> snap = toggle(S.snap, M, row(3), snapW, shortSnap ? tr("curvegen.option.snap") : snapName, v -> S.snap = v);
-        if (shortSnap) snap.setTooltip(Tooltip.create(Component.literal(snapName)));
+        CycleButton<Boolean> snap;
+        if (shortSnap) {
+            // Built here because a cycle button resets its tooltip from the builder on every press.
+            snap = CycleButton.builder(CommonComponents::optionStatus, S.snap).withValues(List.of(true, false))
+                    .withTooltip(_ -> Tooltip.create(Component.literal(snapName)))
+                    .create(M, row(3), snapW, 20, Component.translatable("curvegen.option.snap"), (_, v) -> S.snap = v);
+            CycleButton<Boolean> b = snap;
+            reverse.put(b, () -> { b.setValue(!b.getValue()); S.snap = b.getValue(); });
+        } else snap = toggle(S.snap, M, row(3), snapW, snapName, v -> S.snap = v);
         addRenderableWidget(snap);
         Button add = Button.builder(compact ? Component.literal("+") : Component.translatable("curvegen.screen.add_point"), _ -> {
             int n = S.pts.size();
