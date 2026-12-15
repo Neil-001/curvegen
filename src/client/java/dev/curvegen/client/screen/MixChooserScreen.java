@@ -98,7 +98,7 @@ public class MixChooserScreen extends Screen {
     static AbstractButton addButtons(Consumer<AbstractButton> add, Font font, int right, int y, Runnable use, Runnable cancel) {
         int cw = Math.max(60, font.width(tr("curvegen.screen.cancel")) + 20), uw = Math.max(60, font.width(tr("curvegen.screen.use")) + 20);
         Button cancelButton = Button.builder(Component.translatable("curvegen.screen.cancel"), _ -> cancel.run()).bounds(right - cw, y, cw, 20).build();
-        AbstractButton useButton = new PatternLibraryScreen.TintButton(right - cw - 4 - uw, y, uw, 20, Component.translatable("curvegen.screen.use"), false, use);
+        AbstractButton useButton = new AccentButton(right - cw - 4 - uw, y, uw, Component.translatable("curvegen.screen.use"), AccentButton.PRIMARY, use);
         add.accept(useButton);
         add.accept(cancelButton);
         return useButton;
@@ -171,13 +171,14 @@ public class MixChooserScreen extends Screen {
     private void refreshUse() {
         if (useButton == null) return;
         boolean inUse = selected != null && selected.equals(CurveGenClient.SETTINGS.paint.mix);
-        useButton.active = selected != null && !inUse;
+        useButton.active = selected != null;
         useButton.setTooltip(Tooltip.create(Component.translatable(selected == null ? "curvegen.paint.mix_no_match"
                 : inUse ? "curvegen.paint.chooser_in_use" : "curvegen.paint.mix_use_tip")));
     }
 
     private void use() {
-        onPick.accept(selected);
+        // Using the mix already in use keeps it as it is.
+        if (!selected.equals(CurveGenClient.SETTINGS.paint.mix)) onPick.accept(selected);
         onClose();
     }
 
@@ -262,7 +263,7 @@ public class MixChooserScreen extends Screen {
         select(row);
         // Return focus to the search box, so Enter uses the row instead of pressing a button clicked earlier.
         setFocused(search);
-        if (doubled && again) { if (useButton.active) use(); else onClose(); }
+        if (doubled && again) use();
         return true;
     }
 
@@ -273,7 +274,7 @@ public class MixChooserScreen extends Screen {
             case InputConstants.KEY_DOWN -> { step(1); return true; }
             default -> { }
         }
-        if (confirms(this, event)) { if (useButton.active) use(); else if (selected != null) onClose(); return true; }
+        if (confirms(this, event)) { if (useButton.active) use(); return true; }
         return super.keyPressed(event);
     }
 

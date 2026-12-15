@@ -85,21 +85,22 @@ public class GradientChooserScreen extends Screen {
 
     /**
      * Focuses nothing, so Enter uses the selected row. When the screen opens from the keyboard, vanilla would focus
-     * the first active button, which is Cancel while the selection is already in use.
+     * the first active button, where Enter would press it instead.
      */
     @Override
     protected void setInitialFocus() { }
 
     private void refreshUse() {
         boolean inUse = selected != null && selected.equals(CurveGenClient.SETTINGS.paint.gradient);
-        useButton.active = selected != null && !inUse;
+        useButton.active = selected != null;
         useButton.setTooltip(Tooltip.create(Component.translatable(selected == null ? "curvegen.paint.gradient_none"
                 : inUse ? "curvegen.paint.chooser_in_use" : "curvegen.paint.gradient_use_tip")));
     }
 
     private void use() {
         if (selected == null) return;
-        onPick.accept(selected);
+        // Using the gradient already in use keeps it as it is.
+        if (!selected.equals(CurveGenClient.SETTINGS.paint.gradient)) onPick.accept(selected);
         onClose();
     }
 
@@ -171,7 +172,7 @@ public class GradientChooserScreen extends Screen {
         select(row);
         // Clear focus, so Enter uses the row instead of pressing a button clicked earlier.
         setFocused(null);
-        if (doubled && again) { if (useButton.active) use(); else onClose(); }
+        if (doubled && again) use();
         return true;
     }
 
@@ -183,7 +184,7 @@ public class GradientChooserScreen extends Screen {
             case InputConstants.KEY_DOWN -> { if (!rows.isEmpty()) select(Math.min(rows.size() - 1, row + 1)); return true; }
             default -> { }
         }
-        if (MixChooserScreen.confirms(this, event)) { if (useButton.active) use(); else if (selected != null) onClose(); return true; }
+        if (MixChooserScreen.confirms(this, event)) { if (useButton.active) use(); return true; }
         return super.keyPressed(event);
     }
 

@@ -41,14 +41,18 @@ class ImagePatternScreen extends ControlScreen {
     /** The preview's height in the box, which follows the picture's shape. */
     private int previewH() { return Math.max(1, PREVIEW * image.height / Math.max(image.width, image.height)); }
     /** Tall enough for the right column's two-line note, or for a tall picture's preview, above the buttons. */
-    private int h() { return Math.max(168, 70 + previewH()); }
+    private int h() { return Math.max(180, 76 + previewH()); }
     private int y0() { return (height - h()) / 2; }
+    /** The labels' row under the title band. */
+    private int top() { return y0() + NameDialogScreen.HEADER + 8; }
     private int colX() { return x0() + 20 + PREVIEW; }
     private int colW() { return W - 30 - PREVIEW; }
 
     @Override
     protected void init() {
-        int x = colX(), y = y0() + 34;
+        // The library stays focused under the modal and would draw its focused widget's tooltip.
+        parent.clearFocus();
+        int x = colX(), y = top() + 10;
         String text = name != null ? name.getValue() : initialName;
         name = new EditBox(font, x, y, colW(), 20, Component.translatable("curvegen.screen.name"));
         name.setMaxLength(80);
@@ -65,10 +69,10 @@ class ImagePatternScreen extends ControlScreen {
         }, () -> cells, 1, 1, maxWidth, () -> true, true);
         widthField.setTooltip(Tooltip.create(Component.translatable("curvegen.image.width_tip", maxWidth, Pattern.MAX)));
 
-        int by = y0() + h() - 28, bw = (W - 30) / 2, bx = x0() + 10;
-        save = new PatternLibraryScreen.TintButton(bx, by, bw, 20, Component.translatable("curvegen.screen.save"), false, this::submit);
+        int pad = NameDialogScreen.PAD, by = y0() + h() - 20 - pad, bw = (W - 2 * pad - 6) / 2, bx = x0() + pad;
+        save = new AccentButton(bx, by, bw, Component.translatable("curvegen.screen.save"), AccentButton.PRIMARY, this::submit);
         addRenderableWidget(save);
-        addRenderableWidget(Button.builder(Component.translatable("curvegen.screen.cancel"), _ -> onClose()).bounds(bx + bw + 10, by, bw, 20).build());
+        addRenderableWidget(Button.builder(Component.translatable("curvegen.screen.cancel"), _ -> onClose()).bounds(bx + bw + 6, by, bw, 20).build());
         refresh();
     }
 
@@ -119,31 +123,30 @@ class ImagePatternScreen extends ControlScreen {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor ctx) {
-        int x = x0(), y = y0(), cx = colX();
-        PatternLibraryScreen.drawDialog(ctx, parent, width, height, x, y, W, h());
-        ctx.text(font, title, x + 10, y + 9, 0xFFFFFFFF);
-        int px = x + 10, py = y + 34;
-        ctx.text(font, tr("curvegen.screen.preview"), px, y + 24, PatternLibraryScreen.MUTED, false);
+        int x = x0(), y = top(), cx = colX();
+        NameDialogScreen.frame(ctx, parent, font, width, height, x, y0(), W, h(), title, NameDialogScreen.BAND);
+        int px = x + 10, py = y + 10;
+        ctx.text(font, tr("curvegen.screen.preview"), px, y, PatternLibraryScreen.MUTED, false);
         int n = Math.max(image.width, image.height), dw = Math.max(1, PREVIEW * image.width / n), dh = previewH();
         int fx = px + (PREVIEW - dw) / 2, fy = py;
         ctx.fill(fx - 1, fy - 1, fx + dw + 1, fy + dh + 1, 0x40FFFFFF);
         ctx.fill(fx, fy, fx + dw, fy + dh, PreviewTexture.BG);
         if (widthOk() && preview != null) drawFitted(ctx, preview, fx, fy, dw, dh);
-        ctx.text(font, tr("curvegen.screen.name"), cx, y + 24, PatternLibraryScreen.MUTED, false);
+        ctx.text(font, tr("curvegen.screen.name"), cx, y, PatternLibraryScreen.MUTED, false);
         int fieldX = widthField.getX();
         int mx = ctx.mouseX(), my = ctx.mouseY();
-        String tip = line(ctx, tr("curvegen.image.width"), cx, y + 66, fieldX - cx - 6, PatternLibraryScreen.TEXT, mx, my);
+        String tip = line(ctx, tr("curvegen.image.width"), cx, y + 42, fieldX - cx - 6, PatternLibraryScreen.TEXT, mx, my);
         if (widthOk()) {
             String size = tr("curvegen.image.size", cells, ImagePattern.heightFor(image.width, image.height, cells));
-            tip = first(tip, line(ctx, size, cx, y + 90, colW(), PatternLibraryScreen.MUTED, mx, my));
+            tip = first(tip, line(ctx, size, cx, y + 66, colW(), PatternLibraryScreen.MUTED, mx, my));
         }
-        tip = first(tip, line(ctx, tr("curvegen.image.source", image.width, image.height), cx, y + 102, colW(), PatternLibraryScreen.MUTED, mx, my));
-        if (note != null) {
-            TwoLines two = TwoLines.of(font, note, colW());
-            for (int k = 0; k < two.lines().size(); k++)
-                ctx.text(font, two.lines().get(k), cx, y + 116 + 10 * k, noteOk ? 0xFFE0C07A : PatternLibraryScreen.ERROR, false);
-            if (two.cut() && mx >= cx && mx < cx + colW() && my >= y + 115 && my < y + 136) tip = first(tip, note);
-        }
+        tip = first(tip, line(ctx, tr("curvegen.image.source", image.width, image.height), cx, y + 78, colW(), PatternLibraryScreen.MUTED, mx, my));
+        // Without a warning, the note's lines give a tip so the space above the buttons isn't empty.
+        String shown = note != null ? note : tr("curvegen.image.hint");
+        TwoLines two = TwoLines.of(font, shown, colW());
+        int colour = note == null ? PatternLibraryScreen.MUTED : noteOk ? 0xFFE0C07A : PatternLibraryScreen.ERROR;
+        for (int k = 0; k < two.lines().size(); k++) ctx.text(font, two.lines().get(k), cx, y + 92 + 10 * k, colour, false);
+        if (two.cut() && mx >= cx && mx < cx + colW() && my >= y + 91 && my < y + 112) tip = first(tip, shown);
         super.extractRenderState(ctx);
         if (tip != null) ctx.setTooltipForNextFrame(font.split(Component.literal(tip), 220), mx, my);
     }
