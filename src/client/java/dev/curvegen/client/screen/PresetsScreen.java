@@ -19,6 +19,7 @@ import dev.curvegen.core.paint.Paint;
 import dev.curvegen.core.paint.Painted;
 import dev.curvegen.core.paint.Painter2D;
 import java.util.EnumMap;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -36,6 +37,7 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.level.block.Block;
 
 public class PresetsScreen extends Screen {
@@ -261,6 +263,7 @@ public class PresetsScreen extends Screen {
         int mx = ctx.mouseX(), my = ctx.mouseY();
         lastMouseX = mx;
         lastMouseY = my;
+        if (mx != keyMouseX || my != keyMouseY) keyMouseX = keyMouseY = Integer.MIN_VALUE;
         // After arrow keys, a resting pointer shouldn't keep previewing the row under it.
         int hr = mx == keyMouseX && my == keyMouseY ? -1 : rowAt(mx, my);
         hovered = hr >= 0 ? shown.get(hr) : null;
@@ -360,11 +363,22 @@ public class PresetsScreen extends Screen {
                 ctx.disableScissor();
             }
             ctx.fill(px0, py1 - infoH, px1, py1, 0xB0000000);
-            ctx.text(font, font.plainSubstrByWidth(target.name, px1 - px0 - 12), px0 + 6, py1 - infoH + 3, 0xFFFFFFFF, false);
             String desc = Lang.text(PresetData.defaultName(settingsFor(target), gen));
-            ctx.text(font, font.plainSubstrByWidth(desc, px1 - px0 - 12), px0 + 6, py1 - infoH + 13, MUTED, false);
             String blocks = tr(target.blocks != null ? "curvegen.screen.this_preset_includes_blocks" : "curvegen.screen.this_preset_was_saved_without_blocks");
-            ctx.text(font, font.plainSubstrByWidth(blocks, px1 - px0 - 12), px0 + 6, py1 - infoH + 23, target.blocks != null ? 0xFF8FD18F : MUTED, false);
+            String[] info = {target.name, desc, blocks};
+            int[] colors = {0xFFFFFFFF, MUTED, target.blocks != null ? 0xFF8FD18F : MUTED};
+            boolean clipped = false;
+            for (int i = 0; i < 3; i++) {
+                boolean fits = font.width(info[i]) <= px1 - px0 - 12;
+                clipped |= !fits;
+                String text = fits ? info[i] : font.plainSubstrByWidth(info[i], px1 - px0 - 12 - font.width("…")) + "…";
+                ctx.text(font, text, px0 + 6, py1 - infoH + 3 + 10 * i, colors[i], false);
+            }
+            if (clipped && tip == null && mx >= px0 && mx < px1 && my >= py1 - infoH && my < py1) {
+                List<FormattedCharSequence> lines = new ArrayList<>();
+                for (String line : info) lines.addAll(font.split(Component.literal(line), 200));
+                ctx.setTooltipForNextFrame(font, lines, mx, my);
+            }
         }
         if (tip != null) ctx.setTooltipForNextFrame(font, Component.literal(tip), mx, my);
     }
@@ -413,11 +427,16 @@ public class PresetsScreen extends Screen {
     @Override
     public boolean mouseScrolled(double mx, double my, double h, double v) {
         if (mx < pvX0()) {
+            keyMouseX = keyMouseY = Integer.MIN_VALUE;
             scroll = Math.max(0, Math.min(Math.max(0, shown.size() - visibleRows()), scroll - (int) Math.signum(v)));
             return true;
         }
         return super.mouseScrolled(mx, my, h, v);
     }
+
+    /** Keeps the explicit search focus; vanilla would otherwise tab past it after keyboard input. */
+    @Override
+    protected void setInitialFocus() { }
 
     @Override
     public boolean keyPressed(KeyEvent event) {

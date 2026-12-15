@@ -32,8 +32,14 @@ public class ConfirmDialogScreen extends Screen {
     private int x0() { return (width - w) / 2; }
     private int y0() { return (height - h()) / 2; }
 
+    /** Keeps the explicit initial focus; vanilla would otherwise tab past it after keyboard input. */
+    @Override
+    protected void setInitialFocus() { }
+
     @Override
     protected void init() {
+        // The parent stays focused under the modal and would draw its focused widget's tooltip.
+        if (parent != null) parent.clearFocus();
         // Widen up to 320 so a short message stays on one line rather than breaking inside a name.
         w = Math.max(W, Math.min(Math.min(320, width - 12), font.width(message) + 2 * PAD));
         lines = font.split(message, w - 2 * PAD);

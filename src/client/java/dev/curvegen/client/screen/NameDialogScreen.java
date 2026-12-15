@@ -56,8 +56,14 @@ public class NameDialogScreen extends Screen {
     private int y0() { return (height - h()) / 2; }
     private int fieldY() { return y0() + HEADER + 8; }
 
+    /** Keeps the explicit initial focus; vanilla would otherwise tab past it after keyboard input. */
+    @Override
+    protected void setInitialFocus() { }
+
     @Override
     protected void init() {
+        // The parent stays focused under the modal and would draw its focused widget's tooltip.
+        if (parent != null) parent.clearFocus();
         int x = x0() + PAD, y = fieldY();
         String text = field != null ? field.getValue() : initial;
         field = new EditBox(font, x, y, W - 2 * PAD, 20, title);
