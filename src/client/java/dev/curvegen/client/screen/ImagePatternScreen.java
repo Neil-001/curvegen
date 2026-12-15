@@ -15,7 +15,7 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 
 class ImagePatternScreen extends ControlScreen {
-    private static final int W = 300, H = 140, PREVIEW = 82;
+    private static final int W = 300, H = 156, PREVIEW = 96;
     private final PatternLibraryScreen parent;
     private final ImageFile image;
     private final String initialName;
@@ -82,6 +82,19 @@ class ImagePatternScreen extends ControlScreen {
         save.setMessage(Component.translatable(taken ? "curvegen.capture.replace" : "curvegen.screen.save"));
     }
 
+    /** Draws a pattern scaled to fill a square box, keeping its shape. */
+    private static void drawFitted(GuiGraphicsExtractor ctx, Pattern p, int x, int y, int size) {
+        int n = Math.max(p.width, p.height), dw = size * p.width / n, dh = size * p.height / n;
+        int ox = x + (size - dw) / 2, oy = y + (size - dh) / 2;
+        int[] colour = new int[p.paletteSize()];
+        for (int k = 0; k < colour.length; k++) colour[k] = PatternLibraryScreen.colour(p.cell(k));
+        for (int r = 0; r < p.height; r++)
+            for (int c = 0; c < p.width; c++) {
+                int argb = colour[p.at(c, p.height - 1 - r)];
+                if (argb != 0) ctx.fill(ox + c * dw / p.width, oy + r * dh / p.height, ox + (c + 1) * dw / p.width, oy + (r + 1) * dh / p.height, argb);
+            }
+    }
+
     private void submit() {
         if (!save.active) return;
         Pattern p = image.pattern(name.getValue().trim(), cells);
@@ -101,11 +114,9 @@ class ImagePatternScreen extends ControlScreen {
         PatternLibraryScreen.drawDialog(ctx, parent, width, height, x, y, W, H);
         ctx.text(font, title, x + 10, y + 9, 0xFFFFFFFF);
         int px = x + 10, py = y + 24;
-        if (widthOk() && preview != null) PatternLibraryScreen.drawSwatch(ctx, preview, px, py, PREVIEW);
-        else {
-            ctx.fill(px - 1, py - 1, px + PREVIEW + 1, py + PREVIEW + 1, 0x40FFFFFF);
-            ctx.fill(px, py, px + PREVIEW, py + PREVIEW, PreviewTexture.BG);
-        }
+        ctx.fill(px - 1, py - 1, px + PREVIEW + 1, py + PREVIEW + 1, 0x40FFFFFF);
+        ctx.fill(px, py, px + PREVIEW, py + PREVIEW, PreviewTexture.BG);
+        if (widthOk() && preview != null) drawFitted(ctx, preview, px, py, PREVIEW);
         ctx.text(font, tr("curvegen.screen.name"), cx, y + 24, PatternLibraryScreen.MUTED, false);
         int fieldX = widthField.getX();
         ctx.text(font, font.plainSubstrByWidth(tr("curvegen.image.width"), fieldX - cx - 6), cx, y + 66, PatternLibraryScreen.TEXT, false);

@@ -22,7 +22,6 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
-import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
@@ -39,7 +38,7 @@ public class PatternLibraryScreen extends Screen {
     private static final ShapeSettings S = CurveGenClient.SETTINGS;
     private static final int M = 8, ROW = 22, SWATCH = 18, ICON = 12, TOP = 50;
     static final int SELECTED = 0x603F7BE0, HOVERED = 0x20FFFFFF, IN_USE = 0xFF6FA8FF;
-    static final int TEXT = 0xFFE4E9EF, MUTED = 0xFF9AA5B3, ERROR = 0xFFFF6B7F;
+    static final int TEXT = 0xFFE4E9EF, MUTED = 0xFF9AA5B3, ERROR = 0xFFFF6B7F, DIM = 0x80101317, PANEL = 0xA0000000, DANGER = 0xFFD04050;
     private final Screen parent;
     private final Consumer<Pattern> onPick;
     private final Supplier<Screen> reopen;
@@ -103,6 +102,24 @@ public class PatternLibraryScreen extends Screen {
         ctx.fill(x, y, x + w, y + h, 0xFF1F252C);
     }
 
+    static void frame(GuiGraphicsExtractor ctx, int x0, int y0, int x1, int y1, int argb) {
+        ctx.fill(x0, y0, x1, y0 + 1, argb);
+        ctx.fill(x0, y1 - 1, x1, y1, argb);
+        ctx.fill(x0, y0 + 1, x0 + 1, y1 - 1, argb);
+        ctx.fill(x1 - 1, y0 + 1, x1, y1 - 1, argb);
+    }
+
+    private static void dashedFrame(GuiGraphicsExtractor ctx, int x0, int y0, int x1, int y1, int argb) {
+        for (int x = x0; x < x1; x += 4) {
+            ctx.fill(x, y0, Math.min(x + 2, x1), y0 + 1, argb);
+            ctx.fill(x, y1 - 1, Math.min(x + 2, x1), y1, argb);
+        }
+        for (int y = y0; y < y1; y += 4) {
+            ctx.fill(x0, y, x0 + 1, Math.min(y + 2, y1), argb);
+            ctx.fill(x1 - 1, y, x1, Math.min(y + 2, y1), argb);
+        }
+    }
+
     private int listX() { return M; }
     private int listW() { return Math.max(150, Math.min(240, (int) (width * 0.42))); }
     private int barY() { return height - 26; }
@@ -126,6 +143,7 @@ public class PatternLibraryScreen extends Screen {
         cancelButton = addRenderableWidget(Button.builder(Component.translatable("curvegen.screen.cancel"), _ -> onClose()).bounds(width - M - cw, by, cw, 20).build());
         useButton = addRenderableWidget(Button.builder(Component.translatable("curvegen.screen.use"), _ -> use()).bounds(width - M - cw - 4 - uw, by, uw, 20).build());
         int nw = Math.min(listW(), font.width(tr("curvegen.patterns.capture")) + 20);
+        if (useButton.getX() - 8 - pvX0() >= 140) nw = listW();
         Button capture = Button.builder(Component.translatable("curvegen.patterns.capture"), _ -> capture()).bounds(listX(), by, nw, 20).build();
         capture.setTooltip(Tooltip.create(Component.translatable("curvegen.patterns.capture_tip")));
         captureButton = addRenderableWidget(capture);
@@ -223,7 +241,7 @@ public class PatternLibraryScreen extends Screen {
     @Override
     public void extractBackground(GuiGraphicsExtractor ctx) {
         super.extractBackground(ctx);
-        ctx.fill(0, 0, width, height, 0x80101317);
+        ctx.fill(0, 0, width, height, DIM);
     }
 
     @Override
@@ -232,12 +250,12 @@ public class PatternLibraryScreen extends Screen {
         int hover = rowAt(mx, my);
         Pattern target = hover >= 0 ? patternAt(hover) : selected != null ? selected : S.paint.pattern;
         picture.poll(with(target));
-        search.setSuggestion(query.isEmpty() && search.isFocused() ? tr("curvegen.patterns.search") : null);
+        search.setSuggestion(query.isEmpty() && search.isFocused() ? " " + tr("curvegen.patterns.search") : null);
         super.extractRenderState(ctx);
         ctx.text(font, title, listX(), 10, 0xFFFFFFFF);
 
         int x0 = listX(), x1 = x0 + listW();
-        ctx.fill(x0 - 1, TOP - 1, x1 + 1, actionY() - 4, 0x80000000);
+        ctx.fill(x0 - 1, TOP - 1, x1 + 1, actionY() - 4, PANEL);
         if (rows() == 0) ctx.textWithWordWrap(font, Component.translatable(query.isBlank() ? "curvegen.patterns.none" : "curvegen.patterns.no_match"),
                 x0 + 6, TOP + 6, listW() - 12, MUTED, false);
         Pattern current = S.paint.pattern;
@@ -303,11 +321,13 @@ public class PatternLibraryScreen extends Screen {
             String hint = dropProblem != null ? dropProblem : tr(can ? "curvegen.patterns.drop_hint" : "curvegen.patterns.drop_needs");
             TwoLines two = TwoLines.of(font, hint, hx1 - hx0 - 8);
             List<String> lines = two.lines();
-            ctx.fill(hx0, hy, hx0 + two.width(font) + 8, hy + 20, 0xB0000000);
+            ctx.fill(hx0, hy, hx1, hy + 20, 0xB0000000);
+            if (can && dropProblem == null) dashedFrame(ctx, hx0, hy, hx1, hy + 20, 0x60FFFFFF);
+            else if (dropProblem != null) frame(ctx, hx0, hy, hx1, hy + 20, 0x80FF6B7F);
             int colour = dropProblem != null ? ERROR : MUTED;
             for (int k = 0; k < lines.size(); k++)
                 ctx.text(font, lines.get(k), hx0 + 4, lines.size() == 1 ? hy + 6 : hy + 1 + 10 * k, colour, false);
-            if (mx >= hx0 && mx < hx0 + two.width(font) + 8 && my >= hy && my < hy + 20) {
+            if (mx >= hx0 && mx < hx1 && my >= hy && my < hy + 20) {
                 tip = dropProblem != null ? dropProblemTip : tr("curvegen.patterns.drop_hint_tip");
                 if (two.cut() && dropProblem == null) tip = hint + '\n' + '\n' + tip;
             }
@@ -439,6 +459,7 @@ public class PatternLibraryScreen extends Screen {
         private final PatternLibraryScreen parent;
         private final Saved saved;
         private List<FormattedCharSequence> lines = List.of();
+        private Button deleteButton;
 
         DeleteDialog(PatternLibraryScreen parent, Saved saved) {
             super(Component.translatable("curvegen.patterns.delete_title"));
@@ -453,7 +474,7 @@ public class PatternLibraryScreen extends Screen {
         protected void init() {
             lines = font.split(Component.translatable("curvegen.patterns.delete_body"), W - 20);
             int x = x0() + 10, by = y0() + h() - 28, bw = (W - 30) / 2;
-            addRenderableWidget(Button.builder(Component.translatable("curvegen.screen.delete").withStyle(ChatFormatting.RED), _ -> {
+            deleteButton = addRenderableWidget(Button.builder(Component.translatable("curvegen.screen.delete"), _ -> {
                 PatternStore.delete(saved);
                 if (parent.selected == saved.pattern) parent.selected = null;
                 minecraft.gui.setScreen(parent);
@@ -474,6 +495,7 @@ public class PatternLibraryScreen extends Screen {
             ctx.text(font, saved.pattern.width + "×" + saved.pattern.height, x + W - 10 - font.width(saved.pattern.width + "×" + saved.pattern.height), y + 29, MUTED, false);
             int ly = y + 52;
             for (FormattedCharSequence line : lines) { ctx.text(font, line, x + 10, ly, MUTED, false); ly += 10; }
+            frame(ctx, deleteButton.getX() - 2, deleteButton.getY() - 2, deleteButton.getRight() + 2, deleteButton.getBottom() + 2, DANGER);
             for (var child : children()) if (child instanceof Renderable r) r.extractRenderState(ctx);
         }
 

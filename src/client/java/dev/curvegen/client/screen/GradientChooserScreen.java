@@ -70,7 +70,9 @@ public class GradientChooserScreen extends Screen {
     private int listW() { return Math.min(320, width - 2 * M); }
     private int listX() { return (width - listW()) / 2; }
     private int visible() { return Math.max(1, Math.min(Math.max(rows.size(), 2), (height - 32 - TOP) / ROW)); }
-    private int listBottom() { return TOP + visible() * ROW; }
+    private int listBottom() { return top() + visible() * ROW; }
+    /** Centres a short list, its title and its buttons. */
+    private int top() { return Math.max(TOP, (height - visible() * ROW - 26 + 16) / 2); }
 
     @Override
     protected void init() {
@@ -93,8 +95,8 @@ public class GradientChooserScreen extends Screen {
     }
 
     private int rowAt(double mx, double my) {
-        if (mx < listX() || mx >= listX() + listW() || my < TOP || my >= TOP + visible() * ROW) return -1;
-        int i = scroll + (int) ((my - TOP) / ROW);
+        if (mx < listX() || mx >= listX() + listW() || my < top() || my >= listBottom()) return -1;
+        int i = scroll + (int) ((my - top()) / ROW);
         return i < rows.size() ? i : -1;
     }
 
@@ -102,17 +104,17 @@ public class GradientChooserScreen extends Screen {
     public void extractRenderState(GuiGraphicsExtractor ctx) {
         int mx = ctx.mouseX(), my = ctx.mouseY();
         super.extractRenderState(ctx);
-        ctx.text(font, title, listX(), 10, 0xFFFFFFFF);
+        ctx.text(font, title, listX(), top() - 16, 0xFFFFFFFF);
         int x0 = listX(), x1 = x0 + listW(), hover = rowAt(mx, my);
-        ctx.fill(x0 - 1, TOP - 1, x1 + 1, listBottom() + 1, 0x80000000);
+        ctx.fill(x0 - 1, top() - 1, x1 + 1, listBottom() + 1, PatternLibraryScreen.PANEL);
         if (empty != null) {
-            int ly = TOP + 7;
+            int ly = top() + 7;
             for (var line : font.split(Component.literal(empty), listW() - 8)) { ctx.text(font, line, x0 + 4, ly, 0xFF9AA5B3, false); ly += 10; }
         }
         Gradient current = CurveGenClient.SETTINGS.paint.gradient;
         for (int i = scroll; i < rows.size() && i < scroll + visible(); i++) {
             Gradient g = rows.get(i);
-            int y = TOP + (i - scroll) * ROW;
+            int y = top() + (i - scroll) * ROW;
             if (g.equals(selected)) ctx.fill(x0, y, x1, y + ROW, PatternLibraryScreen.SELECTED);
             else if (i == hover) ctx.fill(x0, y, x1, y + ROW, PatternLibraryScreen.HOVERED);
             if (g.equals(current)) ctx.fill(x0, y, x0 + 2, y + ROW, PatternLibraryScreen.IN_USE);
@@ -125,7 +127,7 @@ public class GradientChooserScreen extends Screen {
         }
         if (rows.size() > visible()) {
             int h = visible() * ROW, bar = Math.max(8, h * visible() / rows.size());
-            int by = TOP + (h - bar) * scroll / (rows.size() - visible());
+            int by = top() + (h - bar) * scroll / (rows.size() - visible());
             ctx.fill(x1 + 2, by, x1 + 4, by + bar, 0xA0FFFFFF);
         }
         if (hover >= 0) {
@@ -133,6 +135,12 @@ public class GradientChooserScreen extends Screen {
             String tip = g.equals(current) ? tr("curvegen.patterns.in_use") + '\n' + tip(g) : tip(g);
             ctx.setTooltipForNextFrame(font.split(Component.literal(tip), 220), mx, my);
         }
+    }
+
+    @Override
+    public void extractBackground(GuiGraphicsExtractor ctx) {
+        super.extractBackground(ctx);
+        ctx.fill(0, 0, width, height, PatternLibraryScreen.DIM);
     }
 
     @Override
