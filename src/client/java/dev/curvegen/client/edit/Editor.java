@@ -39,7 +39,6 @@ import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.ARGB;
 import net.minecraft.world.level.block.Block;
@@ -426,7 +425,7 @@ public final class Editor {
         if (drag != null) endDrag();
         record();
         S.overwrite = !S.overwrite;
-        Placement.say(Lang.component("curvegen.editor.replace_status", CommonComponents.optionStatus(S.overwrite)));
+        Placement.say(Lang.component("curvegen.editor.replace_status", Lang.component(S.overwrite ? "curvegen.editor.on" : "curvegen.editor.off")));
     }
 
     public static void toggleCarve() {
@@ -434,7 +433,7 @@ public final class Editor {
         record();
         S.carve = !S.carve;
         if (S.carve && shape.solveUsesCarve()) dirty = true;
-        Placement.say(Lang.component("curvegen.editor.carve_status", CommonComponents.optionStatus(S.carve)));
+        Placement.say(Lang.component("curvegen.editor.carve_status", Lang.component(S.carve ? "curvegen.editor.on" : "curvegen.editor.off")));
     }
 
     public static void toggleLock() {
@@ -966,16 +965,16 @@ public final class Editor {
     static String key(KeyMapping k) { return k.getTranslatedKeyMessage().getString(); }
 
     public static void renderHud(GuiGraphicsExtractor dc) {
+        Placement.renderMessage(dc);
         Minecraft mc = Minecraft.getInstance();
         if (!active || Capture.isActive() || mc.player == null || mc.gui.screen() != null) return;
         StepHold.renderBar(dc);
-        var font = mc.font;
-        int room = dc.guiWidth() - 12;
-        List<Component> lines = new ArrayList<>();
-        boolean info = ModSettings.showShapeInfo;
-        if (info) lines.add((locked ? Component.literal(shape.describe()) : Lang.component("curvegen.editor.following", shape.describe())).withStyle(ChatFormatting.WHITE));
-        if (hologram != null && hologram.error != null) lines.add(Lang.component(hologram.error).withStyle(ChatFormatting.RED));
-        else if (hologram == null) lines.add(Lang.component("curvegen.editor.working").withStyle(ChatFormatting.WHITE));
+        boolean info = ModSettings.showShapeInfo, hints = ModSettings.showKeyHints;
+        HudPanel panel = new HudPanel();
+        if (info) panel.title(shape.describe());
+        if (info && !locked) panel.line(Lang.tr("curvegen.editor.unlocked"), HudPanel.NOTICE);
+        if (hologram != null && hologram.error != null) panel.line(Lang.text(hologram.error), HudPanel.ERROR);
+        else if (hologram == null) panel.line(Lang.tr("curvegen.editor.working"), HudPanel.TEXT);
         else {
             int skipped = hologram.size() - hologram.placing();
             String what = Lang.tr(S.carve
@@ -985,58 +984,53 @@ public final class Editor {
             boolean updating = dirty || job != null;
             if (!info) what = updating ? Lang.tr("curvegen.editor.updating") : "";
             else if (updating) what = Lang.tr("curvegen.editor.counts_updating", what);
-            if (!what.isEmpty()) lines.add(Component.literal(what).withStyle(ChatFormatting.WHITE));
-            if (!hologram.isDrawn()) lines.add(Lang.component("curvegen.editor.outline_only").withStyle(ChatFormatting.YELLOW));
+            panel.aside(what);
+            if (!hologram.isDrawn()) panel.line(Lang.tr("curvegen.editor.outline_only"), HudPanel.NOTICE);
             if (hologram.size() > VERY_LARGE)
-                lines.add(Lang.component("curvegen.editor.million_blocks", String.format(java.util.Locale.ROOT, "%.1f", hologram.size() / 1e6))
-                        .withStyle(ChatFormatting.YELLOW));
+                panel.line(Lang.tr("curvegen.editor.million_blocks", String.format(java.util.Locale.ROOT, "%.1f", hologram.size() / 1e6)), HudPanel.NOTICE);
         }
-        if (!Placement.canPlace(mc))
-            lines.add(Lang.component("curvegen.editor.permission_edit").withStyle(ChatFormatting.RED));
+        if (!Placement.canPlace(mc)) panel.line(Lang.tr("curvegen.editor.permission_edit"), HudPanel.ERROR);
 
-        List<String> hints = new ArrayList<>(List.of(
-                Lang.tr("curvegen.editor.hint.menu", key(CurveGenClient.RADIAL)),
-                Lang.tr("curvegen.editor.hint.place", key(CurveGenClient.CONFIRM)),
-                Lang.tr("curvegen.editor.hint.cancel", key(CurveGenClient.CANCEL)),
-                Lang.tr(locked ? "curvegen.editor.hint.unlock" : "curvegen.editor.hint.lock", key(CurveGenClient.LOCK)),
-                Lang.tr("curvegen.editor.hint.rotate", key(CurveGenClient.ROTATE)),
-                Lang.tr("curvegen.editor.hint.tip", key(CurveGenClient.TIP)),
-                Lang.tr("curvegen.editor.hint.move", key(CurveGenClient.FORWARD), key(CurveGenClient.BACK)),
-                Lang.tr("curvegen.editor.hint.resize", key(CurveGenClient.BUMP_OUT), key(CurveGenClient.BUMP_IN)),
-                Lang.tr("curvegen.editor.hint.undo", key(CurveGenClient.UNDO)),
-                Lang.tr("curvegen.editor.hint.redo", key(CurveGenClient.REDO)),
-                Lang.tr("curvegen.editor.hint.replace", key(CurveGenClient.REPLACE), CommonComponents.optionStatus(S.overwrite).getString()),
-                Lang.tr("curvegen.editor.hint.carve", key(CurveGenClient.CARVE), CommonComponents.optionStatus(S.carve).getString())));
-        if (!ModSettings.showKeyHints) hints.clear();
-        else if (locked) {
-            hints.add(Lang.tr("curvegen.editor.hint.drag_handle"));
-            if (!shape.points().isEmpty()) {
-                if (grid()) {
-                    hints.add(Lang.tr("curvegen.editor.hint.drag_surface_point"));
-                    hints.add(Lang.tr("curvegen.editor.hint.add_row", key(CurveGenClient.ADD_POINT)));
-                    hints.add(Lang.tr("curvegen.editor.hint.remove_row", key(CurveGenClient.REMOVE_POINT)));
-                } else {
-                    hints.add(Lang.tr("curvegen.editor.hint.drag_point"));
-                    hints.add(Lang.tr("curvegen.editor.hint.add_point", key(CurveGenClient.ADD_POINT)));
-                    hints.add(Lang.tr("curvegen.editor.hint.remove_point", key(CurveGenClient.REMOVE_POINT)));
-                }
+        if (hints) {
+            boolean points = locked && !shape.points().isEmpty();
+            panel.row()
+                    .hint(hint("curvegen.editor.hint.place"), cap(CurveGenClient.CONFIRM))
+                    .hint(hint("curvegen.editor.hint.cancel"), cap(CurveGenClient.CANCEL))
+                    .hint(hint("curvegen.editor.hint.menu"), cap(CurveGenClient.RADIAL))
+                    .hint(hint(locked ? "curvegen.editor.hint.unlock" : "curvegen.editor.hint.lock"), cap(CurveGenClient.LOCK));
+            panel.row()
+                    .hint(hint("curvegen.editor.hint.move"), cap(CurveGenClient.FORWARD), cap(CurveGenClient.BACK))
+                    .hint(hint("curvegen.editor.hint.resize"), cap(CurveGenClient.BUMP_OUT), cap(CurveGenClient.BUMP_IN))
+                    .hint(hint("curvegen.editor.hint.rotate"), cap(CurveGenClient.ROTATE))
+                    .hint(hint("curvegen.editor.hint.tip"), cap(CurveGenClient.TIP))
+                    .hint(hint("curvegen.editor.hint.undo"), cap(CurveGenClient.UNDO))
+                    .hint(hint("curvegen.editor.hint.redo"), cap(CurveGenClient.REDO))
+                    .hint(hint("curvegen.editor.hint.replace"), cap(CurveGenClient.REPLACE), toggle(S.overwrite))
+                    .hint(hint("curvegen.editor.hint.carve"), cap(CurveGenClient.CARVE), toggle(S.carve));
+            if (points) panel
+                    .hint(hint(grid() ? "curvegen.editor.hint.add_row" : "curvegen.editor.hint.add_point"), cap(CurveGenClient.ADD_POINT))
+                    .hint(hint(grid() ? "curvegen.editor.hint.remove_row" : "curvegen.editor.hint.remove_point"), cap(CurveGenClient.REMOVE_POINT));
+            if (locked) {
+                panel.swatch(Lang.tr("curvegen.editor.legend.resize"), CORNER, EDGE, FACE);
+                if (points) panel.swatch(Lang.tr("curvegen.editor.legend.reshape"), POINT);
             }
         }
-        StringBuilder line = new StringBuilder();
-        for (String h : hints) {
-            if (line.length() > 0 && font.width(line + ", " + h) > room) {
-                lines.add(Component.literal(line.toString()).withStyle(ChatFormatting.GRAY));
-                line.setLength(0);
-            }
-            line.append(line.length() > 0 ? ", " : "").append(h);
-        }
-        if (line.length() > 0) lines.add(Component.literal(line.toString()).withStyle(ChatFormatting.GRAY));
+        panel.render(dc, 4, 4, Math.min(dc.guiWidth() - 8, 360));
 
-        int y = 6;
-        for (Component t : lines) {
-            dc.fill(4, y - 2, 8 + font.width(t), y + 10, 0x90000000);
-            dc.text(font, t, 6, y, 0xFFFFFFFF);
-            y += 13;
+        Handle aimed = hover;
+        if (hints && locked && aimed != null && aimed.isPoint()) {
+            String tip = Lang.tr(grid() ? "curvegen.editor.hint.drag_surface_point" : "curvegen.editor.hint.drag_point");
+            HudPanel.label(dc, mc.font, tip, dc.guiWidth() / 2, dc.guiHeight() / 2 + 20, HudPanel.TEXT);
         }
+    }
+
+    private static String hint(String key) {
+        return Lang.tr(key, HudPanel.FIRST, HudPanel.SECOND);
+    }
+
+    private static HudPanel.Token cap(KeyMapping k) { return HudPanel.key(key(k)); }
+
+    private static HudPanel.Token toggle(boolean on) {
+        return on ? HudPanel.value(Lang.tr("curvegen.editor.on"), HudPanel.ON) : HudPanel.value(Lang.tr("curvegen.editor.off"), HudPanel.OFF);
     }
 }

@@ -13,14 +13,19 @@ import java.util.Set;
 import java.util.function.Predicate;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.commands.arguments.blocks.BlockStateParser;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.TextColor;
 import net.minecraft.network.chat.contents.PlainTextContents;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.permissions.Permissions;
+import net.minecraft.util.ARGB;
+import net.minecraft.util.Util;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.FallingBlock;
 import net.minecraft.world.level.block.LiquidBlock;
@@ -62,7 +67,13 @@ public final class Placement {
         if (!sending) REPLIES.other(command);
     }
 
-    public static boolean hidesFeedback(Component message, boolean overlay) { return !overlay && hides(REPLIES, message); }
+    /** Hides the server's replies to fallback commands and shows the mod's own overlay messages on its band instead. */
+    public static boolean hidesFeedback(Component message, boolean overlay) {
+        if (!overlay) return hides(REPLIES, message);
+        if (!(message.getContents() instanceof TranslatableContents t) || !t.getKey().startsWith("curvegen.")) return false;
+        say(message);
+        return true;
+    }
 
     static boolean hides(CommandReplies replies, Component message) {
         if (message.getContents() instanceof TranslatableContents t) {
@@ -187,8 +198,37 @@ public final class Placement {
         }
     }
 
+    private static final long SHOWN_MS = 2400, FADE_MS = 600;
+    private static Component message;
+    private static long messageAt;
+
+    /** Shows a one-line message above the hotbar on a dark band and reads it to the narrator. */
     public static void say(Component t) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player != null) mc.gui.chatListener().handleOverlay(t);
+        if (mc.player == null) return;
+        message = t;
+        messageAt = Util.getMillis();
+        mc.gui.hud.setOverlayMessage(Component.empty(), false);
+        mc.getNarrator().saySystemQueued(t);
+    }
+
+    public static void renderMessage(GuiGraphicsExtractor dc) {
+        if (message == null) return;
+        long age = Util.getMillis() - messageAt;
+        if (age > SHOWN_MS + FADE_MS) { message = null; return; }
+        float alpha = age <= SHOWN_MS ? 1 : 1 - (float) (age - SHOWN_MS) / FADE_MS;
+        if (alpha <= 0.05f) return;
+        Font font = Minecraft.getInstance().font;
+        String text = message.getString();
+        int room = dc.guiWidth() - 24;
+        if (font.width(text) > room) text = font.plainSubstrByWidth(text, room - font.width("…")) + "…";
+        TextColor own = message.getStyle().getColor();
+        int colour = own != null ? own.getValue() : 0xFFFFFF;
+        int w = font.width(text), x = (dc.guiWidth() - w) / 2, y = dc.guiHeight() - 72;
+        int a = Math.round(alpha * 255);
+        dc.fill(x - 6, y - 4, x + w + 6, y + 12, ARGB.color(Math.round(alpha * 0xC0), 0x101216));
+        dc.outline(x - 6, y - 4, w + 12, 16, ARGB.color(Math.round(alpha * 0x55), 0xFFFFFF));
+        if (own != null) dc.fill(x - 6, y - 4, x - 4, y + 12, ARGB.color(a, colour));
+        dc.text(font, text, x, y, ARGB.color(a, colour));
     }
 }

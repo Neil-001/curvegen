@@ -158,7 +158,9 @@ public final class Hologram {
                         case 2 -> cz < q[o + 2]; case 3 -> cz > q[o + 2];
                         case 4 -> cx < q[o]; default -> cx > q[o];
                     };
-                    if (seen) for (int v = 0; v < 12; v += 3) fill.addVertex(pose, q[o + v], q[o + v + 1], q[o + v + 2]).setColor(color);
+                    if (!seen) continue;
+                    int shaded = shade(color, e.sides[k]);
+                    for (int v = 0; v < 12; v += 3) fill.addVertex(pose, q[o + v], q[o + v + 1], q[o + v + 2]).setColor(shaded);
                 }
             }
             int red = ARGB.colorFromFloat(0.28f, 1f, 0.2f, 0.25f);
@@ -176,12 +178,18 @@ public final class Hologram {
     static void filledBox(PoseStack.Pose pose, VertexConsumer vc, double x0, double y0, double z0, double x1, double y1, double z1,
                           int color, double cx, double cy, double cz) {
         float a = (float) x0, b = (float) y0, c = (float) z0, d = (float) x1, e = (float) y1, f = (float) z1;
-        if (cy < y0) quad(pose, vc, color, a, b, c, d, b, c, d, b, f, a, b, f);
-        if (cy > y1) quad(pose, vc, color, a, e, c, a, e, f, d, e, f, d, e, c);
-        if (cz < z0) quad(pose, vc, color, a, b, c, a, e, c, d, e, c, d, b, c);
-        if (cz > z1) quad(pose, vc, color, a, b, f, d, b, f, d, e, f, a, e, f);
-        if (cx < x0) quad(pose, vc, color, a, b, c, a, b, f, a, e, f, a, e, c);
-        if (cx > x1) quad(pose, vc, color, d, b, c, d, e, c, d, e, f, d, b, f);
+        if (cy < y0) quad(pose, vc, shade(color, 0), a, b, c, d, b, c, d, b, f, a, b, f);
+        if (cy > y1) quad(pose, vc, shade(color, 1), a, e, c, a, e, f, d, e, f, d, e, c);
+        if (cz < z0) quad(pose, vc, shade(color, 2), a, b, c, a, e, c, d, e, c, d, b, c);
+        if (cz > z1) quad(pose, vc, shade(color, 3), a, b, f, d, b, f, d, e, f, a, e, f);
+        if (cx < x0) quad(pose, vc, shade(color, 4), a, b, c, a, b, f, a, e, f, a, e, c);
+        if (cx > x1) quad(pose, vc, shade(color, 5), d, b, c, d, e, c, d, e, f, d, b, f);
+    }
+
+    /** Darkens a face by its direction as the game shades blocks, so flat colours still read as solid shapes. */
+    private static int shade(int argb, int side) {
+        float f = switch (side) { case 0 -> 0.55f; case 1 -> 1f; case 2, 3 -> 0.82f; default -> 0.68f; };
+        return ARGB.color(ARGB.alpha(argb), Math.round(ARGB.red(argb) * f), Math.round(ARGB.green(argb) * f), Math.round(ARGB.blue(argb) * f));
     }
 
     private static void quad(PoseStack.Pose pose, VertexConsumer vc, int color, float... xyz) {
