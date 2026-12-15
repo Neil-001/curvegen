@@ -14,14 +14,17 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 
-public class BlockPickerScreen extends Screen {
+public class BlockPickerScreen extends ControlScreen {
     private enum Sort { NAME, COLOUR }
 
     private final Screen parent;
@@ -32,8 +35,16 @@ public class BlockPickerScreen extends Screen {
     private String query = "";
     private static Sort sort = Sort.NAME;
     private int scroll;
+    /** Index in {@link #shown} of the tile the arrow keys move, or -1 while the search box has the keys. */
+    private int cursor = -1;
+    private EditBox search;
+    private Button cancel;
+    /** Whether the grid has scrolled to the current block yet, which happens once when the screen opens. */
+    private boolean located;
 
-    private static final int CELL = 20, M = 8;
+    static final int BORDER = 0xFF5A6472, PANEL = 0xFF1F252C, TEXT = 0xFFFFFFFF, SECONDARY = 0xFFC8CED6, DIM = 0xFF9AA5B3,
+            CURRENT = 0xFFFFB84D, TILE = 0xFF414A56, TILE_HOVER = 0xFF5C6878, TILE_EDGE = 0xFF56616F, SLOT = 0xFF272E37, PRIMARY = 0xFF8FD694;
+    private static final int CELL = 22, MARGIN = 6, PAD = 8, HEADER = 50, FOOTER = 30, MIN_W = 360, BAR = 6;
 
     public BlockPickerScreen(Screen parent, Family family, Consumer<Block> onPick) {
         super(Component.translatable("curvegen.screen.choose_s", BlockChoices.familyName(family)));
@@ -45,19 +56,73 @@ public class BlockPickerScreen extends Screen {
         return BlockChoices.pickedColor >= 0 ? BlockChoices.pickedColor : ColorIndex.of(BlockChoices.CHOICE.get(family));
     }
 
+    private int panelX() { return (width - panelW()) / 2; }
+    /** The panel wraps the grid exactly, with room for the scroll bar only when the whole family cannot fit. */
+    private int panelW() { return cols() * CELL - 2 + 2 * PAD + (scrolls() ? BAR : 0); }
+    private int fitRows() { return Math.max(1, (height - 2 * MARGIN - HEADER - FOOTER) / CELL); }
+    private boolean scrolls() { return (all.size() + columns(false) - 1) / columns(false) > fitRows(); }
+    private int cols() { return columns(scrolls()); }
+    /** Small families get a narrower panel, about four times wider than tall, so their tiles are not strung out in a line. */
+    private int columns(boolean bar) {
+        int want = Math.max((int) Math.ceil(Math.sqrt(all.size() * 4.0)), (MIN_W - 2 * PAD + 2) / CELL);
+        return Math.max(1, Math.min(want, (width - 2 * MARGIN - 2 * PAD + 2 - (bar ? BAR : 0)) / CELL));
+    }
+    private int maxRows() { return Math.min(fitRows(), Math.max(2, (all.size() + cols() - 1) / cols())); }
+    /** The panel keeps the full family's height while searching, so it stays centred and nothing moves as results change. */
+    private int rows() { return maxRows(); }
+    private int panelH() { return HEADER + rows() * CELL + FOOTER; }
+    private int panelY() { return (height - HEADER - maxRows() * CELL - FOOTER) / 2; }
+    private int gridX() { return panelX() + PAD; }
+    private int gridY() { return panelY() + HEADER; }
+    private int footerY() { return panelY() + panelH() - FOOTER + 5; }
+    private int maxScroll() { return Math.max(0, (shown.size() + cols() - 1) / cols() - rows()); }
+
     @Override
     protected void init() {
-        EditBox search = new EditBox(font, M, 24, 180, 20, Component.translatable("curvegen.screen.search"));
-        search.setHint(Component.translatable("curvegen.screen.search_blocks"));
+        int x = panelX() + PAD, y = panelY() + 22, right = panelX() + panelW() - PAD;
+        Component sortLabel = Component.translatable("curvegen.screen.sort");
+        int sortW = 0;
+        for (Sort s : Sort.values()) sortW = Math.max(sortW, tw(sortLabel.getString() + ": " + sortName(s).getString()) + 20);
+        sortW = Math.min(sortW, (right - x) / 2);
+        search = new EditBox(font, x, y, right - x - sortW - 6, 20, Component.translatable("curvegen.screen.search_blocks"));
+        search.setMaxLength(64);
         search.setValue(query);
-        search.setResponder(v -> { query = v; scroll = 0; refilter(); });
+        search.setResponder(v -> { query = v; scroll = 0; cursor = -1; refilter(); });
         addRenderableWidget(search);
-        setInitialFocus(search);
-        addRenderableWidget(CycleButton.<Sort>builder(s -> Component.literal(s == Sort.NAME ? tr("curvegen.screen.name") : tr("curvegen.screen.closest_colour")), sort)
-                .withValues(Sort.values())
-                .create(M + 186, 24, 140, 20, Component.translatable("curvegen.screen.sort"), (_, v) -> { sort = v; refilter(); }));
-        addRenderableWidget(Button.builder(Component.translatable("curvegen.screen.cancel"), _ -> onClose()).bounds(width - M - 80, height - 26, 80, 20).build());
+        search.setHint(Component.translatable("curvegen.screen.search_blocks").withColor(DIM & 0xFFFFFF));
+        CycleButton<Sort> sorter = cycler(List.of(Sort.values()), sort, BlockPickerScreen::sortName, right - sortW, y, sortW,
+                sortLabel.getString(), v -> { sort = v; cursor = -1; refilter(); });
+        sorter.setTooltip(Tooltip.create(Component.translatable("curvegen.screen.sort_tip")));
+        addRenderableWidget(sorter);
+        int cancelW = tw(tr("curvegen.screen.cancel")) + 24;
+        cancel = addRenderableWidget(Button.builder(Component.translatable("curvegen.screen.cancel"), _ -> onClose())
+                .bounds(right - cancelW, footerY(), cancelW, 20).build());
         refilter();
+        if (!located) {
+            located = true;
+            int at = shown.indexOf(BlockChoices.CHOICE.get(family));
+            if (at >= 0) scroll = Math.max(0, Math.min(maxScroll(), at / cols() - rows() / 2));
+        }
+    }
+
+    /**
+     * The search box starts unfocused so its hint shows, even when the screen opens from the keyboard; typing reaches it
+     * anyway. After a resize it keeps the focus while it holds a search, so editing keys still reach it.
+     */
+    @Override
+    protected void setInitialFocus() {
+        if (!query.isEmpty() && cursor < 0) setInitialFocus(search);
+    }
+
+    /** The arrow keys and Enter drive the grid only while nothing else has the focus, so a click or Tab hands them back. */
+    @Override
+    public void setFocused(net.minecraft.client.gui.components.events.GuiEventListener focused) {
+        super.setFocused(focused);
+        if (focused != null) cursor = -1;
+    }
+
+    private static Component sortName(Sort s) {
+        return Component.translatable(s == Sort.NAME ? "curvegen.screen.name" : "curvegen.screen.closest_colour");
     }
 
     private void refilter() {
@@ -70,64 +135,182 @@ public class BlockPickerScreen extends Screen {
             int ref = reference();
             shown.sort(Comparator.comparingDouble(b -> ColorIndex.distance(ColorIndex.of(b), ref)));
         }
+        scroll = Math.min(scroll, maxScroll());
     }
 
-    private int cols() { return Math.max(1, (width - 2 * M) / CELL); }
-    private int gridTop() { return 52; }
-    private int gridBottom() { return height - 32; }
-    private int visibleRows() { return Math.max(1, (gridBottom() - gridTop()) / CELL); }
+    private int tileAt(double mx, double my) {
+        int gx = gridX(), gy = gridY(), cols = cols();
+        if (mx < gx || my < gy) return -1;
+        int c = (int) ((mx - gx) / CELL), r = (int) ((my - gy) / CELL);
+        if (c >= cols || r >= rows() || mx - gx - c * CELL >= CELL - 2 || my - gy - r * CELL >= CELL - 2) return -1;
+        int n = (r + scroll) * cols + c;
+        return n < shown.size() ? n : -1;
+    }
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor ctx) {
         int mx = ctx.mouseX(), my = ctx.mouseY();
         super.extractRenderState(ctx);
-        ctx.text(font, title, M, 8, 0xFFFFFFFF);
-        String info = tr("curvegen.screen.s_of_s_blocks", shown.size(), all.size());
-        ctx.text(font, info, width - M - font.width(info), 30, 0xFF9AA5B3, false);
+        int px = panelX(), py = panelY(), pw = panelW(), ph = panelH();
 
-        int cols = cols(), top = gridTop();
+        ctx.text(font, BlockChoices.familyName(family), px + PAD, py + 8, TEXT);
+        String count = query.isBlank() ? tr("curvegen.screen.s_blocks", all.size()) : tr("curvegen.screen.s_of_s_blocks", shown.size(), all.size());
+        ctx.text(font, count, px + pw - PAD - font.width(count), py + 8, SECONDARY, false);
+
+        int cols = cols(), gx = gridX(), gy = gridY(), rows = rows();
         Block current = BlockChoices.CHOICE.get(family);
-        Block hovered = null;
-        int maxScroll = Math.max(0, (shown.size() + cols - 1) / cols - visibleRows());
-        scroll = Math.min(scroll, maxScroll);
+        int hovered = tileAt(mx, my);
+        // Empty slots fill the rest of the grid, so a short result list still reads as part of the same grid.
+        if (!shown.isEmpty())
+            for (int n = Math.max(shown.size(), scroll * cols); n < (scroll + rows) * cols; n++) {
+                int x = gx + n % cols * CELL, y = gy + (n / cols - scroll) * CELL;
+                ctx.fill(x, y, x + CELL - 2, y + CELL - 2, SLOT);
+            }
         for (int n = scroll * cols; n < shown.size(); n++) {
             int r = n / cols - scroll, c = n % cols;
-            if (r >= visibleRows()) break;
-            int x = M + c * CELL, y = top + r * CELL;
+            if (r >= rows) break;
+            int x = gx + c * CELL, y = gy + r * CELL;
             Block b = shown.get(n);
-            int rgb = ColorIndex.of(b);
-            ctx.fill(x, y, x + CELL - 2, y + CELL - 2, 0xFF000000 | rgb);
-            ctx.fill(x + 1, y + 1, x + CELL - 3, y + CELL - 3, 0xC0202428);
-            if (b == current) ctx.outline(x - 1, y - 1, CELL, CELL, 0xFFFFB84D);
-            boolean over = mx >= x && mx < x + CELL - 2 && my >= y && my < y + CELL - 2;
-            if (over) { ctx.fill(x, y, x + CELL - 2, y + CELL - 2, 0x40FFFFFF); hovered = b; }
-            ctx.item(new ItemStack(b), x + 1, y + 1);
+            ctx.fill(x, y, x + CELL - 2, y + CELL - 2, n == hovered || n == cursor ? TILE_HOVER : TILE);
+            // A faint edge keeps dark and see-through blocks such as glass readable against the tile.
+            ctx.outline(x, y, CELL - 2, CELL - 2, TILE_EDGE);
+            ctx.item(new ItemStack(b), x + (CELL - 18) / 2, y + (CELL - 18) / 2);
+            if (b == current) {
+                ctx.outline(x - 1, y - 1, CELL, CELL, CURRENT);
+                ctx.outline(x, y, CELL - 2, CELL - 2, CURRENT);
+            }
+            if (n == cursor) ctx.outline(x - 1, y - 1, CELL, CELL, TEXT);
+            else if (n == hovered) ctx.outline(x, y, CELL - 2, CELL - 2, TEXT);
         }
-        if (shown.isEmpty()) ctx.text(font, tr("curvegen.screen.no_blocks_match_your_search"), M, top + 4, 0xFF9AA5B3, false);
+        if (shown.isEmpty()) {
+            int cy = gy + rows * CELL / 2 - 10;
+            ctx.centeredText(font, tr("curvegen.screen.no_blocks_match_your_search"), px + pw / 2, cy, TEXT);
+            ctx.centeredText(font, tr("curvegen.screen.try_another_name"), px + pw / 2, cy + 12, DIM);
+        }
+        int maxScroll = maxScroll();
         if (maxScroll > 0) {
-            int h = gridBottom() - top, bar = Math.max(10, h * visibleRows() / (maxScroll + visibleRows()));
-            int by = top + (h - bar) * scroll / maxScroll;
-            ctx.fill(width - 4, by, width - 2, by + bar, 0x80FFFFFF);
+            int sx = px + pw - PAD - 4, h = rows * CELL - 2, bar = Math.max(10, h * rows / (maxScroll + rows));
+            int by = gy + (h - bar) * scroll / maxScroll;
+            ctx.fill(sx, gy, sx + 4, gy + h, 0xFF353D47);
+            ctx.fill(sx, by, sx + 4, by + bar, SECONDARY);
         }
-        if (hovered != null)
-            ctx.setTooltipForNextFrame(font, Component.literal(hovered.getName().getString() + "  #" + String.format("%06X", ColorIndex.of(hovered))), mx, my);
+
+        // Footer: the current choice on the left, and the tile under the mouse or arrow keys on the right.
+        int focus = hovered >= 0 ? hovered : cursor;
+        int fy = footerY(), cancelX = cancel.getX(), avail = cancelX - 8 - (px + PAD), textX = px + PAD + 24;
+        String focusName = focus >= 0 ? shown.get(focus).getName().getString() : "";
+        int rightW = focus < 0 ? 0 : Math.min(avail / 2 - 32, Math.max(font.width(focusName), font.width(tr("curvegen.screen.colour_s", "#000000"))));
+        int leftW = avail - 24 - (focus < 0 ? 0 : rightW + 24 + 12);
+        ctx.fill(px + PAD, fy + 1, px + PAD + 18, fy + 19, TILE);
+        ctx.item(new ItemStack(current), px + PAD + 1, fy + 2);
+        ctx.outline(px + PAD, fy + 1, 18, 18, CURRENT);
+        ctx.text(font, clip(font, tr("curvegen.screen.current_s", current.getName().getString()), leftW), textX, fy + 1, TEXT);
+        String help = tr(cursor >= 0 ? "curvegen.screen.press_enter_to_use_the_highlighted_block"
+                : query.isBlank() || shown.isEmpty() ? "curvegen.screen.click_a_block_to_use_it" : "curvegen.screen.press_down_to_browse_the_results");
+        ctx.text(font, clip(font, help, leftW), textX, fy + 11, DIM, false);
+        if (focus >= 0) {
+            Block b = shown.get(focus);
+            String name = focusName, hex = tr("curvegen.screen.colour_s", String.format(Locale.ROOT, "#%06X", ColorIndex.of(b)));
+            int rx = cancelX - 8 - rightW, ix = rx - 24;
+            ctx.fill(ix, fy + 1, ix + 18, fy + 19, TILE_HOVER);
+            ctx.item(new ItemStack(b), ix + 1, fy + 2);
+            ctx.outline(ix, fy + 1, 18, 18, TEXT);
+            ctx.text(font, clip(font, name, rightW), rx, fy + 1, TEXT);
+            ctx.text(font, hex, rx, fy + 11, DIM, false);
+        }
+
+        if (hovered >= 0) {
+            Block b = shown.get(hovered);
+            ctx.setTooltipForNextFrame(font, Component.literal(b.getName().getString() + "  " + String.format(Locale.ROOT, "#%06X", ColorIndex.of(b))), mx, my);
+        } else if (mx >= textX && mx < textX + leftW && my >= fy && my < fy + 20) {
+            // Narrow screens cut the footer text, so its full wording shows on hover.
+            String currentText = tr("curvegen.screen.current_s", current.getName().getString());
+            if (font.width(currentText) > leftW || font.width(help) > leftW)
+                ctx.setTooltipForNextFrame(font.split(Component.literal(currentText + '\n' + help), 240), mx, my);
+        }
+    }
+
+    @Override
+    public void extractBackground(GuiGraphicsExtractor ctx) {
+        super.extractBackground(ctx);
+        panel(ctx, panelX(), panelY(), panelW(), panelH());
+    }
+
+    static void panel(GuiGraphicsExtractor ctx, int x, int y, int w, int h) {
+        ctx.fill(x - 1, y - 1, x + w + 1, y + h + 1, BORDER);
+        ctx.fill(x, y, x + w, y + h, PANEL);
+    }
+
+    /** Shortens text to a width, ending it with an ellipsis when cut. */
+    static String clip(net.minecraft.client.gui.Font font, String text, int width) {
+        if (font.width(text) <= width) return text;
+        return font.plainSubstrByWidth(text, width - font.width("…")).stripTrailing() + "…";
+    }
+
+    /** Marks the button that confirms a dialog with a green frame while it can be pressed. */
+    static void primary(GuiGraphicsExtractor ctx, Button b) {
+        if (b.active) ctx.outline(b.getX(), b.getY(), b.getWidth(), b.getHeight(), PRIMARY);
     }
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubled) {
-        double mx = event.x(), my = event.y();
         if (super.mouseClicked(event, doubled)) return true;
-        int cols = cols(), c = (int) ((mx - M) / CELL), r = (int) ((my - gridTop()) / CELL);
-        if (mx < M || c >= cols || my < gridTop() || r >= visibleRows()) return false;
-        int n = (r + scroll) * cols + c;
-        if (n >= 0 && n < shown.size()) { onPick.accept(shown.get(n)); onClose(); return true; }
+        int n = tileAt(event.x(), event.y());
+        if (n >= 0) { pick(n); return true; }
         return false;
     }
 
+    private void pick(int n) { onPick.accept(shown.get(n)); onClose(); }
+
     @Override
     public boolean mouseScrolled(double mx, double my, double h, double v) {
-        scroll = Math.max(0, scroll - (int) Math.signum(v));
+        scroll = Math.max(0, Math.min(maxScroll(), scroll - (int) Math.signum(v)));
         return true;
+    }
+
+    @Override
+    public boolean keyPressed(KeyEvent event) {
+        if (cursor < 0) {
+            if ((search.isFocused() || getFocused() == null) && event.isDown() && !shown.isEmpty()) {
+                int at = shown.indexOf(BlockChoices.CHOICE.get(family));
+                moveCursor(at >= scroll * cols() && at < (scroll + rows()) * cols() ? at : scroll * cols());
+                return true;
+            }
+            return super.keyPressed(event);
+        }
+        int cols = cols();
+        if (event.isConfirmation()) { pick(cursor); return true; }
+        if (event.isEscape()) return super.keyPressed(event);
+        if (event.isLeft()) moveCursor(Math.max(0, cursor - 1));
+        else if (event.isRight()) moveCursor(Math.min(shown.size() - 1, cursor + 1));
+        else if (event.isDown()) moveCursor(Math.min(shown.size() - 1, cursor + cols));
+        else if (event.isUp()) {
+            if (cursor < cols) toSearch();
+            else moveCursor(cursor - cols);
+        } else return super.keyPressed(event);
+        return true;
+    }
+
+    @Override
+    public boolean charTyped(CharacterEvent event) {
+        // The search box starts unfocused so its hint shows; typing anywhere goes to it.
+        if (cursor >= 0 || getFocused() == null) { toSearch(); return search.charTyped(event); }
+        return super.charTyped(event);
+    }
+
+    private void toSearch() {
+        cursor = -1;
+        setFocused(search);
+    }
+
+    private void moveCursor(int n) {
+        if (cursor < 0) setFocused(null);
+        cursor = n;
+        int row = n / cols();
+        if (row < scroll) scroll = row;
+        else if (row >= scroll + rows()) scroll = row - rows() + 1;
+        Block b = shown.get(n);
+        minecraft.getNarrator().saySystemNow(Component.literal(b.getName().getString()));
     }
 
     @Override

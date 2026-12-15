@@ -19,7 +19,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 
-public class ColorPickerScreen extends Screen {
+public class ColorPickerScreen extends ControlScreen {
     private enum Drag { NONE, SATURATION_VALUE, HUE }
 
     private final Screen parent;
@@ -27,10 +27,19 @@ public class ColorPickerScreen extends Screen {
     private float hue, sat, val;
     private Drag dragging = Drag.NONE;
     private EditBox hex;
-    private boolean updatingHex;
+    private boolean updatingHex, badHex;
+    private Button use;
+    private final Tooltip badHexTip = Tooltip.create(Component.translatable("curvegen.screen.use_6_hex_digits"));
     private final Map<Family, Block> preview = new EnumMap<>(Family.class);
+    /** The side of the saturation and value square, which grows into spare height when the list leaves room. */
+    private int sq = 120;
 
-    private static final int SQ = 120;
+    private static final int HUE_W = 12, GAP = 16, CHIP = 26, CHIP_H = 14, MARGIN = 6, PAD = 8, HEADER = 22, FOOTER = 30;
+    private static final int POOR = 0xFFFF8098;
+    /** Match grades by CIELAB distance: the largest distance for each grade, its key and its colour. */
+    private static final double[] GRADE_MAX = {3, 12, 25, Double.MAX_VALUE};
+    private static final String[] GRADE_KEY = {"curvegen.screen.exact_match", "curvegen.screen.close_match", "curvegen.screen.fair_match", "curvegen.screen.poor_match"};
+    private static final int[] GRADE_COLOUR = {0xFF5FE07A, 0xFFA8D8AE, 0xFFFFB84D, POOR};
 
     public ColorPickerScreen(Screen parent, int rgb, IntConsumer onApply) {
         super(Component.translatable("curvegen.screen.match_blocks_to_a_colour"));
@@ -39,30 +48,43 @@ public class ColorPickerScreen extends Screen {
         hue = hsv[0]; sat = hsv[1]; val = hsv[2];
     }
 
-    private int sqX() { return width / 2 - 170; }
-    private int sqY() { return 36; }
-    private int hueX() { return sqX() + SQ + 8; }
+    private int panelW() { return Math.min(width - 2 * MARGIN, 500); }
+    private int panelX() { return (width - panelW()) / 2; }
+    private int pitch() { return Math.max(16, Math.min(22, (height - 2 * MARGIN - HEADER - FOOTER) / BlockChoices.FAMILIES.length)); }
+    private int bodyH() { return Math.max(sq + 44, pitch() * BlockChoices.FAMILIES.length); }
+    private int leftW() { return sq + 8 + HUE_W; }
+    private int panelH() { return HEADER + bodyH() + FOOTER; }
+    private int panelY() { return Math.max(MARGIN, (height - panelH()) / 2); }
+    private int sqX() { return panelX() + PAD; }
+    private int sqY() { return panelY() + HEADER; }
+    private int hueX() { return sqX() + sq + 8; }
+    private int listX() { return sqX() + leftW() + GAP; }
 
     @Override
     protected void init() {
-        hex = new EditBox(font, sqX(), sqY() + SQ + 10, 80, 20, Component.translatable("curvegen.screen.hex_colour"));
-        hex.setTooltip(Tooltip.create(Component.translatable("curvegen.screen.hex_colour")));
+        // Room for the hex row and its help line under the square, while the list keeps at least 270 pixels.
+        sq = Math.max(120, Math.min(160, Math.min(pitch() * BlockChoices.FAMILIES.length - 40, panelW() - 2 * PAD - GAP - 8 - HUE_W - 270)));
+        int fieldX = sqX() + 26;
+        hex = new EditBox(font, fieldX, sqY() + sq + 8, sqX() + leftW() - fieldX, 20, Component.translatable("curvegen.screen.hex_colour"));
+        hex.setTooltip(Tooltip.create(Component.translatable("curvegen.screen.hex_colour_tip")));
         hex.setMaxLength(7);
         hex.setResponder(v -> {
             if (updatingHex) return;
             String h = v.startsWith("#") ? v.substring(1) : v;
-            if (h.length() == 6) try {
-                float[] hsv = rgbToHsv(Integer.parseInt(h, 16));
-                hue = hsv[0]; sat = hsv[1]; val = hsv[2];
-                refreshPreview();
-            } catch (NumberFormatException _) { }
+            badHex = h.length() != 6 || !h.chars().allMatch(c -> Character.digit(c, 16) >= 0);
+            hex.setTextColor(badHex ? POOR : 0xFFE0E0E0);
+            if (badHex) return;
+            float[] hsv = rgbToHsv(Integer.parseInt(h, 16));
+            hue = hsv[0]; sat = hsv[1]; val = hsv[2];
+            refreshPreview();
         });
         addRenderableWidget(hex);
         syncHex();
-        int by = height - 28;
-        addRenderableWidget(Button.builder(Component.translatable("curvegen.screen.use_these_blocks"), _ -> { onApply.accept(rgb()); onClose(); })
-                .bounds(width / 2 - 124, by, 120, 20).build());
-        addRenderableWidget(Button.builder(Component.translatable("curvegen.screen.cancel"), _ -> onClose()).bounds(width / 2 + 4, by, 120, 20).build());
+        int right = panelX() + panelW() - PAD, by = panelY() + panelH() - FOOTER + 5;
+        int cancelW = tw(tr("curvegen.screen.cancel")) + 24, useW = tw(tr("curvegen.screen.use_these_blocks")) + 24;
+        addRenderableWidget(Button.builder(Component.translatable("curvegen.screen.cancel"), _ -> onClose()).bounds(right - cancelW, by, cancelW, 20).build());
+        use = addRenderableWidget(Button.builder(Component.translatable("curvegen.screen.use_these_blocks"), _ -> { onApply.accept(rgb()); onClose(); })
+                .bounds(right - cancelW - 4 - useW, by, useW, 20).build());
         refreshPreview();
     }
 
@@ -71,6 +93,8 @@ public class ColorPickerScreen extends Screen {
     private void syncHex() {
         updatingHex = true;
         hex.setValue(String.format(Locale.ROOT, "#%06X", rgb()));
+        hex.setTextColor(0xFFE0E0E0);
+        badHex = false;
         updatingHex = false;
     }
 
@@ -80,43 +104,99 @@ public class ColorPickerScreen extends Screen {
     }
 
     @Override
+    public void extractBackground(GuiGraphicsExtractor ctx) {
+        super.extractBackground(ctx);
+        BlockPickerScreen.panel(ctx, panelX(), panelY(), panelW(), panelH());
+    }
+
+    @Override
     public void extractRenderState(GuiGraphicsExtractor ctx) {
+        int mx = ctx.mouseX(), my = ctx.mouseY();
+        // An unreadable hex value cannot be used; the button says why.
+        use.active = !badHex;
+        use.setTooltip(badHex ? badHexTip : null);
         super.extractRenderState(ctx);
-        ctx.text(font, title, sqX(), 16, 0xFFFFFFFF);
-        int x0 = sqX(), y0 = sqY();
-        for (int i = 0; i < SQ; i++) {
-            int topC = 0xFF000000 | hsvToRgb(hue, i / (float) (SQ - 1), 1f);
-            ctx.fillGradient(x0 + i, y0, x0 + i + 1, y0 + SQ, topC, 0xFF000000);
+        int x0 = sqX(), y0 = sqY(), lx = listX(), right = panelX() + panelW() - PAD;
+        // Text cut to fit, here and below, shows in full on hover.
+        String tip = null, titleText = title.getString(), titleShown = BlockPickerScreen.clip(font, titleText, leftW() + GAP - 4);
+        ctx.text(font, titleShown, x0, panelY() + 8, BlockPickerScreen.TEXT);
+        if (!titleShown.equals(titleText) && mx >= x0 && mx < x0 + leftW() + GAP - 4 && my >= panelY() + 6 && my < panelY() + 18) tip = titleText;
+
+        for (int i = 0; i < sq; i++) {
+            int topC = 0xFF000000 | hsvToRgb(hue, i / (float) (sq - 1), 1f);
+            ctx.fillGradient(x0 + i, y0, x0 + i + 1, y0 + sq, topC, 0xFF000000);
         }
         int hx = hueX();
-        for (int j = 0; j < SQ; j++) ctx.fill(hx, y0 + j, hx + 12, y0 + j + 1, 0xFF000000 | hsvToRgb(j / (float) SQ, 1f, 1f));
-        int px = x0 + Math.round(sat * (SQ - 1)), py = y0 + Math.round((1 - val) * (SQ - 1));
+        for (int j = 0; j < sq; j++) ctx.fill(hx, y0 + j, hx + HUE_W, y0 + j + 1, 0xFF000000 | hsvToRgb(j / (float) (sq - 1), 1f, 1f));
+        ctx.outline(x0 - 1, y0 - 1, sq + 2, sq + 2, BlockPickerScreen.BORDER);
+        ctx.outline(hx - 1, y0 - 1, HUE_W + 2, sq + 2, BlockPickerScreen.BORDER);
+        int px = x0 + Math.round(sat * (sq - 1)), py = y0 + Math.round((1 - val) * (sq - 1));
+        ctx.outline(px - 4, py - 4, 9, 9, 0xFF000000);
         ctx.outline(px - 3, py - 3, 7, 7, 0xFFFFFFFF);
-        int hy = y0 + Math.round(hue * SQ);
-        ctx.fill(hx - 2, hy - 1, hx + 14, hy + 1, 0xFFFFFFFF);
-        ctx.fill(x0 + 86, y0 + SQ + 10, x0 + 106, y0 + SQ + 30, 0xFF000000 | rgb());
+        int hy = y0 + Math.round(hue * (sq - 1));
+        ctx.outline(hx - 1, hy - 2, HUE_W + 2, 5, 0xFF000000);
+        ctx.fill(hx, hy - 1, hx + HUE_W, hy + 2, 0xFFFFFFFF);
+        int sy = y0 + sq + 8;
+        ctx.fill(x0 - 1, sy - 1, x0 + 21, sy + 21, BlockPickerScreen.BORDER);
+        ctx.fill(x0, sy, x0 + 20, sy + 20, 0xFF000000 | rgb());
+        String hint = tr(badHex ? "curvegen.screen.use_6_hex_digits" : "curvegen.screen.drag_or_type_a_colour"), hintShown = BlockPickerScreen.clip(font, hint, leftW());
+        ctx.text(font, hintShown, x0, sy + 26, badHex ? POOR : BlockPickerScreen.DIM, false);
+        if (!hintShown.equals(hint) && mx >= x0 && mx < x0 + leftW() && my >= sy + 24 && my < sy + 36) tip = hint;
+        // The note sits in the footer beside the buttons, on one or two lines, with the full text in a tooltip when cut.
+        int fy = panelY() + panelH() - FOOTER + 5, noteW = use.getX() - 8 - x0;
+        TwoLines note = TwoLines.of(font, tr("curvegen.screen.each_type_takes_its_closest_match"), noteW);
+        java.util.List<String> lines = note.lines();
+        for (int i = 0; i < lines.size(); i++)
+            ctx.text(font, lines.get(i), x0, fy + (lines.size() == 1 ? 6 : 1 + 10 * i), BlockPickerScreen.DIM, false);
+        BlockPickerScreen.primary(ctx, use);
 
-        int lx = hx + 30, ly = 16;
-        ctx.text(font, tr("curvegen.screen.closest_blocks"), lx, ly, 0xFFC8CED6, false);
-        ly += 14;
-        int pitch = Math.min(22, (height - 30 - ly) / BlockChoices.FAMILIES.length), h = Math.min(18, pitch - 1);
+        int target = rgb(), pitch = pitch(), tile = Math.min(18, pitch - 2), ly = y0;
+        int famW = 0, qualW = 0;
+        for (Family f : BlockChoices.FAMILIES) famW = Math.max(famW, font.width(BlockChoices.familyName(f)));
+        qualW = font.width(tr("curvegen.screen.s_percent", 100));
+        // Each row reads type, then the matched block's icon and name, then its swatch and match.
+        int chipX = right - qualW - 6 - CHIP, iconX = lx + famW + 10, nameX = iconX + tile + 6, nameW = chipX - 6 - nameX;
+        // Column headings line up with the type, block and match columns.
+        String match = tr("curvegen.screen.match");
+        int hy0 = panelY() + 8;
+        ctx.text(font, font.plainSubstrByWidth(tr("curvegen.screen.type"), iconX - lx - 4), lx, hy0, BlockPickerScreen.DIM, false);
+        ctx.text(font, font.plainSubstrByWidth(tr("curvegen.screen.closest_blocks"), right - font.width(match) - 8 - iconX), iconX, hy0, BlockPickerScreen.DIM, false);
+        ctx.text(font, match, right - font.width(match), hy0, BlockPickerScreen.DIM, false);
+        String clipped = tip;
         for (Family f : BlockChoices.FAMILIES) {
             Block b = preview.get(f);
             if (b == null) continue;
-            ctx.fill(lx, ly, lx + 18, ly + h, 0xFF000000 | ColorIndex.of(b));
-            ctx.item(new ItemStack(b), lx + 1, ly + (h - 16) / 2);
-            ctx.text(font, BlockChoices.familyName(f), lx + 24, ly + h / 2 - 8, 0xFF9AA5B3, false);
-            ctx.text(font, font.plainSubstrByWidth(b.getName().getString(), width - lx - 30), lx + 24, ly + h / 2 + 1, 0xFFFFFFFF, false);
+            int ty = ly + (pitch - tile) / 2, textY = ly + (pitch - 8) / 2;
+            ctx.text(font, BlockChoices.familyName(f), lx, textY, BlockPickerScreen.SECONDARY, false);
+            ctx.fill(iconX, ty, iconX + tile, ty + tile, BlockPickerScreen.TILE);
+            ctx.item(new ItemStack(b), iconX + (tile - 16) / 2, ty + (tile - 16) / 2);
+            String name = b.getName().getString(), shown = BlockPickerScreen.clip(font, name, nameW);
+            ctx.text(font, shown, nameX, textY, BlockPickerScreen.TEXT, false);
+            double d = ColorIndex.distance(ColorIndex.of(b), target);
+            int chipH = Math.min(CHIP_H, pitch - 4), cy = ly + (pitch - chipH) / 2;
+            ctx.fill(chipX - 1, cy - 1, chipX + CHIP + 1, cy + chipH + 1, BlockPickerScreen.BORDER);
+            ctx.fill(chipX, cy, chipX + CHIP / 2, cy + chipH, 0xFF000000 | target);
+            ctx.fill(chipX + CHIP / 2, cy, chipX + CHIP, cy + chipH, 0xFF000000 | ColorIndex.of(b));
+            int g = 0;
+            while (d > GRADE_MAX[g]) g++;
+            // Similarity is 100 minus the CIELAB distance, so an identical colour reads 100%.
+            String q = tr("curvegen.screen.s_percent", (int) Math.round(Math.max(0, 100 - d)));
+            ctx.text(font, q, right - font.width(q), textY, GRADE_COLOUR[g], false);
+            if (mx >= right - qualW && mx < right && my >= ly && my < ly + pitch) clipped = tr(GRADE_KEY[g]);
+            else if (mx >= chipX && mx < chipX + CHIP && my >= ly && my < ly + pitch) clipped = tr("curvegen.screen.target_and_block_colours");
+            else if (!shown.equals(name) && mx >= nameX && mx < nameX + nameW && my >= ly && my < ly + pitch) clipped = name;
             ly += pitch;
         }
+        if (note.cut() && mx >= x0 && mx < x0 + noteW && my >= fy && my < fy + 20) clipped = tr("curvegen.screen.each_type_takes_its_closest_match");
+        if (clipped != null) ctx.setTooltipForNextFrame(font, Component.literal(clipped), mx, my);
     }
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubled) {
         double mx = event.x(), my = event.y();
         if (super.mouseClicked(event, doubled)) return true;
-        if (inRect(mx, my, sqX(), sqY(), SQ, SQ)) { dragging = Drag.SATURATION_VALUE; pick(mx, my); return true; }
-        if (inRect(mx, my, hueX() - 2, sqY(), 16, SQ)) { dragging = Drag.HUE; pick(mx, my); return true; }
+        if (inRect(mx, my, sqX(), sqY(), sq, sq)) { dragging = Drag.SATURATION_VALUE; pick(mx, my); return true; }
+        if (inRect(mx, my, hueX() - 3, sqY(), HUE_W + 6, sq)) { dragging = Drag.HUE; pick(mx, my); return true; }
         return false;
     }
 
@@ -135,10 +215,10 @@ public class ColorPickerScreen extends Screen {
 
     private void pick(double mx, double my) {
         if (dragging == Drag.SATURATION_VALUE) {
-            sat = clamp01((float) (mx - sqX()) / (SQ - 1));
-            val = 1 - clamp01((float) (my - sqY()) / (SQ - 1));
+            sat = clamp01((float) (mx - sqX()) / (sq - 1));
+            val = 1 - clamp01((float) (my - sqY()) / (sq - 1));
         } else if (dragging == Drag.HUE) {
-            hue = Math.min(0.999f, clamp01((float) (my - sqY()) / SQ));
+            hue = Math.min(0.999f, clamp01((float) (my - sqY()) / (sq - 1)));
         }
         syncHex();
         refreshPreview();
