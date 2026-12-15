@@ -46,6 +46,8 @@ public class PaintScreen extends ControlScreen {
     private int pw, pitch, h, fieldW, rightW, statusRow, cardBottom = -1;
     private record Label(int x, int y, String text, boolean active) {}
     private final List<Label> labels = new ArrayList<>();
+    /** Locked number fields, whose bright frames would otherwise look editable. */
+    private final List<EditBox> locked = new ArrayList<>();
     private int swatchY = -1;
     private boolean swatchActive;
     private boolean lineShown;
@@ -115,6 +117,7 @@ public class PaintScreen extends ControlScreen {
     @Override
     protected void init() {
         labels.clear();
+        locked.clear();
         swatchY = -1;
         fieldW = Math.max(NUM, tw("-" + Paint.MAX_SLIDE) + 10 + ARROW_SLOT);
         pw = panelWidth();
@@ -162,7 +165,7 @@ public class PaintScreen extends ControlScreen {
             }), on, wraps ? tr("curvegen.paint.mapping_tip") : tr("curvegen.paint.mapping_tip") + '\n' + '\n' + tr("curvegen.paint.mapping_no_wrap_tip"), offTip);
         } else {
             boolean deep = S.depth > 1;
-            if (on && !deep) unavailable(y(3), "curvegen.paint.on_face_only", tr("curvegen.paint.on_depth_tip"));
+            if (!deep) unavailable(y(3), "curvegen.paint.on_face_only", why(on, offTip, "curvegen.paint.on_depth_tip"));
             else add(cycler(List.of(On.values()), p.onFor(S.depth), PaintScreen::onName, M, y(3), pw, tr("curvegen.paint.pattern_on"), v -> {
                 S.paint.on = v;
             }), on, tr("curvegen.paint.on_tip"), offTip);
@@ -187,10 +190,15 @@ public class PaintScreen extends ControlScreen {
                 -Paint.MAX_SLIDE, Paint.MAX_SLIDE, on, tr("curvegen.paint.across_tip"), offTip);
 
         boolean holes = Paint.hasHoles(p.pattern);
-        if (on && !holes) unavailable(y(7), "curvegen.paint.empty_none", tr("curvegen.paint.empty_none_tip"));
+        if (!holes) unavailable(y(7), "curvegen.paint.empty_none", why(on, offTip, "curvegen.paint.empty_none_tip"));
         else add(cycler(List.of(Empty.values()), p.empty, PaintScreen::emptyName, M, y(7), pw, tr("curvegen.paint.empty"), v -> S.paint.empty = v),
                 on, tr("curvegen.paint.empty_tip"), offTip);
         return 8;
+    }
+
+    /** Disabled rows keep the label they would have with paint on, so the off tip comes first only while it applies. */
+    private String why(boolean on, String offTip, String key) {
+        return on ? tr(key) : offTip + '\n' + '\n' + tr(key);
     }
 
     private void unavailable(int y, String key, String why) {
@@ -289,6 +297,7 @@ public class PaintScreen extends ControlScreen {
             if (n != get.getAsInt()) set.accept(n);
         }, get::getAsInt, step, min, max, () -> active, true);
         f.setEditable(active);
+        if (!active) locked.add(f);
         f.setTooltip(Tooltip.create(Component.literal(full + (active ? tip : offTip))));
     }
 
@@ -311,6 +320,7 @@ public class PaintScreen extends ControlScreen {
             if (n != S.paint.turn) S.paint.turn = n;
         });
         f.setEditable(active);
+        if (!active) locked.add(f);
         f.setTooltip(Tooltip.create(Component.literal(full + (active ? tr("curvegen.paint.turn_tip") : offTip))));
         addRenderableWidget(f);
         IntConsumer step = dir -> write(f, Math.floorMod((int) Stepper.next(S.paint.turn, 15, dir, -15, 360), 360), true);
@@ -413,6 +423,7 @@ public class PaintScreen extends ControlScreen {
         }
         else if (swatchY >= 0) PatternLibraryScreen.drawSwatch(ctx, S.paint.pattern, M + 1, swatchY, 16);
         if (swatchY >= 0 && !swatchActive) ctx.fill(M + 1, swatchY, M + 17, swatchY + 16, 0x99000000);
+        for (EditBox f : locked) ctx.fill(f.getX(), f.getY(), f.getRight(), f.getBottom(), 0x80000000);
 
         Status status = status();
         cardBottom = -1;
@@ -425,7 +436,7 @@ public class PaintScreen extends ControlScreen {
             int noticeLines = notice == null ? 0 : notice.lines().size();
             int gap = noticeLines > 0 ? 4 : 0, lines = Math.max(2, noticeLines + two.lines().size() + (sub == null ? 0 : 1)), bottom = top + 9 + gap + 10 * lines;
             cardBottom = bottom;
-            ctx.fill(M, top, M + pw, bottom, 0xB0000000);
+            ctx.fill(M, top, M + pw, bottom, 0xD8000000);
             int ly = top + 5;
             for (int k = 0; k < noticeLines; k++, ly += 10) ctx.text(font, notice.lines().get(k), M + 5, ly, 0xFFFFC857, true);
             ly += gap;
@@ -436,8 +447,9 @@ public class PaintScreen extends ControlScreen {
             if (two.cut()) paragraph(tip, status.line());
             if (subCut || status.sub() != null && sub == null) paragraph(tip, status.sub());
             if (status.tip() != null) paragraph(tip, status.tip());
-            if (!tip.isEmpty() && mx >= M && mx < M + pw && my >= top && my < bottom)
-                ctx.setTooltipForNextFrame(font.split(Component.literal(tip.toString()), 240), mx, my);
+            boolean over = mx >= M && mx < M + pw && my >= top && my < bottom;
+            if (!tip.isEmpty()) ctx.outline(M, top, pw, bottom - top, over ? 0xFF6B7684 : 0xFF3A424D);
+            if (!tip.isEmpty() && over) ctx.setTooltipForNextFrame(font.split(Component.literal(tip.toString()), 240), mx, my);
         }
 
         picture.draw(ctx, font, S.is3d(), pvX0(), TOP, width - M, pvY1());
