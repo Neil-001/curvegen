@@ -92,14 +92,15 @@ public class GradientChooserScreen extends Screen {
 
     private void refreshUse() {
         boolean inUse = selected != null && selected.equals(CurveGenClient.SETTINGS.paint.gradient);
-        useButton.active = selected != null && !inUse;
+        useButton.active = selected != null;
         useButton.setTooltip(Tooltip.create(Component.translatable(selected == null ? "curvegen.paint.gradient_none"
                 : inUse ? "curvegen.paint.chooser_in_use" : "curvegen.paint.gradient_use_tip")));
     }
 
     private void use() {
         if (selected == null) return;
-        onPick.accept(selected);
+        // Using the gradient already in use keeps it as it is.
+        if (!selected.equals(CurveGenClient.SETTINGS.paint.gradient)) onPick.accept(selected);
         onClose();
     }
 

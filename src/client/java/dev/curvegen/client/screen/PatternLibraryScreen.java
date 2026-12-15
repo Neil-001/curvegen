@@ -22,7 +22,6 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractButton;
@@ -30,9 +29,7 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.components.Tooltip;
-import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.InputWithModifiers;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.CommonComponents;
@@ -97,18 +94,6 @@ public class PatternLibraryScreen extends Screen {
             }
     }
 
-    /** Draws a modal dialog's dimmed backdrop and frame over the parent screen. */
-    static void drawDialog(GuiGraphicsExtractor ctx, Screen parent, int width, int height, int x, int y, int w, int h) {
-        ctx.extractWithoutMouse(() -> {
-            parent.extractBackground(ctx);
-            parent.extractRenderState(ctx);
-        });
-        ctx.nextStratum();
-        ctx.fill(0, 0, width, height, 0xA0000000);
-        ctx.fill(x - 1, y - 1, x + w + 1, y + h + 1, 0xFF5A6472);
-        ctx.fill(x, y, x + w, y + h, 0xFF1F252C);
-    }
-
     /**
      * Draws an "In use" tag that ends at {@code end} and returns where the row's name must end. Leaves the tag out
      * when it would squeeze the name below 40 pixels, since the green bar and the tooltip still mark the row.
@@ -161,7 +146,7 @@ public class PatternLibraryScreen extends Screen {
         int by = barY();
         int cw = Math.max(60, font.width(tr("curvegen.screen.cancel")) + 20), uw = Math.max(60, font.width(tr("curvegen.screen.use")) + 20);
         addRenderableWidget(Button.builder(Component.translatable("curvegen.screen.cancel"), _ -> onClose()).bounds(width - M - cw, by, cw, 20).build());
-        useButton = addRenderableWidget(new TintButton(width - M - cw - 4 - uw, by, uw, 20, Component.translatable("curvegen.screen.use"), false, this::use));
+        useButton = addRenderableWidget(new AccentButton(width - M - cw - 4 - uw, by, uw, Component.translatable("curvegen.screen.use"), AccentButton.PRIMARY, this::use));
         int nw = Math.min(listW(), useButton.getX() - 8 - listX());
         Button capture = Button.builder(Component.translatable("curvegen.patterns.capture"), _ -> capture()).bounds(listX(), by, nw, 20).build();
         capture.setTooltip(Tooltip.create(Component.translatable("curvegen.patterns.capture_tip")));
@@ -201,7 +186,7 @@ public class PatternLibraryScreen extends Screen {
         if (useButton == null) return;
         Saved s = savedSelected();
         boolean inUse = selected != null && inUse(selected);
-        useButton.active = selected != null && !inUse;
+        useButton.active = selected != null;
         useButton.setTooltip(Tooltip.create(Component.translatable(selected == null ? "curvegen.patterns.select_first" : inUse ? "curvegen.paint.chooser_in_use" : "curvegen.patterns.use_tip")));
         pinButton.setMessage(Component.translatable(s != null && s.pinned ? "curvegen.screen.unpin" : "curvegen.patterns.pin"));
         Tooltip why = Tooltip.create(Component.translatable(selected == null ? "curvegen.patterns.select_first" : "curvegen.patterns.unsaved_actions"));
@@ -230,7 +215,8 @@ public class PatternLibraryScreen extends Screen {
 
     private void use() {
         if (selected == null) return;
-        onPick.accept(selected);
+        // Using the pattern already in use keeps it as it is.
+        if (!inUse(selected)) onPick.accept(selected);
         minecraft.gui.setScreen(parent);
     }
 
@@ -352,11 +338,11 @@ public class PatternLibraryScreen extends Screen {
         int px0 = pvX0(), py0 = 26, px1 = width - M, py1 = actionY() + 20, infoH = 20;
         picture.draw(ctx, font, S.is3d(), px0, py0, px1, py1 - infoH);
         ctx.fill(px0, py1 - infoH, px1, py1, 0xB0000000);
-        String name = PatternStore.shownName(target), size = dims(target) + "  ·  " + blocks(target);
-        int room = px1 - px0 - 12 - font.width(size) - 8;
+        String name = PatternStore.shownName(target), size = "  ·  " + dims(target) + "  ·  " + blocks(target);
+        int room = px1 - px0 - 12 - font.width(size);
         String shownName = font.width(name) > room ? font.plainSubstrByWidth(name, Math.max(0, room - font.width("…"))) + "…" : name;
         ctx.text(font, shownName, px0 + 6, py1 - infoH + 6, 0xFFFFFFFF, false);
-        ctx.text(font, size, px0 + 6 + font.width(shownName) + 8, py1 - infoH + 6, MUTED, false);
+        ctx.text(font, size, px0 + 6 + font.width(shownName), py1 - infoH + 6, MUTED, false);
         if (tip == null && !shownName.equals(name) && mx >= px0 && mx < px1 && my >= py1 - infoH && my < py1) tip = name;
 
         int hx0 = x0 + 4, hx1 = x1 - 4, hy = zoneTop(), hy1 = zoneBottom();
@@ -503,38 +489,9 @@ public class PatternLibraryScreen extends Screen {
     @Override
     public boolean isPauseScreen() { return parent != null && parent.isPauseScreen(); }
 
-    /** A vanilla button tinted to mark a screen's main action blue or an action that can't be undone red. */
-    static final class TintButton extends AbstractButton {
-        private final Runnable action;
-        private final boolean danger;
-
-        TintButton(int x, int y, int w, int h, Component label, boolean danger, Runnable action) {
-            super(x, y, w, h, label);
-            this.danger = danger;
-            this.action = action;
-        }
-
-        @Override public void onPress(InputWithModifiers input) { action.run(); }
-
-        @Override
-        protected void extractContents(GuiGraphicsExtractor ctx) {
-            int x = getX(), y = getY();
-            extractDefaultSprite(ctx);
-            // Tint inside the vanilla frame so the bevel and focus outline still show. A disabled button keeps the vanilla look.
-            boolean lit = isHovered() || isFocused();
-            if (active) ctx.fill(x + 1, y + 1, x + width - 1, y + height - 1,
-                    danger ? (lit ? 0xB0D03A48 : 0xB0A82A37) : (lit ? 0xA05A93F0 : 0x803F7BE0));
-            Font font = Minecraft.getInstance().font;
-            ctx.text(font, getMessage(), x + (width - font.width(getMessage())) / 2, y + (height - 8) / 2, active ? 0xFFFFFFFF : 0xFFA0A0A0);
-        }
-
-        @Override
-        protected void updateWidgetNarration(NarrationElementOutput builder) { defaultButtonNarrationText(builder); }
-    }
-
     /** Asks before deleting a saved pattern, over the dimmed library. */
     private static final class DeleteDialog extends Screen {
-        private static final int W = 240;
+        private static final int W = NameDialogScreen.W, PAD = NameDialogScreen.PAD, HEADER = NameDialogScreen.HEADER, BAND = 0xFF4A2A30;
         private final PatternLibraryScreen parent;
         private final Saved saved;
         private List<FormattedCharSequence> lines = List.of();
@@ -545,41 +502,42 @@ public class PatternLibraryScreen extends Screen {
             this.parent = parent; this.saved = saved;
         }
 
-        private int h() { return 58 + lines.size() * 10 + 34; }
+        private int bodyY() { return HEADER + 8 + SWATCH + 10; }
+        private int h() { return bodyY() + lines.size() * 10 + 10 + 20 + PAD; }
         private int x0() { return (width - W) / 2; }
         private int y0() { return (height - h()) / 2; }
 
         @Override
         protected void init() {
             boolean inUse = inUse(saved.pattern);
-            lines = font.split(Component.translatable(inUse ? "curvegen.patterns.delete_body_in_use" : "curvegen.patterns.delete_body"), W - 20);
-            int x = x0() + 10, by = y0() + h() - 28, bw = (W - 30) / 2;
-            addRenderableWidget(new TintButton(x, by, bw, 20, Component.translatable("curvegen.screen.delete"), true, () -> {
+            lines = font.split(Component.translatable(inUse ? "curvegen.patterns.delete_body_in_use" : "curvegen.patterns.delete_body"), W - 2 * PAD);
+            int x = x0() + PAD, by = y0() + h() - 20 - PAD, bw = (W - 2 * PAD - 6) / 2;
+            addRenderableWidget(new AccentButton(x, by, bw, Component.translatable("curvegen.screen.delete"), AccentButton.DANGER, () -> {
                 PatternStore.delete(saved);
                 if (parent.selected == saved.pattern) parent.selected = null;
                 minecraft.gui.setScreen(parent);
                 parent.refilter();
             }));
-            cancel = addRenderableWidget(Button.builder(Component.translatable("curvegen.screen.cancel"), _ -> onClose()).bounds(x + bw + 10, by, bw, 20).build());
+            cancel = addRenderableWidget(Button.builder(Component.translatable("curvegen.screen.cancel"), _ -> onClose()).bounds(x + bw + 6, by, bw, 20).build());
         }
 
         @Override
         public void extractRenderState(GuiGraphicsExtractor ctx) {
             int x = x0(), y = y0();
-            drawDialog(ctx, parent, width, height, x, y, W, h());
-            ctx.text(font, title, x + 10, y + 9, 0xFFFFFFFF);
-            drawSwatch(ctx, saved.pattern, x + 10, y + 24, SWATCH);
+            NameDialogScreen.frame(ctx, parent, font, width, height, x, y, W, h(), title, BAND);
+            int sy = y + HEADER + 8;
+            drawSwatch(ctx, saved.pattern, x + PAD, sy, SWATCH);
             String n = saved.name(), dims = dims(saved.pattern);
-            int nx = x + 18 + SWATCH, room = x + W - 10 - font.width(dims) - 8 - nx;
+            int nx = x + PAD + SWATCH + 8, room = x + W - PAD - font.width(dims) - 8 - nx;
             boolean cut = font.width(n) > room;
             if (cut) n = font.plainSubstrByWidth(n, room - font.width("…")) + "…";
-            ctx.text(font, n, nx, y + 29, TEXT, false);
-            ctx.text(font, dims, x + W - 10 - font.width(dims), y + 29, MUTED, false);
+            ctx.text(font, n, nx, sy + 5, TEXT, false);
+            ctx.text(font, dims, x + W - PAD - font.width(dims), sy + 5, MUTED, false);
             int mx = ctx.mouseX(), my = ctx.mouseY();
-            if (cut && mx >= nx && mx < nx + room && my >= y + 24 && my < y + 24 + SWATCH)
+            if (cut && mx >= nx && mx < nx + room && my >= sy && my < sy + SWATCH)
                 ctx.setTooltipForNextFrame(font.split(Component.literal(saved.name()), 220), mx, my);
-            int ly = y + 52;
-            for (FormattedCharSequence line : lines) { ctx.text(font, line, x + 10, ly, MUTED, false); ly += 10; }
+            int ly = y + bodyY();
+            for (FormattedCharSequence line : lines) { ctx.text(font, line, x + PAD, ly, 0xFFE4E9EF, false); ly += 10; }
             for (var child : children()) if (child instanceof Renderable r) r.extractRenderState(ctx);
         }
 
