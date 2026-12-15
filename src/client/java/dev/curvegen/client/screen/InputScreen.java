@@ -97,7 +97,7 @@ public class InputScreen extends ControlScreen {
 
     public static String fmt(double v) {
         if (v == Math.rint(v)) return String.valueOf((long) v);
-        return String.format(java.util.Locale.ROOT, "%.4f", v).replaceAll("0+$", "");
+        return String.format(java.util.Locale.ROOT, "%.4f", v).replaceAll("0+$", "").replaceAll("\\.$", "");
     }
 
     private int w() { return Math.min(width - 12, range == null ? 300 : NameDialogScreen.W); }
@@ -154,7 +154,8 @@ public class InputScreen extends ControlScreen {
     protected void setInitialFocus() { setInitialFocus(field); }
 
     private void nudge(int dir) {
-        write(field, range.stepped(current(), dir), range.whole);
+        double v = range.stepped(current(), dir);
+        field.setValue(fmt(range.whole ? Math.round(v) : v));
     }
 
     /** The wheel steps the value anywhere along the row of the field and its step buttons. */

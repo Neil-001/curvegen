@@ -62,14 +62,14 @@ public class NameDialogScreen extends Screen {
 
     @Override
     protected void init() {
-        if (parent != null) parent.clearFocus();
+        prepareParent(parent, width, height);
         int x = x0() + PAD, y = fieldY();
         String text = field != null ? field.getValue() : initial;
         field = new EditBox(font, x, y, w() - 2 * PAD, 20, title);
         field.setMaxLength(80);
         field.setValue(text);
         field.setCursorPosition(0);
-        field.setHighlightPos(text.length());
+        field.setHighlightPos(field.getValue().length());
         field.setResponder(_ -> refresh());
         addRenderableWidget(field);
         if (optionLabel != null) {
@@ -140,6 +140,13 @@ public class NameDialogScreen extends Screen {
                 ctx.setTooltipForNextFrame(font, Component.literal(optionLabel), ctx.mouseX(), ctx.mouseY());
         }
         super.extractRenderState(ctx);
+    }
+
+    static void prepareParent(Screen parent, int width, int height) {
+        if (parent == null) return;
+        if (parent.width != width || parent.height != height) parent.resize(width, height);
+        // A focused parent widget can show its tooltip even with the mouse hidden.
+        parent.clearFocus();
     }
 
     /** Draws the parent screen dimmed behind a modal panel with a title band, and starts the modal's stratum. */

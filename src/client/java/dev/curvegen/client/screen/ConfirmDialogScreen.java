@@ -51,7 +51,8 @@ public class ConfirmDialogScreen extends Screen {
 
     @Override
     protected void init() {
-        if (parent != null) parent.clearFocus();
+        NameDialogScreen.prepareParent(parent, width, height);
+        // Widen up to 320 so a short message stays on one line rather than breaking inside a name.
         w = Math.min(width - 12, Math.clamp(font.width(message) + 2 * PAD, W, 320));
         lines = font.split(message, w - 2 * PAD);
         int x = (width - w) / 2 + PAD, by = (height - h()) / 2 + h() - 20 - PAD, bw = (w - 2 * PAD - 6) / 2;

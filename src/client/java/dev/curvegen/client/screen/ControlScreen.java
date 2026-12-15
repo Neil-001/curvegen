@@ -11,6 +11,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
+import java.util.function.DoubleConsumer;
 import java.util.function.DoubleSupplier;
 import java.util.function.Function;
 import java.util.function.IntConsumer;
@@ -111,21 +112,28 @@ abstract class ControlScreen extends Screen {
         f.setValue(value);
         f.setResponder(onChange);
         addRenderableWidget(f);
-        arrows(f, f.getRight() + 1, f.getY(), f.getHeight(), current, step, min, max, enabled, integer);
+        arrows(f, f.getRight() + 1, f.getY(), f.getHeight(), current, step, min, max, enabled,
+                v -> f.setValue(InputScreen.fmt(integer ? Math.round(v) : v)));
         return f;
     }
 
     protected void arrows(EditBox f, int ax, int y, int h, DoubleSupplier current, double step, double min, double max,
                           BooleanSupplier enabled, boolean integer) {
+        arrows(f, ax, y, h, current, step, min, max, enabled, v -> write(f, v, integer));
+    }
+
+    private void arrows(EditBox f, int ax, int y, int h, DoubleSupplier current, double step, double min, double max,
+                        BooleanSupplier enabled, DoubleConsumer write) {
+        IntConsumer turn = dir -> write.accept(Stepper.step(current.getAsDouble(), dir * step, min, max));
         int top = h / 2;
-        Arrow up = new Arrow(ax, y, ARROW_SLOT - 1, top, true, () -> nudge(f, current, step, min, max, integer));
-        Arrow down = new Arrow(ax, y + top, ARROW_SLOT - 1, h - top, false, () -> nudge(f, current, -step, min, max, integer));
+        Arrow up = new Arrow(ax, y, ARROW_SLOT - 1, top, true, () -> turn.accept(1));
+        Arrow down = new Arrow(ax, y + top, ARROW_SLOT - 1, h - top, false, () -> turn.accept(-1));
         addRenderableWidget(up);
         addRenderableWidget(down);
         Spinner sp = new Spinner(f, up, down, current, min, max, enabled);
         spinners.add(sp);
         refresh(sp);
-        wheel(f, up.getRight(), dir -> nudge(f, current, dir * step, min, max, integer), enabled);
+        wheel(f, up.getRight(), turn, enabled);
     }
 
     protected void wheel(EditBox f, IntConsumer turn, BooleanSupplier enabled) {
@@ -139,7 +147,7 @@ abstract class ControlScreen extends Screen {
     protected void wheelNeedsFocus(EditBox f) { focusOnly.add(f); }
 
     protected static void write(EditBox f, double v, boolean integer) {
-        f.setValue(integer ? String.valueOf(Math.round(v)) : InputScreen.fmt(v));
+        f.setValue(integer ? String.valueOf(Math.round(v)) : coord(v));
     }
 
     protected boolean wheelTurned(double mx, double my, double v) {
@@ -157,10 +165,6 @@ abstract class ControlScreen extends Screen {
     @Override
     public boolean mouseScrolled(double mx, double my, double h, double v) {
         return wheelTurned(mx, my, v) || super.mouseScrolled(mx, my, h, v);
-    }
-
-    private void nudge(EditBox f, DoubleSupplier current, double step, double min, double max, boolean integer) {
-        write(f, Stepper.step(current.getAsDouble(), step, min, max), integer);
     }
 
     protected final void fieldTip(EditBox field, Tooltip tip) {
