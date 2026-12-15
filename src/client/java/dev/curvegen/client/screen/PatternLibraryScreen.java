@@ -497,9 +497,9 @@ public class PatternLibraryScreen extends Screen {
         @Override
         protected void extractContents(GuiGraphicsExtractor ctx) {
             int x = getX(), y = getY();
-            boolean lit = isHovered() || isFocused();
-            ctx.fill(x, y, x + width, y + height, lit ? 0xFFFFFFFF : 0xFF3A0E14);
-            ctx.fill(x + 1, y + 1, x + width - 1, y + height - 1, lit ? 0xFFC8404E : 0xFFA3303D);
+            extractDefaultSprite(ctx);
+            // Tint inside the vanilla frame so the bevel and focus outline still show.
+            ctx.fill(x + 1, y + 1, x + width - 1, y + height - 1, isHovered() || isFocused() ? 0xB0D03A48 : 0xB0A82A37);
             Font font = Minecraft.getInstance().font;
             ctx.text(font, getMessage(), x + (width - font.width(getMessage())) / 2, y + (height - 8) / 2, 0xFFFFFFFF);
         }

@@ -114,6 +114,7 @@ public class GradientChooserScreen extends Screen {
         ctx.text(font, title, listX(), top() - 16, 0xFFFFFFFF);
         int x0 = listX(), edge = x0 + listW(), x1 = edge - (rows.size() > visible() ? 6 : 0), hover = rowAt(mx, my);
         ctx.fill(x0 - 1, top() - 1, edge + 1, listBottom() + 3, PatternLibraryScreen.PANEL);
+        PatternLibraryScreen.frame(ctx, x0 - 2, top() - 2, edge + 2, listBottom() + 4, 0xFF5A6472);
         if (empty != null) {
             int ly = top() + 7;
             for (var line : font.split(Component.literal(empty), listW() - 8)) { ctx.text(font, line, x0 + 4, ly, 0xFF9AA5B3, false); ly += 10; }

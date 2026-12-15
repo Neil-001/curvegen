@@ -40,7 +40,7 @@ class ImagePatternScreen extends ControlScreen {
     /** The preview's height in the box, which follows the picture's shape. */
     private int previewH() { return Math.max(1, PREVIEW * image.height / Math.max(image.width, image.height)); }
     /** Tall enough for the right column's note line, or for a tall picture's preview, above the buttons. */
-    private int h() { return Math.max(154, 70 + previewH()); }
+    private int h() { return Math.max(158, 70 + previewH()); }
     private int y0() { return (height - h()) / 2; }
     private int colX() { return x0() + 20 + PREVIEW; }
     private int colW() { return W - 30 - PREVIEW; }
@@ -129,10 +129,10 @@ class ImagePatternScreen extends ControlScreen {
         ctx.text(font, font.plainSubstrByWidth(tr("curvegen.image.width"), fieldX - cx - 6), cx, y + 66, PatternLibraryScreen.TEXT, false);
         if (widthOk()) {
             String size = tr("curvegen.image.size", cells, ImagePattern.heightFor(image.width, image.height, cells));
-            ctx.text(font, font.plainSubstrByWidth(size, colW()), cx, y + 86, PatternLibraryScreen.MUTED, false);
+            ctx.text(font, font.plainSubstrByWidth(size, colW()), cx, y + 90, PatternLibraryScreen.MUTED, false);
         }
-        ctx.text(font, font.plainSubstrByWidth(tr("curvegen.image.source", image.width, image.height), colW()), cx, y + 98, PatternLibraryScreen.MUTED, false);
-        if (note != null) ctx.text(font, font.plainSubstrByWidth(note, colW()), cx, y + 112, noteOk ? 0xFFE0C07A : PatternLibraryScreen.ERROR, false);
+        ctx.text(font, font.plainSubstrByWidth(tr("curvegen.image.source", image.width, image.height), colW()), cx, y + 102, PatternLibraryScreen.MUTED, false);
+        if (note != null) ctx.text(font, font.plainSubstrByWidth(note, colW()), cx, y + 116, noteOk ? 0xFFE0C07A : PatternLibraryScreen.ERROR, false);
         super.extractRenderState(ctx);
     }
 
