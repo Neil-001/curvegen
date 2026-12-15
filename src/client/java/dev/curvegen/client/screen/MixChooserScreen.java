@@ -152,13 +152,16 @@ public class MixChooserScreen extends Screen {
         search.setValue(query);
         search.setResponder(v -> { query = v; scroll = 0; refilter(); });
         addRenderableWidget(search);
-        setInitialFocus(search);
         useButton = addButtons(this::addRenderableWidget, font, listX() + listW() + 2, listBottom() + 8, this::use, this::onClose);
         refreshUse();
         scroll = Math.max(0, Math.min(scroll, rows.size() - visible()));
         int row = selectedRow();
         if (row >= scroll + visible()) scroll = row - visible() + 1;
     }
+
+    /** Focuses the field even when the screen opened from the keyboard, where vanilla would move focus to the next widget. */
+    @Override
+    protected void setInitialFocus() { setInitialFocus(search); }
 
     private int selectedRow() {
         for (int i = 0; i < rows.size(); i++) if (rows.get(i).mix != null && rows.get(i).mix.equals(selected)) return i;

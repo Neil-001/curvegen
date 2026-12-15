@@ -153,7 +153,6 @@ public class PatternLibraryScreen extends Screen {
         search.setValue(query);
         search.setResponder(v -> { query = v; scroll = 0; refilter(); });
         addRenderableWidget(search);
-        setInitialFocus(search);
 
         int by = barY();
         int cw = Math.max(60, font.width(tr("curvegen.screen.cancel")) + 20), uw = Math.max(60, font.width(tr("curvegen.screen.use")) + 20);
@@ -173,6 +172,10 @@ public class PatternLibraryScreen extends Screen {
                 .bounds(listX() + listW() - aw, ay, aw, 20).build());
         refilter();
     }
+
+    /** Focuses the field even when the screen opened from the keyboard, where vanilla would move focus to the next widget. */
+    @Override
+    protected void setInitialFocus() { setInitialFocus(search); }
 
     private void refilter() {
         Pattern current = S.paint.pattern;
@@ -251,9 +254,9 @@ public class PatternLibraryScreen extends Screen {
         return s;
     }
 
-    /** Whether painting already uses this pattern. With paint off, using the current pattern turns paint on. */
     private static String dims(Pattern p) { return p.width + "×" + p.height; }
 
+    /** Whether painting already uses this pattern. With paint off, using the current pattern turns paint on. */
     static boolean inUse(Pattern p) {
         return S.paint.source == Paint.Source.PATTERN && p.sameCells(S.paint.pattern);
     }
@@ -519,6 +522,7 @@ public class PatternLibraryScreen extends Screen {
         private final PatternLibraryScreen parent;
         private final Saved saved;
         private List<FormattedCharSequence> lines = List.of();
+        private Button cancel;
 
         DeleteDialog(PatternLibraryScreen parent, Saved saved) {
             super(Component.translatable("curvegen.patterns.delete_title"));
@@ -540,7 +544,7 @@ public class PatternLibraryScreen extends Screen {
                 minecraft.gui.setScreen(parent);
                 parent.refilter();
             }));
-            setInitialFocus(addRenderableWidget(Button.builder(Component.translatable("curvegen.screen.cancel"), _ -> onClose()).bounds(x + bw + 10, by, bw, 20).build()));
+            cancel = addRenderableWidget(Button.builder(Component.translatable("curvegen.screen.cancel"), _ -> onClose()).bounds(x + bw + 10, by, bw, 20).build());
         }
 
         @Override
@@ -562,6 +566,10 @@ public class PatternLibraryScreen extends Screen {
             for (FormattedCharSequence line : lines) { ctx.text(font, line, x + 10, ly, MUTED, false); ly += 10; }
             for (var child : children()) if (child instanceof Renderable r) r.extractRenderState(ctx);
         }
+
+        /** Starts on Cancel, so a stray Enter keeps the pattern. */
+        @Override
+        protected void setInitialFocus() { setInitialFocus(cancel); }
 
         /** Narrates which pattern goes and the warning, as the vanilla confirmation did. */
         @Override

@@ -57,7 +57,6 @@ class ImagePatternScreen extends ControlScreen {
         name.setHighlightPos(0);
         name.setResponder(_ -> refresh());
         addRenderableWidget(name);
-        setInitialFocus(name);
 
         int fw = 56;
         widthField = spin(x + colW() - fw, y + 26, fw, 20, String.valueOf(cells), v -> {
@@ -72,6 +71,10 @@ class ImagePatternScreen extends ControlScreen {
         addRenderableWidget(Button.builder(Component.translatable("curvegen.screen.cancel"), _ -> onClose()).bounds(bx + bw + 10, by, bw, 20).build());
         refresh();
     }
+
+    /** Focuses the field even when the screen opened from the keyboard, where vanilla would move focus to the next widget. */
+    @Override
+    protected void setInitialFocus() { setInitialFocus(name); }
 
     private boolean widthOk() { return cells >= 1 && cells <= maxWidth; }
 
