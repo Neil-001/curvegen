@@ -170,8 +170,15 @@ public class ColorPickerScreen extends ControlScreen {
         // Column headings line up with the type, block and match columns.
         String match = tr("curvegen.screen.match");
         int hy0 = panelY() + 8;
-        ctx.text(font, font.plainSubstrByWidth(tr("curvegen.screen.type"), iconX - lx - 4), lx, hy0, BlockPickerScreen.DIM, false);
-        ctx.text(font, font.plainSubstrByWidth(tr("curvegen.screen.closest_blocks"), right - font.width(match) - 8 - iconX), iconX, hy0, BlockPickerScreen.DIM, false);
+        String typeText = tr("curvegen.screen.type"), blocksText = tr("curvegen.screen.closest_blocks");
+        int typeW = iconX - lx - 4, blocksW = right - font.width(match) - 8 - iconX;
+        String typeShown = BlockPickerScreen.clip(font, typeText, typeW), blocksShown = BlockPickerScreen.clip(font, blocksText, blocksW);
+        ctx.text(font, typeShown, lx, hy0, BlockPickerScreen.DIM, false);
+        ctx.text(font, blocksShown, iconX, hy0, BlockPickerScreen.DIM, false);
+        if (my >= hy0 - 2 && my < hy0 + 10) {
+            if (!typeShown.equals(typeText) && mx >= lx && mx < lx + typeW) tip = typeText;
+            else if (!blocksShown.equals(blocksText) && mx >= iconX && mx < iconX + blocksW) tip = blocksText;
+        }
         ctx.text(font, match, right - font.width(match), hy0, BlockPickerScreen.DIM, false);
         String clipped = tip;
         for (Family f : BlockChoices.FAMILIES) {

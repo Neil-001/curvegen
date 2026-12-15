@@ -222,8 +222,10 @@ public class BlockPickerScreen extends ControlScreen {
         }
 
         if (hovered >= 0) {
+            // The footer cannot be hovered without leaving the tile, so a cut instruction joins the tile's own tooltip.
             Block b = shown.get(hovered);
-            ctx.setTooltipForNextFrame(font, Component.literal(b.getName().getString() + "  " + String.format(Locale.ROOT, "#%06X", ColorIndex.of(b))), mx, my);
+            String tile = b.getName().getString() + "  " + String.format(Locale.ROOT, "#%06X", ColorIndex.of(b));
+            ctx.setTooltipForNextFrame(font.split(Component.literal(font.width(action) > rightW ? tile + '\n' + action : tile), 240), mx, my);
         } else if (mx >= textX && mx < textX + leftW && my >= fy && my < fy + 20) {
             // Narrow screens cut the footer text, so its full wording shows on hover.
             String currentText = tr("curvegen.screen.current_s", current.getName().getString());
