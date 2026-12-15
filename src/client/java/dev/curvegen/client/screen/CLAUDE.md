@@ -3,7 +3,7 @@
 ## Controls and layout
 
 - A number field's width and wheel hit area include its arrows. Let focused fields handle the wheel before scrolling a point list. Return after a right-click callback because it can rebuild the widget list.
-- Put the colour controls under the preview in both modes. The header has no room for them beside the 3D tabs at 427 pixels. The Outline toggle and the paint shortcut join them when the strip has room. Reserve room for the widest paint source so the Blocks tab row stays put. Use wheel steps for the three 3D point coordinates where arrows would not fit.
+- Put the colour controls under the preview in both modes. The header has no room for them beside the 3D tabs at 427 pixels. The Outline toggle and the paint shortcut join them when the strip has room. In a tight header, Outline and a paint shortcut the strip can't fit become icons beside the cog, so the tabs keep their padding. Reserve room for the widest paint source so the Blocks tab row stays put. Use wheel steps for the three 3D point coordinates where arrows would not fit.
 - Update only unfocused fields after a drag. Scroll to the dragged 3D point and keep its grab offset and starting camera depth. Scale torus edits from dimensions at focus entry to avoid accumulating rounding during typing. On unlocking a valid equation, copy its derived dimensions to keep the shape.
 - Give compact fields without visible labels tooltips. Use the dialog title to narrate its field. A modal gets its own render stratum and owns input and hover.
 - Keep dark bands behind text over the world. Paint status, image-drop hints and the radial footer allow two lines. Put clipped text in the tooltip and preserve filename extensions when shortening image names.
