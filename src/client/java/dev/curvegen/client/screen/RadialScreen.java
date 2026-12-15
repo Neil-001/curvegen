@@ -48,8 +48,8 @@ public class RadialScreen extends Screen {
         Wedge tinted(int c) { return new Wedge(label, value, off, tip, icon, scroll, stay, select, c); }
     }
 
-    private static final int TEXT = 0xFFFFFFFF, VALUE = 0xFFFFE08A, FIXED = 0xFFB8C0CA, MUTED = 0xFF808A96, PANEL = 0xF0101317,
-            HOT_PANEL = 0xF02C4A78, HOTBAR = 25, EDGE = 0xFF5A6472, PLACE = 0xFF9CE89C, DISCARD = 0xFFFFA0A0;
+    private static final int TEXT = 0xFFFFFFFF, VALUE = 0xFFFFE08A, FIXED = 0xFFE8A8A0, MUTED = 0xFF8E98A4, PANEL = 0xF0101317,
+            HOT_PANEL = 0xF02C4A78, HOT_WEDGE = 0xFFDCE8FA, HOT_OFF = 0xFFA4ACB6, HOTBAR = 25, EDGE = 0xFF5A6472, PLACE = 0xFF9CE89C, DISCARD = 0xFFFFA0A0;
 
     private record Group(Object menu, String label) {}
 
@@ -186,6 +186,11 @@ public class RadialScreen extends Screen {
         return Radial.fit(wedges.size(), r[0], r[1]);
     }
 
+    private int ringRadius() {
+        int[] r = radii();
+        return Radial.ringFor(wedges.size(), r[0], r[1]);
+    }
+
     private double stretch() {
         int[] r = radii();
         return Radial.stretch(r[0], r[1]);
@@ -273,24 +278,27 @@ public class RadialScreen extends Screen {
 
     private byte[] ring;
     private byte[] zones;
-    private int ringFor, ringScale;
+    private int ringFor, ringScale, ringRadius;
     private double ringStretch;
     private boolean ringRound;
 
     private String fit(String text, int room) {
-        return font.width(text) <= room ? text : font.plainSubstrByWidth(text, room - font.width("…")) + "…";
+        if (font.width(text) <= room) return text;
+        String cut = font.plainSubstrByWidth(text, room - font.width("…"));
+        int space = cut.lastIndexOf(' ');
+        return (space > 0 ? cut.substring(0, space) : cut) + "…";
     }
 
     private static int valueColor(Wedge w) {
         if (w.off != null) return MUTED;
-        if (w.value.equals(tr("curvegen.option.on"))) return PLACE;
-        if (w.value.equals(tr("curvegen.option.off")) || w.scroll == null && w.icon != null) return FIXED;
+        if (w.value.equals(tr("curvegen.option.on")) || w.scroll == null && w.icon != null) return PLACE;
+        if (w.value.equals(tr("curvegen.option.off"))) return FIXED;
         return VALUE;
     }
 
     /** Marks each pixel of the ring's box as outside it, in the hub, or in the disc behind the wedges and their seams. */
-    private static byte[] zones(double stretch, boolean round, int scale) {
-        int half = Radial.ringHalf(stretch, round, scale), w = 2 * half, high = Radial.RING * scale;
+    private static byte[] zones(double stretch, boolean round, int scale, int radius) {
+        int half = Radial.ringHalf(stretch, round, scale, radius), w = 2 * half, high = radius * scale;
         byte[] out = new byte[w * 2 * high];
         for (int j = 0; j < 2 * high; j++)
             for (int i = 0; i < w; i++) {
@@ -309,10 +317,10 @@ public class RadialScreen extends Screen {
         int n = wedges.size(), cx = width / 2, cy = height / 2, hot = hovered(mx, my);
         boolean round = ModSettings.radialRound;
         int scale = Math.max(1, minecraft.getWindow().getGuiScale());
-        int half = Radial.ringHalf(stretch(), round, scale), ringW = 2 * half, high = Radial.RING * scale;
-        if (ring == null || ringFor != n || ringStretch != stretch() || ringRound != round || ringScale != scale) {
-            ring = Radial.ring(n, stretch(), round, scale); zones = zones(stretch(), round, scale);
-            ringFor = n; ringStretch = stretch(); ringRound = round; ringScale = scale;
+        int radius = ringRadius(), half = Radial.ringHalf(stretch(), round, scale, radius), ringW = 2 * half, high = radius * scale;
+        if (ring == null || ringFor != n || ringStretch != stretch() || ringRound != round || ringScale != scale || ringRadius != radius) {
+            ring = Radial.ring(n, stretch(), round, scale, radius); zones = zones(stretch(), round, scale, radius);
+            ringFor = n; ringStretch = stretch(); ringRound = round; ringScale = scale; ringRadius = radius;
         }
         var m = ctx.pose();
         m.pushMatrix();
@@ -325,10 +333,23 @@ public class RadialScreen extends Screen {
                 int end = i + 1;
                 while (end < ringW && ring[j * ringW + end] == w && zones[j * ringW + end] == zone) end++;
                 int color = zone == HUB ? (hot < 0 ? 0xFF2C4A78 : 0xFF101317) : zone == 0 ? 0 : w < 0 ? 0xFF0B0E11
-                        : w != hot ? 0xFF2A323C : wedges.get(w).off != null ? 0xFF8A929C : 0xFFFFFFFF;
+                        : w != hot ? (w % 2 == 0 ? 0xFF2A323C : 0xFF323B46) : wedges.get(w).off != null ? HOT_OFF : HOT_WEDGE;
                 if (color != 0) ctx.fill(i - half, j - high, end - half, j - high + 1, color);
                 i = end;
             }
+        int[] radii = radii();
+        int[][] at = Radial.labels(n, cx, cy, radii[0], radii[1]);
+        for (int k = 0; k < n; k++) {
+            double dx = at[k][0] + Radial.LABEL_W / 2.0 - Radial.centre(width, round), dy = at[k][1] + Radial.LABEL_H / 2.0 - Radial.centre(height, round);
+            double from = radius / Math.hypot(round ? dx : dx / stretch(), dy), to = 1 - Math.min(Radial.LABEL_W / 2.0 / Math.abs(dx), Radial.LABEL_H / 2.0 / Math.abs(dy));
+            int steps = (int) (Math.hypot(dx, dy) * (to - from) * scale);
+            int color = k != hot ? 0xE0283038 : wedges.get(k).off != null ? HOT_OFF : HOT_WEDGE;
+            for (int step = 0; step <= steps; step++) {
+                double t = from + (to - from) * step / Math.max(1, steps);
+                int px = (int) Math.floor(dx * t * scale), py = (int) Math.floor(dy * t * scale);
+                ctx.fill(px - 1, py - 1, px + 1, py + 1, color);
+            }
+        }
         m.popMatrix();
         String glyph = page == Page.ROOT ? "×" : "←";
         m.pushMatrix();
@@ -337,8 +358,6 @@ public class RadialScreen extends Screen {
         ctx.text(font, glyph, -font.width(glyph) / 2, -4, hot < 0 ? TEXT : 0xFFC8CED6, false);
         m.popMatrix();
 
-        int[] radii = radii();
-        int[][] at = Radial.labels(n, cx, cy, radii[0], radii[1]);
         for (int k = 0; k < n; k++) {
             Wedge w = wedges.get(k);
             int x = at[k][0], y = at[k][1];
@@ -347,7 +366,7 @@ public class RadialScreen extends Screen {
             if (lit && on) ctx.outline(x - 1, y - 1, Radial.LABEL_W + 2, Radial.LABEL_H + 2, TEXT);
             ctx.outline(x, y, Radial.LABEL_W, Radial.LABEL_H, lit ? (on ? TEXT : MUTED) : EDGE);
             int left = x + 4, room = Radial.LABEL_W - 8;
-            if (w.icon != null) { ctx.fill(x + 2, y + 3, x + 20, y + 21, 0xFF3A4350); ctx.item(w.icon, x + 3, y + 4); left += 18; room -= 18; }
+            if (w.icon != null) { ctx.fill(x + 2, y + 3, x + 20, y + 21, 0xFF4E5866); ctx.item(w.icon, x + 3, y + 4); left += 18; room -= 18; }
             String label = fit(w.label, room);
             int labelColor = !on ? MUTED : lit ? TEXT : w.color;
             if (w.value == null) ctx.text(font, label, w.icon != null ? left : x + (Radial.LABEL_W - font.width(label)) / 2, y + 8, labelColor);

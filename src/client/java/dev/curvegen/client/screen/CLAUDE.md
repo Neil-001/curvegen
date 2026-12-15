@@ -27,3 +27,4 @@
 
 - Keep the world live behind the menu and number box. Ignore repeat presses from the opening key and check its physical state for a release before the screen received events. Mouse bindings can use the next click because they do not repeat.
 - In Hold mode a release selects the wedge. Submenus stay open for clicks. Return to the root when the hologram ends. Group consecutive wheel edits to one option into one undo entry.
+- The hub is the back button on submenus and the close button on the root, so no wedge is spent on Back and its position never moves. `Radial.fit` keeps labels round and close for each wedge count. It stretches them into an oval only where the screen is too short, because the 427×240 screen still has to fit twelve labels. Draw the ring at the window's scale so its edges stay smooth.

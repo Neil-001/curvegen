@@ -9,8 +9,8 @@ public final class Radial {
     public static final List<String> START = List.of("2d", "3d", "presets", "last", "capture"),
             EDIT = List.of("options", "blocks", "paint", "presets", "export", "full", "place", "cancel");
 
-    public static final int LABEL_W = 80, LABEL_H = 24, MAX_WEDGES = 12, GAP = 4;
-    public static final int RING = 34, RING_IN = 14, FOOT = 40, BASE = 80;
+    public static final int LABEL_W = 80, LABEL_H = 24, MAX_WEDGES = 12, GAP = 8;
+    public static final int RING = 34, RING_MAX = 48, RING_IN = 14, FOOT = 40;
 
     public static String name(String id) {
         return switch (id) {
@@ -32,14 +32,18 @@ public final class Radial {
 
     public static int ringHalf(double stretch, boolean round) { return ringHalf(stretch, round, 1); }
 
-    /** The half width of the ring drawn at {@code scale} pixels per GUI pixel. */
-    public static int ringHalf(double stretch, boolean round, int scale) { return round ? RING * scale : (int) Math.ceil(RING * scale * stretch); }
+    public static int ringHalf(double stretch, boolean round, int scale) { return ringHalf(stretch, round, scale, RING); }
+
+    /** The half width of a ring of {@code radius} GUI pixels drawn at {@code scale} pixels per GUI pixel. */
+    public static int ringHalf(double stretch, boolean round, int scale, int radius) { return round ? radius * scale : (int) Math.ceil(radius * scale * stretch); }
 
     public static byte[] ring(int n, double stretch, boolean round) { return ring(n, stretch, round, 1); }
 
-    /** The ring's wedge for each pixel, at {@code scale} pixels per GUI pixel, or -1 where nothing is drawn. */
-    public static byte[] ring(int n, double stretch, boolean round, int scale) {
-        int half = ringHalf(stretch, round, scale), high = RING * scale, in = RING_IN * scale;
+    public static byte[] ring(int n, double stretch, boolean round, int scale) { return ring(n, stretch, round, scale, RING); }
+
+    /** The wedge for each pixel of a ring of {@code radius} GUI pixels at {@code scale} pixels per GUI pixel, or -1 where nothing is drawn. */
+    public static byte[] ring(int n, double stretch, boolean round, int scale, int radius) {
+        int half = ringHalf(stretch, round, scale, radius), high = radius * scale, in = RING_IN * scale;
         byte[] out = new byte[2 * half * 2 * high];
         for (int j = 0; j < 2 * high; j++)
             for (int i = 0; i < 2 * half; i++) {
@@ -83,20 +87,34 @@ public final class Radial {
 
     /**
      * The label radii for a menu of {@code n} wedges, within the screen's {@link #radii}: the smallest circle that keeps the
-     * labels {@link #GAP} apart and clear of the ring, widened into an oval only where the screen is too short for it.
+     * labels apart and {@link #GAP} clear of the ring, widened into an oval only where the screen is too short for it.
      */
     public static int[] fit(int n, int rx, int ry) {
-        for (int r = Math.min(BASE, ry) + LABEL_H / 2; ; r++) {
-            int x = Math.max(40, Math.min(rx, r - LABEL_W / 2)), y = Math.min(ry, r - LABEL_H / 2);
+        for (int r = RING + LABEL_H / 2; ; r++) {
+            int x = Math.min(rx, r - LABEL_W / 2), y = Math.min(ry, r - LABEL_H / 2);
             if (clear(n, x, y) || x == rx && y == ry) return new int[]{x, y};
         }
     }
 
-    private static boolean clear(int n, int rx, int ry) {
+    /** The ring's radius for labels at these radii: as large as {@link #RING_MAX} while it stays {@link #GAP} clear of them. */
+    public static int ringFor(int n, int rx, int ry) {
+        int radius = RING;
+        while (radius < RING_MAX && ringClear(n, rx, ry, radius + 1)) radius++;
+        return radius;
+    }
+
+    private static boolean ringClear(int n, int rx, int ry, int radius) {
         int[][] at = labels(n, 0, 0, rx, ry);
-        int half = ringHalf(stretch(rx, ry), false) + GAP, high = RING + GAP;
+        int half = ringHalf(stretch(rx, ry), false, 1, radius) + GAP, high = radius + GAP;
+        for (int[] a : at)
+            if (overlap(a[0], a[1], LABEL_W, LABEL_H, -half, -high, 2 * half, 2 * high)) return false;
+        return true;
+    }
+
+    private static boolean clear(int n, int rx, int ry) {
+        if (!ringClear(n, rx, ry, RING)) return false;
+        int[][] at = labels(n, 0, 0, rx, ry);
         for (int a = 0; a < n; a++) {
-            if (overlap(at[a][0], at[a][1], LABEL_W, LABEL_H, -half, -high, 2 * half, 2 * high)) return false;
             for (int b = a + 1; b < n; b++)
                 if (overlap(at[a][0] - GAP, at[a][1] - GAP, LABEL_W + 2 * GAP, LABEL_H + 2 * GAP, at[b][0], at[b][1], LABEL_W, LABEL_H)) return false;
         }

@@ -293,10 +293,9 @@ class RadialTest {
             }
         }
         int[] r = Radial.radii(640, 360);
-        for (int n : new int[]{3, 5, 7, 8, 9})
+        for (int n : new int[]{3, 5, 7, 8})
             assertEquals(1, Radial.stretch(Radial.fit(n, r[0], r[1])[0], Radial.fit(n, r[0], r[1])[1]), 0.02, n + " wedges make a circle");
-        assertEquals(80, Radial.fit(5, r[0], r[1])[1], "a short menu keeps its labels close");
-        assertTrue(Radial.fit(10, r[0], r[1])[1] > 80, "ten labels need a bigger circle");
+        assertTrue(Radial.fit(5, r[0], r[1])[1] < Radial.fit(10, r[0], r[1])[1], "a short menu keeps its labels closer than a long one");
     }
 
     @Test
@@ -308,6 +307,23 @@ class RadialTest {
                 assertEquals(213 - (at[k][0] + Radial.LABEL_W - 213), at[n - k][0], n + " wedges: mirrored across the middle");
             }
         }
+    }
+
+    @Test
+    void theRingGrowsIntoRoomTheLabelsLeave() {
+        for (int[] screen : new int[][]{{427, 240}, {640, 360}, {960, 540}})
+            for (int n = 1; n <= Radial.MAX_WEDGES; n++) {
+                int[] r = Radial.radii(screen[0], screen[1]), f = Radial.fit(n, r[0], r[1]);
+                int radius = Radial.ringFor(n, f[0], f[1]), half = Radial.ringHalf(Radial.stretch(f[0], f[1]), false, 1, radius);
+                assertTrue(radius >= Radial.RING && radius <= Radial.RING_MAX);
+                if (Arrays.equals(f, r)) continue;
+                for (int[] at : Radial.labels(n, 0, 0, f[0], f[1]))
+                    assertFalse(at[0] < half + Radial.GAP && at[0] + Radial.LABEL_W > -half - Radial.GAP
+                            && at[1] < radius + Radial.GAP && at[1] + Radial.LABEL_H > -radius - Radial.GAP, screen[0] + " " + n);
+            }
+        int[] r = Radial.radii(640, 360), f = Radial.fit(10, r[0], r[1]);
+        assertEquals(Radial.RING_MAX, Radial.ringFor(10, f[0], f[1]));
+        assertArrayEquals(Radial.ring(4, 1.3, false, 2), Radial.ring(4, 1.3, false, 2, Radial.RING));
     }
 
     @Test
