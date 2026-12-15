@@ -42,12 +42,10 @@ final class HudPanel {
     /** Makes the card as wide as it may be, so it keeps one width while its contents change. */
     HudPanel fill() { fill = true; return this; }
 
-    /** Sets short muted text for the right end of the title band. It moves under the title when they don't fit together. */
-    HudPanel aside(String text) { return aside(text, text, text); }
-
     /**
-     * Sets an aside that grows briefly. {@code idle} decides whether it sits beside or under the title, so the card
-     * keeps its height; beside the title, {@code compact} stands in when {@code text} doesn't fit.
+     * Sets short muted text for the right end of the title band. {@code idle} decides whether it sits beside or under
+     * the title, so the card keeps its height while the text grows; beside the title, {@code compact} stands in when
+     * {@code text} doesn't fit.
      */
     HudPanel aside(String text, String idle, String compact) {
         aside = text.isEmpty() ? null : text;
