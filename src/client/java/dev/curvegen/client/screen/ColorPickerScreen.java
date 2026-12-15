@@ -152,9 +152,8 @@ public class ColorPickerScreen extends ControlScreen {
         String match = tr("curvegen.screen.match");
         int hy0 = panelY() + 8;
         ctx.text(font, font.plainSubstrByWidth(tr("curvegen.screen.type"), iconX - lx - 4), lx, hy0, BlockPickerScreen.DIM, false);
-        ctx.text(font, font.plainSubstrByWidth(tr("curvegen.screen.closest_blocks"), Math.min(chipX, right - font.width(match)) - 8 - iconX), iconX, hy0, BlockPickerScreen.DIM, false);
-        // "Match" heads both the swatch and the percentage, so it starts over the swatch.
-        ctx.text(font, match, Math.min(chipX, right - font.width(match)), hy0, BlockPickerScreen.DIM, false);
+        ctx.text(font, font.plainSubstrByWidth(tr("curvegen.screen.closest_blocks"), right - font.width(match) - 8 - iconX), iconX, hy0, BlockPickerScreen.DIM, false);
+        ctx.text(font, match, right - font.width(match), hy0, BlockPickerScreen.DIM, false);
         String clipped = null;
         for (Family f : BlockChoices.FAMILIES) {
             Block b = preview.get(f);

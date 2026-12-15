@@ -95,15 +95,15 @@ public class InputScreen extends ControlScreen {
         if (!hintBesideButtons()) lines.add(tr(HINT));
         return lines;
     }
-    /** A text box's key hint shares the button row when it fits, so the dialog has no empty corner. */
+    /** The key hint shares the button row when it fits, so both kinds of box keep the same layout. */
     private boolean hintBesideButtons() {
-        return !number && font.width(tr(HINT)) + 8 + buttonsW() <= w() - 16;
+        return font.width(tr(HINT)) + 8 + buttonsW() <= w() - 16;
     }
     private int buttonsW() { return tw(tr("curvegen.screen.apply")) + tw(tr("curvegen.screen.cancel")) + 2 * 20 + 4; }
     private int buttonsY() { return y0() + TOP + LINE * notes(w() - 16).size() + 2; }
     private int h() { return buttonsY() + 28 - y0(); }
     private int w() {
-        int text = Math.max(font.width(title), font.width(tr(HINT)));
+        int text = Math.max(font.width(title), font.width(tr(HINT)) + 8 + buttonsW());
         if (number) text = Math.max(text, Math.max(font.width(range.text), Math.max(font.width(tr("curvegen.screen.s_is_more_than_s", fmt(range.max), fmt(range.max))), font.width(tr("curvegen.screen.s_is_less_than_s", fmt(range.min), fmt(range.min))))));
         int buttons = buttonsW();
         return Math.min(width - 12, Math.max(wantW, Math.max(text, buttons) + 16));
