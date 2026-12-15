@@ -912,6 +912,8 @@
   "curvegen.screen.hex_colour": "十六进制颜色",
   "curvegen.screen.use_these_blocks": "使用这些方块",
   "curvegen.screen.closest_blocks": "最接近的方块",
+  "curvegen.screen.each_type_takes_its_closest_match": "每种方块类型使用最接近的方块。",
+  "curvegen.screen.target_and_block_colours": "左：你的颜色。右：方块的颜色。",
   "curvegen.screen.exact_match": "一致",
   "curvegen.screen.hex_colour_tip": "十六进制颜色，例如 #8E6B4A。",
   "curvegen.screen.use_6_hex_digits": "请输入 6 位十六进制数。",

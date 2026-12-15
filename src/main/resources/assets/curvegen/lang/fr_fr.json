@@ -912,6 +912,8 @@
   "curvegen.screen.hex_colour": "Couleur hexadécimale",
   "curvegen.screen.use_these_blocks": "Utiliser ces blocs",
   "curvegen.screen.closest_blocks": "Blocs les plus proches",
+  "curvegen.screen.each_type_takes_its_closest_match": "Chaque type de bloc prend le plus proche.",
+  "curvegen.screen.target_and_block_colours": "À gauche : votre couleur. À droite : celle du bloc.",
   "curvegen.screen.exact_match": "Identique",
   "curvegen.screen.hex_colour_tip": "Couleur hexadécimale, par exemple #8E6B4A.",
   "curvegen.screen.use_6_hex_digits": "Utilisez 6 chiffres hex.",

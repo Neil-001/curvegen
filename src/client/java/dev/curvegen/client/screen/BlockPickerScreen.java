@@ -60,9 +60,9 @@ public class BlockPickerScreen extends ControlScreen {
     private int cols() { return Math.max(1, (panelW() - 2 * PAD - 6) / CELL); }
     private int maxRows() {
         int fit = Math.max(1, (height - 2 * MARGIN - HEADER - FOOTER) / CELL);
-        return Math.min(fit, Math.max(3, (all.size() + cols() - 1) / cols()));
+        return Math.min(fit, Math.max(2, (all.size() + cols() - 1) / cols()));
     }
-    private int rows() { return Math.min(maxRows(), Math.max(3, (shown.size() + cols() - 1) / cols())); }
+    private int rows() { return Math.min(maxRows(), Math.max(2, (shown.size() + cols() - 1) / cols())); }
     private int panelH() { return HEADER + rows() * CELL + FOOTER; }
     private int panelY() { return (height - HEADER - maxRows() * CELL - FOOTER) / 2; }
     private int gridX() { return panelX() + (panelW() - 6 - cols() * CELL) / 2 + 1; }
@@ -82,7 +82,7 @@ public class BlockPickerScreen extends ControlScreen {
         search.setValue(query);
         search.setResponder(v -> { query = v; scroll = 0; cursor = -1; refilter(); });
         addRenderableWidget(search);
-        setInitialFocus(search);
+        search.setHint(Component.translatable("curvegen.screen.search_blocks"));
         CycleButton<Sort> sorter = cycler(List.of(Sort.values()), sort, BlockPickerScreen::sortName, right - sortW, y, sortW,
                 sortLabel.getString(), v -> { sort = v; cursor = -1; refilter(); });
         sorter.setTooltip(Tooltip.create(Component.translatable("curvegen.screen.sort_tip")));
@@ -127,9 +127,6 @@ public class BlockPickerScreen extends ControlScreen {
         int px = panelX(), py = panelY(), pw = panelW(), ph = panelH();
 
         ctx.text(font, BlockChoices.familyName(family), px + PAD, py + 8, TEXT);
-        // The box hides its own hint while focused, so draw one past the cursor.
-        if (query.isEmpty()) ctx.text(font, font.plainSubstrByWidth(tr("curvegen.screen.search_blocks"), search.getWidth() - 20),
-                search.getX() + 4 + font.width("_") + 2, search.getY() + 6, 0xFF707A86, false);
         String count = query.isBlank() ? tr("curvegen.screen.s_blocks", all.size()) : tr("curvegen.screen.s_of_s_blocks", shown.size(), all.size());
         ctx.text(font, count, px + pw - PAD - font.width(count), py + 8, SECONDARY, false);
 
@@ -157,10 +154,10 @@ public class BlockPickerScreen extends ControlScreen {
         }
         int maxScroll = maxScroll();
         if (maxScroll > 0) {
-            int sx = px + pw - PAD + 2, h = rows * CELL - 2, bar = Math.max(10, h * rows / (maxScroll + rows));
+            int sx = px + pw - PAD + 1, h = rows * CELL - 2, bar = Math.max(10, h * rows / (maxScroll + rows));
             int by = gy + (h - bar) * scroll / maxScroll;
-            ctx.fill(sx, gy, sx + 3, gy + h, 0xFF2A3038);
-            ctx.fill(sx, by, sx + 3, by + bar, SECONDARY);
+            ctx.fill(sx, gy, sx + 4, gy + h, 0xFF3A424D);
+            ctx.fill(sx, by, sx + 4, by + bar, TEXT);
         }
 
         // Footer: the tile under the mouse or arrow keys, otherwise the current choice.
@@ -172,7 +169,8 @@ public class BlockPickerScreen extends ControlScreen {
         if (info == current) ctx.outline(px + PAD, fy + 1, 18, 18, CURRENT);
         String head = focus >= 0 ? info.getName().getString() : tr("curvegen.screen.current_s", info.getName().getString());
         ctx.text(font, font.plainSubstrByWidth(head, maxW), px + PAD + 24, fy + 1, TEXT);
-        String hint = focus >= 0 ? String.format(Locale.ROOT, "#%06X", ColorIndex.of(info)) : tr("curvegen.screen.click_a_block_to_use_it");
+        String hint = focus < 0 ? tr("curvegen.screen.click_a_block_to_use_it")
+                : String.format(Locale.ROOT, "#%06X", ColorIndex.of(info)) + "   " + tr("curvegen.screen.current_s", current.getName().getString());
         ctx.text(font, font.plainSubstrByWidth(hint, maxW), px + PAD + 24, fy + 11, DIM, false);
 
         if (hovered >= 0) {
@@ -190,6 +188,11 @@ public class BlockPickerScreen extends ControlScreen {
     static void panel(GuiGraphicsExtractor ctx, int x, int y, int w, int h) {
         ctx.fill(x - 1, y - 1, x + w + 1, y + h + 1, BORDER);
         ctx.fill(x, y, x + w, y + h, PANEL);
+    }
+
+    /** Marks the button that confirms a dialog with a light frame while it can be pressed. */
+    static void primary(GuiGraphicsExtractor ctx, Button b) {
+        if (b.active) ctx.outline(b.getX() - 1, b.getY() - 1, b.getWidth() + 2, b.getHeight() + 2, TEXT);
     }
 
     @Override
@@ -211,7 +214,7 @@ public class BlockPickerScreen extends ControlScreen {
     @Override
     public boolean keyPressed(KeyEvent event) {
         if (cursor < 0) {
-            if (search.isFocused() && event.isDown() && !shown.isEmpty()) {
+            if ((search.isFocused() || getFocused() == null) && event.isDown() && !shown.isEmpty()) {
                 int at = shown.indexOf(BlockChoices.CHOICE.get(family));
                 moveCursor(at >= scroll * cols() && at < (scroll + rows()) * cols() ? at : scroll * cols());
                 return true;
@@ -233,7 +236,8 @@ public class BlockPickerScreen extends ControlScreen {
 
     @Override
     public boolean charTyped(CharacterEvent event) {
-        if (cursor >= 0) { toSearch(); return search.charTyped(event); }
+        // The search box starts unfocused so its hint shows; typing anywhere goes to it.
+        if (cursor >= 0 || getFocused() == null) { toSearch(); return search.charTyped(event); }
         return super.charTyped(event);
     }
 

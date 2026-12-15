@@ -28,9 +28,10 @@ public class ColorPickerScreen extends ControlScreen {
     private Drag dragging = Drag.NONE;
     private EditBox hex;
     private boolean updatingHex, badHex;
+    private Button use;
     private final Map<Family, Block> preview = new EnumMap<>(Family.class);
 
-    private static final int SQ = 120, HUE_W = 12, LEFT_W = SQ + 8 + HUE_W, GAP = 16, MARGIN = 6, PAD = 8, HEADER = 22, FOOTER = 30;
+    private static final int SQ = 120, HUE_W = 12, LEFT_W = SQ + 8 + HUE_W, GAP = 16, CHIP = 16, MARGIN = 6, PAD = 8, HEADER = 22, FOOTER = 30;
     private static final int POOR = 0xFFFF8098;
     /** Match grades by CIELAB distance: the largest distance for each grade, its key and its colour. */
     private static final double[] GRADE_MAX = {3, 12, 25, Double.MAX_VALUE};
@@ -76,7 +77,7 @@ public class ColorPickerScreen extends ControlScreen {
         int right = panelX() + panelW() - PAD, by = panelY() + panelH() - FOOTER + 5;
         int cancelW = tw(tr("curvegen.screen.cancel")) + 24, useW = tw(tr("curvegen.screen.use_these_blocks")) + 24;
         addRenderableWidget(Button.builder(Component.translatable("curvegen.screen.cancel"), _ -> onClose()).bounds(right - cancelW, by, cancelW, 20).build());
-        addRenderableWidget(Button.builder(Component.translatable("curvegen.screen.use_these_blocks"), _ -> { onApply.accept(rgb()); onClose(); })
+        use = addRenderableWidget(Button.builder(Component.translatable("curvegen.screen.use_these_blocks"), _ -> { onApply.accept(rgb()); onClose(); })
                 .bounds(right - cancelW - 4 - useW, by, useW, 20).build());
         refreshPreview();
     }
@@ -129,13 +130,18 @@ public class ColorPickerScreen extends ControlScreen {
         ctx.fill(x0, sy, x0 + 20, sy + 20, 0xFF000000 | rgb());
         if (badHex) ctx.text(font, font.plainSubstrByWidth(tr("curvegen.screen.use_6_hex_digits"), LEFT_W), x0, sy + 26, POOR, false);
         else ctx.text(font, font.plainSubstrByWidth(tr("curvegen.screen.drag_or_type_a_colour"), LEFT_W), x0, sy + 26, BlockPickerScreen.DIM, false);
+        // Shown only where the column has room under the hex field; short screens leave it out.
+        java.util.List<String> note = TwoLines.of(font, tr("curvegen.screen.each_type_takes_its_closest_match"), LEFT_W).lines();
+        if (sy + 44 + 10 * note.size() <= y0 + bodyH())
+            for (int i = 0; i < note.size(); i++) ctx.text(font, note.get(i), x0, sy + 44 + 10 * i, BlockPickerScreen.DIM, false);
+        BlockPickerScreen.primary(ctx, use);
 
         int target = rgb(), pitch = pitch(), tile = Math.min(18, pitch - 2), ly = y0;
         int famW = 0, qualW = 0;
         for (Family f : BlockChoices.FAMILIES) famW = Math.max(famW, font.width(BlockChoices.familyName(f)));
         for (String k : GRADE_KEY)
             qualW = Math.max(qualW, font.width(tr(k)));
-        int nameX = lx + tile + 6 + famW + 8, nameW = right - qualW - 8 - nameX;
+        int chipX = right - qualW - 6 - CHIP, nameX = lx + tile + 6 + famW + 8, nameW = chipX - 6 - nameX;
         String clipped = null;
         for (Family f : BlockChoices.FAMILIES) {
             Block b = preview.get(f);
@@ -148,11 +154,16 @@ public class ColorPickerScreen extends ControlScreen {
             if (!shown.equals(name)) shown = font.plainSubstrByWidth(name, nameW - font.width("…")) + "…";
             ctx.text(font, shown, nameX, textY, BlockPickerScreen.TEXT, false);
             double d = ColorIndex.distance(ColorIndex.of(b), target);
+            int cy = ly + (pitch - 10) / 2;
+            ctx.fill(chipX - 1, cy - 1, chipX + CHIP + 1, cy + 11, BlockPickerScreen.BORDER);
+            ctx.fill(chipX, cy, chipX + CHIP / 2, cy + 10, 0xFF000000 | target);
+            ctx.fill(chipX + CHIP / 2, cy, chipX + CHIP, cy + 10, 0xFF000000 | ColorIndex.of(b));
             int g = 0;
             while (d > GRADE_MAX[g]) g++;
             String q = tr(GRADE_KEY[g]);
             ctx.text(font, q, right - font.width(q), textY, GRADE_COLOUR[g], false);
-            if (!shown.equals(name) && mx >= nameX && mx < nameX + nameW && my >= ly && my < ly + pitch) clipped = name;
+            if (mx >= chipX && mx < chipX + CHIP && my >= ly && my < ly + pitch) clipped = tr("curvegen.screen.target_and_block_colours");
+            else if (!shown.equals(name) && mx >= nameX && mx < nameX + nameW && my >= ly && my < ly + pitch) clipped = name;
             ly += pitch;
         }
         if (clipped != null) ctx.setTooltipForNextFrame(font, Component.literal(clipped), mx, my);

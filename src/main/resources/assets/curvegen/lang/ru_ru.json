@@ -912,6 +912,8 @@
   "curvegen.screen.hex_colour": "Цвет в формате HEX",
   "curvegen.screen.use_these_blocks": "Использовать эти блоки",
   "curvegen.screen.closest_blocks": "Ближайшие блоки",
+  "curvegen.screen.each_type_takes_its_closest_match": "Для каждого типа берётся ближайший блок.",
+  "curvegen.screen.target_and_block_colours": "Слева: ваш цвет. Справа: цвет блока.",
   "curvegen.screen.exact_match": "Точно",
   "curvegen.screen.hex_colour_tip": "Цвет в шестнадцатеричном виде, например #8E6B4A.",
   "curvegen.screen.use_6_hex_digits": "Нужно 6 hex-цифр.",

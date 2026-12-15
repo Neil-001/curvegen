@@ -9,7 +9,6 @@ import java.util.function.DoubleConsumer;
 import java.util.function.UnaryOperator;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
@@ -27,14 +26,14 @@ public class InputScreen extends ControlScreen {
     /** The allowed values of a number box, shown under its field; null for a text box. */
     private final Range range;
     private EditBox field;
-    private AbstractButton up, down;
+    private Button minus, plus;
     private Button apply, cancel;
     private String problem;
     private KeyMapping held;
 
     private record Range(boolean whole, double min, double max, String text) {}
 
-    private static final int HINT_COLOUR = 0xFF9AA5B3, ERROR = 0xFFFF8098, ARROW_W = 12, LINE = 12, TOP = 46;
+    private static final int HINT_COLOUR = 0xFF9AA5B3, ERROR = 0xFFFF8098, STEP_W = 20, LINE = 12, TOP = 46;
     private static final String HINT = "curvegen.screen.enter_to_apply_escape_to_cancel";
 
     private InputScreen(String title, String initial, int wantW, Range range, UnaryOperator<String> check, Consumer<String> onConfirm) {
@@ -87,25 +86,29 @@ public class InputScreen extends ControlScreen {
 
     /** The note lines under the field: the range and a problem or key hint for a number, otherwise a problem or the key hint. */
     private java.util.List<String> notes(int width) {
-        if (number) return java.util.List.of(range.text, problem != null ? problem : tr(HINT));
-        return problem != null ? TwoLines.of(font, problem, width).lines() : java.util.List.of(tr(HINT));
+        java.util.List<String> lines = new java.util.ArrayList<>();
+        if (number) lines.add(range.text);
+        if (problem != null) lines.addAll(TwoLines.of(font, problem, width).lines());
+        else lines.add(tr(HINT));
+        return lines;
     }
     private int buttonsY() { return y0() + TOP + LINE * notes(w() - 16).size() + 2; }
     private int h() { return buttonsY() + 28 - y0(); }
     private int w() {
         int text = Math.max(font.width(title), font.width(tr(HINT)));
-        if (number) text = Math.max(text, font.width(range.text));
+        if (number) text = Math.max(text, Math.max(font.width(range.text), font.width(tr("curvegen.screen.s_is_more_than_s", fmt(range.max), fmt(range.max)))));
         int buttons = tw(tr("curvegen.screen.apply")) + tw(tr("curvegen.screen.cancel")) + 2 * 20 + 4;
         return Math.min(width - 12, Math.max(wantW, Math.max(text, buttons) + 16));
     }
     private int x0() { return (width - w()) / 2; }
     /** The panel grows downwards with its notes, so the field stays put. */
-    private int y0() { return (height - 100) / 2; }
+    private int y0() { return (height - 112) / 2; }
 
     @Override
     protected void init() {
         String text = field != null ? field.getValue() : initial;
-        field = new EditBox(font, x0() + 8, y0() + 20, w() - 16 - (number ? ARROW_W + 1 : 0), 20, title);
+        int step = number ? STEP_W + 2 : 0;
+        field = new EditBox(font, x0() + 8 + step, y0() + 20, w() - 16 - 2 * step, 20, title);
         field.setMaxLength(256);
         field.setValue(text);
         field.setCursorPosition(0);
@@ -117,9 +120,10 @@ public class InputScreen extends ControlScreen {
         });
         addRenderableWidget(field);
         if (number) {
-            int ax = field.getRight() + 1;
-            up = addRenderableWidget(arrow(ax, field.getY(), ARROW_W, 10, true, () -> nudge(1)));
-            down = addRenderableWidget(arrow(ax, field.getY() + 10, ARROW_W, 10, false, () -> nudge(-1)));
+            minus = addRenderableWidget(Button.builder(Component.literal("-"), _ -> nudge(-1))
+                    .bounds(x0() + 8, field.getY(), STEP_W, 20).tooltip(Tooltip.create(Component.translatable("curvegen.screen.decrease"))).build());
+            plus = addRenderableWidget(Button.builder(Component.literal("+"), _ -> nudge(1))
+                    .bounds(field.getRight() + 2, field.getY(), STEP_W, 20).tooltip(Tooltip.create(Component.translatable("curvegen.screen.increase"))).build());
             wheel(field, this::nudge, () -> true);
         }
         int right = x0() + w() - 8, cancelW = tw(tr("curvegen.screen.cancel")) + 20, applyW = tw(tr("curvegen.screen.apply")) + 20;
@@ -139,12 +143,12 @@ public class InputScreen extends ControlScreen {
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubled) {
         boolean used = super.mouseClicked(event, doubled);
-        // Clicking an arrow would focus it, but typing should still reach the field.
-        if (getFocused() == up || getFocused() == down) setFocused(field);
+        // Clicking a step button would focus it, but typing should still reach the field.
+        if (number && (getFocused() == minus || getFocused() == plus)) setFocused(field);
         return used;
     }
 
-    /** The typed value for the arrows to step from, kept within the range when it is out of range or unreadable. */
+    /** The typed value for the step buttons to start from, kept within the range when it is out of range or unreadable. */
     private double current() {
         try {
             double v = Double.parseDouble(field.getValue().trim().replace(',', '.'));
@@ -196,20 +200,21 @@ public class InputScreen extends ControlScreen {
         apply.setTooltip(problem == null ? null : Tooltip.create(Component.literal(problem)));
         if (number) {
             double v = current();
-            up.active = v < range.max - 1e-9;
-            down.active = v > range.min + 1e-9;
+            plus.active = v < range.max - 1e-9;
+            minus.active = v > range.min + 1e-9;
         }
         BlockPickerScreen.panel(ctx, x, y, w, h());
         ctx.text(font, font.plainSubstrByWidth(title.getString(), w - 16), x + 8, y + 7, 0xFFFFFFFF);
         super.extractRenderState(ctx);
+        BlockPickerScreen.primary(ctx, apply);
         if (problem != null) ctx.outline(field.getX() - 1, field.getY() - 1, field.getWidth() + 2, field.getHeight() + 2, ERROR);
         java.util.List<String> notes = notes(w - 16);
         for (int i = 0; i < notes.size(); i++) {
             String line = notes.get(i);
-            boolean error = problem != null && (number ? i == 1 : true);
+            boolean error = problem != null && (!number || i > 0);
             ctx.text(font, font.plainSubstrByWidth(line, w - 16), x + 8, y + TOP + i * LINE, error ? ERROR : HINT_COLOUR, false);
         }
-        if (!number && problem != null && TwoLines.of(font, problem, w - 16).cut()) {
+        if (problem != null && TwoLines.of(font, problem, w - 16).cut()) {
             int mx = ctx.mouseX(), my = ctx.mouseY();
             if (mx >= x && mx < x + w && my >= y + TOP - 2 && my < by)
                 ctx.setTooltipForNextFrame(font, Component.literal(problem), mx, my);

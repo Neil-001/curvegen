@@ -912,6 +912,8 @@
   "curvegen.screen.hex_colour": "16진수 색상",
   "curvegen.screen.use_these_blocks": "이 블록 사용",
   "curvegen.screen.closest_blocks": "가장 가까운 블록",
+  "curvegen.screen.each_type_takes_its_closest_match": "블록 종류마다 가장 가까운 블록을 씁니다.",
+  "curvegen.screen.target_and_block_colours": "왼쪽: 고른 색. 오른쪽: 블록의 색.",
   "curvegen.screen.exact_match": "일치",
   "curvegen.screen.hex_colour_tip": "16진수 색상 (예: #8E6B4A)",
   "curvegen.screen.use_6_hex_digits": "16진수 6자리로 입력하세요.",
