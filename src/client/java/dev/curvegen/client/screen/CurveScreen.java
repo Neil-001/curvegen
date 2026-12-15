@@ -195,13 +195,25 @@ public class CurveScreen extends ControlScreen {
         for (PreviewTexture.Colors c : PreviewTexture.Colors.values()) colourText = Math.max(colourText, tw(CommonComponents.optionNameValue(Component.translatable("curvegen.screen.colour"), colourName.apply(c)).getString()));
         int curveText = Math.max(tw(CommonComponents.optionNameValue(Component.translatable("curvegen.screen.curve"), CommonComponents.optionStatus(true)).getString()), tw(CommonComponents.optionNameValue(Component.translatable("curvegen.screen.curve"), CommonComponents.optionStatus(false)).getString()));
         int modeText = Math.max(tw(tr("curvegen.screen.2d")), tw(tr("curvegen.screen.3d")));
+        Component faceName = Component.translatable("curvegen.screen.match_colours_to");
+        int faceText = Math.max(tw(CommonComponents.optionNameValue(faceName, Component.translatable("curvegen.screen.side")).getString()),
+                tw(CommonComponents.optionNameValue(faceName, Component.translatable("curvegen.screen.top")).getString())), room = cx1() - cx0() - 4, p = 12;
+        while (p > 4 && colourText + faceText + 2 * p + 4 > room) p -= 2;
+        int paintText = 0, viewUsed = colourText + p + (mode3d ? 4 + faceText + p : 0);
+        for (Paint.Source s : Paint.Source.values()) paintText = Math.max(paintText, tw(paintLabel(s).getString()));
+        paintInStrip = viewUsed + 8 + paintText + p <= room;
         int pad = 12, gap = 4, cogW = 20, modeGap = MODE_GAP;
+        boolean outlineIcon = false;
         for (;;) {
             int tabsW = modeText + pad + 2 + 2 * modeGap;
             for (String n : names) tabsW += tw(n) + pad + 2;
-            if (M + tabsW + gap + curveText + pad + gap + cogW + M <= width) break;
-            // Long translations shrink the padding, then the gaps around the dividers.
-            if (pad > 4) { pad -= 2; if (gap > 2) gap--; }
+            int icons = paintInStrip ? 0 : cogW + gap;
+            if (M + tabsW + gap + (outlineIcon ? cogW : curveText + pad) + gap + icons + cogW + M <= width) break;
+            // A tight header first turns the Outline toggle into an icon beside the cog, so the tabs keep their padding.
+            // Paint, when the strip has no room for it, is always a palette icon there.
+            // Long translations then shrink the padding and the gaps around the dividers.
+            if (pad > 6 || pad > 4 && outlineIcon) { pad -= 2; if (gap > 2) gap--; }
+            else if (!outlineIcon) { outlineIcon = true; pad = 12; gap = 4; }
             else if (modeGap > 2) modeGap -= 2;
             else if (pad > 2) pad -= 2;
             else break;
@@ -229,10 +241,6 @@ public class CurveScreen extends ControlScreen {
         }
         int curveW = curveText + pad, cogX = width - M - cogW;
         addRenderableWidget(new CogButton(cogX, 6, cogW, 20, () -> minecraft.gui.setScreen(new SettingsScreen(this))));
-        Component faceName = Component.translatable("curvegen.screen.match_colours_to");
-        int faceText = Math.max(tw(CommonComponents.optionNameValue(faceName, Component.translatable("curvegen.screen.side")).getString()),
-                tw(CommonComponents.optionNameValue(faceName, Component.translatable("curvegen.screen.top")).getString())), room = cx1() - cx0() - 4, p = 12;
-        while (p > 4 && colourText + faceText + 2 * p + 4 > room) p -= 2;
         List<AbstractWidget> strip = new ArrayList<>();
         strip.add(addRenderableWidget(cycler(List.of(PreviewTexture.Colors.values()), colors, colourName, cx0() + 2, stripY(), colourText + p, tr("curvegen.screen.colour"),
                 v -> { colors = v; textureDirty = true; })));
@@ -242,27 +250,31 @@ public class CurveScreen extends ControlScreen {
             face.setTooltip(Tooltip.create(Component.translatable("curvegen.screen.which_face_of_a_block_its_colour_is_taken")));
             strip.add(addRenderableWidget(face));
         }
-        int paintText = 0, viewUsed = colourText + p + (mode3d ? 4 + faceText + p : 0);
-        for (Paint.Source s : Paint.Source.values()) paintText = Math.max(paintText, tw(paintLabel(s).getString()));
-        paintInStrip = viewUsed + 8 + paintText + p <= room;
         // Outline joins the other preview controls when the strip has room, and stays in the header otherwise.
         int stripCurveW = curveText + p;
         boolean outlineInStrip = paintInStrip && viewUsed + 4 + stripCurveW + 8 + paintText + p <= room;
-        CycleButton<Boolean> outline = outlineInStrip
+        AbstractWidget outline = outlineInStrip
                 ? toggle(showCurve, cx0() + 2 + viewUsed + 4, stripY(), stripCurveW, tr("curvegen.screen.curve"), v -> { showCurve = v; textureDirty = true; })
-                : toggle(showCurve, cogX - gap - curveW, 6, curveW, tr("curvegen.screen.curve"), v -> { showCurve = v; textureDirty = true; });
-        outline.setTooltip(Tooltip.create(Component.translatable("curvegen.screen.outline_tip")));
+                : outlineIcon ? new OutlineIcon(cogX - (paintInStrip ? 1 : 2) * (gap + cogW), 6, cogW, 20, showCurve, v -> { showCurve = v; textureDirty = true; })
+                : toggle(showCurve, cogX - gap - curveW - (paintInStrip ? 0 : gap + cogW), 6, curveW, tr("curvegen.screen.curve"), v -> { showCurve = v; textureDirty = true; });
+        if (outline instanceof OutlineIcon icon) reverse.put(icon, icon::flip);
+        else outline.setTooltip(Tooltip.create(Component.translatable("curvegen.screen.outline_tip")));
         addRenderableWidget(outline);
         if (outlineInStrip) strip.add(outline);
         if (paintInStrip) {
             Button paint = Button.builder(paintLabel(S.paint.source),
                     _ -> minecraft.gui.setScreen(new PaintScreen(this))).bounds(outlineInStrip ? cx0() + 2 + viewUsed + 4 + stripCurveW + 4 : cx1() - 2 - paintText - p, stripY(), paintText + p, 20).build();
             paint.setTooltip(Tooltip.create(Component.translatable("curvegen.screen.paint_shortcut_tip")));
+            strip.add(addRenderableWidget(paint));
+        } else {
+            // An icon has no visible label, so its tooltip leads with the name and state.
+            Component name = paintLabel(S.paint.source);
+            PaintIcon paint = new PaintIcon(cogX - gap - cogW, 6, cogW, 20, name, () -> minecraft.gui.setScreen(new PaintScreen(this)));
+            paint.setTooltip(Tooltip.create(CommonComponents.joinLines(name, Component.translatable("curvegen.screen.paint_shortcut_tip"))));
             addRenderableWidget(paint);
-            if (outlineInStrip) strip.add(paint);
         }
-        if (outlineInStrip) {
-            // With every preview control in the strip, the row spans the card: equal widths when every label fits, else shared spare width.
+        if (paintInStrip) {
+            // The strip spans the card: equal widths when every label fits, else shared spare width.
             int n = strip.size(), used = 4 * (n - 1), widest = 0;
             for (AbstractWidget w : strip) { used += w.getWidth(); widest = Math.max(widest, w.getWidth()); }
             int even = (room - 4 * (n - 1)) / n, spare = room - used, x = cx0() + 2;
@@ -301,11 +313,14 @@ public class CurveScreen extends ControlScreen {
         int actionText = Math.max(actionTexts[1], actionTexts[2]), primaryText = Math.max(actionTexts[0], actionText);
         int bpad = 12, bgap = 4;
         boolean ownWidths = false;
+        // A little air between the Build button and the Depth label, which otherwise read as one control. It goes first when the row is full.
+        int depthAir = 3;
         for (;;) {
-            int left = M + orientText + bpad + bgap + labelW + fieldW + bgap + replaceText + bpad + bgap + carveText + bpad;
+            int left = M + orientText + bpad + bgap + depthAir + labelW + fieldW + bgap + replaceText + bpad + bgap + carveText + bpad;
             int right = ownWidths ? actionTexts[0] + actionTexts[1] + actionTexts[2] + 3 * bpad + 2 * bgap : primaryText + 2 * actionText + 3 * (bpad + 8) + 2 * bgap;
             if (left + bgap + right + M <= width) break;
-            if (bpad > 4) {
+            if (depthAir > 0) depthAir = 0;
+            else if (bpad > 4) {
                 bpad -= 2;
                 if (bgap > 2) bgap--;
             } else if (orientText == namedOrient) {
@@ -327,8 +342,8 @@ public class CurveScreen extends ControlScreen {
         }
         addRenderableWidget(orient);
         x += orientText + bpad + bgap;
-        labels.add(new Label(x, by + 6, S.floor ? tr("curvegen.screen.height") : tr("curvegen.screen.depth"), () -> !S.is3d()));
-        x += labelW;
+        labels.add(new Label(x + depthAir, by + 6, S.floor ? tr("curvegen.screen.height") : tr("curvegen.screen.depth"), () -> !S.is3d()));
+        x += depthAir + labelW;
         EditBox depthField = spin(x, by, fieldW, 20, String.valueOf(S.depth), v -> {
             int d = clampInt(v, 1, 64, S.depth);
             if (d != S.depth) { S.depth = d; dirty = true; }
@@ -553,23 +568,42 @@ public class CurveScreen extends ControlScreen {
         bLWField = spin(M + 60, row(2), panelW - 60, 20, fmt(S.bLW), v -> { S.bLW = clampNum(v, 0.0625, 50, S.bLW); dirty = true; },
                 () -> S.bLW, 0.25, 0.0625, 50, () -> S.bMode == BzMode.LINE, false);
         updateBezierControls();
-        addRenderableWidget(toggle(S.snap, M, row(3), panelW, tr("curvegen.screen.snap_to_half_blocks"), v -> S.snap = v));
-        Button add = Button.builder(Component.translatable("curvegen.screen.add_point"), _ -> {
+        // On a short screen Add point shrinks to a + beside Snap, so the list keeps room for more than one point.
+        boolean compact = (presetRowY() - 4 - row(5) - 13) / POINT_ROW < 3;
+        int addW = compact ? 20 : panelW, listRow = compact ? 4 : 5;
+        int snapW = compact ? panelW - addW - 4 : panelW;
+        String snapName = tr("curvegen.screen.snap_to_half_blocks");
+        int snapText = Math.max(tw(CommonComponents.optionNameValue(Component.literal(snapName), CommonComponents.OPTION_ON).getString()),
+                tw(CommonComponents.optionNameValue(Component.literal(snapName), CommonComponents.OPTION_OFF).getString()));
+        // A narrow Snap button uses the short name, so the ON/OFF state stays in view. The tooltip keeps the full one.
+        boolean shortSnap = snapText + 8 > snapW;
+        CycleButton<Boolean> snap;
+        if (shortSnap) {
+            // Built here because a cycle button resets its tooltip from the builder on every press.
+            snap = CycleButton.builder(CommonComponents::optionStatus, S.snap).withValues(List.of(true, false))
+                    .withTooltip(_ -> Tooltip.create(Component.literal(snapName)))
+                    .create(M, row(3), snapW, 20, Component.translatable("curvegen.option.snap"), (_, v) -> S.snap = v);
+            CycleButton<Boolean> b = snap;
+            reverse.put(b, () -> { b.setValue(!b.getValue()); S.snap = b.getValue(); });
+        } else snap = toggle(S.snap, M, row(3), snapW, snapName, v -> S.snap = v);
+        addRenderableWidget(snap);
+        Button add = Button.builder(compact ? Component.literal("+") : Component.translatable("curvegen.screen.add_point"), _ -> {
             int n = S.pts.size();
             double[] a = S.pts.get(n - 2), c = S.pts.get(n - 1);
             S.pts.add(n - 1, new double[]{(a[0] + c[0]) / 2, (a[1] + c[1]) / 2});
             dirty = true; rebuildWidgets();
-        }).bounds(M, row(4), panelW, 20).build();
+        }).createNarration(_ -> Component.translatable("curvegen.screen.add_point")).bounds(compact ? M + panelW - addW : M, compact ? row(3) : row(4), addW, 20).build();
         add.active = S.pts.size() < 10;
-        add.setTooltip(add.active ? null : Tooltip.create(Component.translatable("curvegen.screen.a_curve_can_have_s_points_at_most", 10)));
+        add.setTooltip(add.active ? compact ? Tooltip.create(Component.translatable("curvegen.screen.add_point")) : null
+                : Tooltip.create(Component.translatable("curvegen.screen.a_curve_can_have_s_points_at_most", 10)));
         // Each point row has its own remove button, so the 2D curve needs no separate Remove.
         addRenderableWidget(add);
         pointFields.clear();
         int n = S.pts.size(), fw = (panelW - 39) / 2, x0 = M + 13, x1 = x0 + fw + 4;
-        labels.add(new Label(x0 + (fw - ARROW_SLOT) / 2 - 2, row(5) + 3, "x"));
-        labels.add(new Label(x1 + (fw - ARROW_SLOT) / 2 - 2, row(5) + 3, "y"));
+        labels.add(new Label(x0 + (fw - ARROW_SLOT) / 2 - 2, row(listRow) + 3, "x"));
+        labels.add(new Label(x1 + (fw - ARROW_SLOT) / 2 - 2, row(listRow) + 3, "y"));
         listCount = n;
-        listTop = row(5) + 13;
+        listTop = row(listRow) + 13;
         listVisible = Math.max(1, (presetRowY() - 4 - listTop) / POINT_ROW);
         pointScroll = Math.max(0, Math.min(pointScroll, n - listVisible));
         handleHint();
@@ -1441,6 +1475,97 @@ public class CurveScreen extends ControlScreen {
         } catch (Exception e) {
             flash(tr("curvegen.screen.export_failed_s", e.getMessage()));
         }
+    }
+
+    /** The Outline toggle as an icon, for a header too tight for its label. Its name and state stay in the narration and tooltip. */
+    private static final class OutlineIcon extends AbstractButton {
+        private boolean on;
+        private final Consumer<Boolean> set;
+
+        OutlineIcon(int x, int y, int w, int h, boolean on, Consumer<Boolean> set) {
+            super(x, y, w, h, name(on));
+            this.on = on;
+            this.set = set;
+            tip();
+        }
+
+        /** Leads with the name and state, which the icon itself doesn't show. */
+        private void tip() { setTooltip(Tooltip.create(CommonComponents.joinLines(name(on), Component.translatable("curvegen.screen.outline_tip")))); }
+
+        void flip() {
+            on = !on;
+            setMessage(name(on));
+            tip();
+            set.accept(on);
+        }
+
+        private static Component name(boolean on) { return CommonComponents.optionNameValue(Component.translatable("curvegen.screen.curve"), CommonComponents.optionStatus(on)); }
+
+        @Override
+        public void onPress(InputWithModifiers input) { flip(); }
+
+        /** Scrolling flips it, as it does the labelled toggle. */
+        @Override
+        public boolean mouseScrolled(double mx, double my, double sx, double sy) {
+            if (sy == 0) return false;
+            flip();
+            return true;
+        }
+
+        @Override
+        protected void extractContents(GuiGraphicsExtractor ctx) {
+            extractDefaultSprite(ctx);
+            // A small ellipse in the outline's colour when on, grey when off.
+            int c = !active ? 0xFF6A7079 : on ? PreviewTexture.CURVE : 0xFF8A919B, cx = getX() + width / 2, cy = getY() + height / 2;
+            for (int a = 0; a < 48; a++) {
+                double t = a * Math.PI / 24;
+                int x = cx + (int) Math.round(Math.cos(t) * 6.5 - 0.5), y = cy + (int) Math.round(Math.sin(t) * 4 - 0.5);
+                ctx.fill(x, y, x + 1, y + 1, c);
+            }
+        }
+
+        @Override
+        protected void updateWidgetNarration(NarrationElementOutput builder) { defaultButtonNarrationText(builder); }
+    }
+
+    /** The paint shortcut as a palette icon, for a header beside a strip too narrow for it. */
+    private static final class PaintIcon extends AbstractButton {
+        private static final String[] PALETTE = {
+                "...#####...",
+                ".#########.",
+                "#1##2######",
+                "###########",
+                "#3####..###",
+                "#####...##.",
+                ".######....",
+                "..####.....",
+        };
+        private final Runnable action;
+
+        PaintIcon(int x, int y, int w, int h, Component name, Runnable action) {
+            super(x, y, w, h, name);
+            this.action = action;
+        }
+
+        @Override public void onPress(InputWithModifiers input) { action.run(); }
+
+        @Override
+        protected void extractContents(GuiGraphicsExtractor ctx) {
+            extractDefaultSprite(ctx);
+            int rows = PALETTE.length, cols = PALETTE[0].length(), x0 = getX() + (width - cols) / 2, y0 = getY() + (height - rows) / 2;
+            for (int r = 0; r < rows; r++)
+                for (int k = 0; k < cols; k++) {
+                    int c = switch (PALETTE[r].charAt(k)) {
+                        case '#' -> 0xFFC8A36A; case '1' -> 0xFFE05050; case '2' -> 0xFF5CC860; case '3' -> 0xFF5A8CE8; default -> 0;
+                    };
+                    if (c == 0) continue;
+                    ctx.fill(x0 + k + 1, y0 + r + 1, x0 + k + 2, y0 + r + 2, 0xFF3F3F3F);
+                    ctx.fill(x0 + k, y0 + r, x0 + k + 1, y0 + r + 1, active ? c : 0xFFA0A0A0);
+                }
+        }
+
+        @Override
+        protected void updateWidgetNarration(NarrationElementOutput builder) { defaultButtonNarrationText(builder); }
     }
 
     private static final class CogButton extends AbstractButton {
