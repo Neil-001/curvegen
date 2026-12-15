@@ -15,7 +15,7 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 
 class ImagePatternScreen extends ControlScreen {
-    private static final int W = 300, H = 166, PREVIEW = 96;
+    private static final int W = 300, PREVIEW = 96;
     private final PatternLibraryScreen parent;
     private final ImageFile image;
     private final String initialName;
@@ -37,7 +37,11 @@ class ImagePatternScreen extends ControlScreen {
     }
 
     private int x0() { return (width - W) / 2; }
-    private int y0() { return (height - H) / 2; }
+    /** The preview's height in the box, which follows the picture's shape. */
+    private int previewH() { return Math.max(1, PREVIEW * image.height / Math.max(image.width, image.height)); }
+    /** Tall enough for the right column's note line, or for a tall picture's preview, above the buttons. */
+    private int h() { return Math.max(154, 70 + previewH()); }
+    private int y0() { return (height - h()) / 2; }
     private int colX() { return x0() + 20 + PREVIEW; }
     private int colW() { return W - 30 - PREVIEW; }
 
@@ -61,7 +65,7 @@ class ImagePatternScreen extends ControlScreen {
         }, () -> cells, 1, 1, maxWidth, () -> true, true);
         widthField.setTooltip(Tooltip.create(Component.translatable("curvegen.image.width_tip", maxWidth, Pattern.MAX)));
 
-        int by = y0() + H - 28, bw = (W - 30) / 2, bx = x0() + 10;
+        int by = y0() + h() - 28, bw = (W - 30) / 2, bx = x0() + 10;
         save = Button.builder(Component.translatable("curvegen.screen.save"), _ -> submit()).bounds(bx, by, bw, 20).build();
         addRenderableWidget(save);
         addRenderableWidget(Button.builder(Component.translatable("curvegen.screen.cancel"), _ -> onClose()).bounds(bx + bw + 10, by, bw, 20).build());
@@ -111,11 +115,11 @@ class ImagePatternScreen extends ControlScreen {
     @Override
     public void extractRenderState(GuiGraphicsExtractor ctx) {
         int x = x0(), y = y0(), cx = colX();
-        PatternLibraryScreen.drawDialog(ctx, parent, width, height, x, y, W, H);
+        PatternLibraryScreen.drawDialog(ctx, parent, width, height, x, y, W, h());
         ctx.text(font, title, x + 10, y + 9, 0xFFFFFFFF);
         int px = x + 10, py = y + 34;
         ctx.text(font, tr("curvegen.screen.preview"), px, y + 24, PatternLibraryScreen.MUTED, false);
-        int n = Math.max(image.width, image.height), dw = Math.max(1, PREVIEW * image.width / n), dh = Math.max(1, PREVIEW * image.height / n);
+        int n = Math.max(image.width, image.height), dw = Math.max(1, PREVIEW * image.width / n), dh = previewH();
         int fx = px + (PREVIEW - dw) / 2, fy = py;
         ctx.fill(fx - 1, fy - 1, fx + dw + 1, fy + dh + 1, 0x40FFFFFF);
         ctx.fill(fx, fy, fx + dw, fy + dh, PreviewTexture.BG);

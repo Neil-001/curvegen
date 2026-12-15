@@ -112,8 +112,8 @@ public class GradientChooserScreen extends Screen {
         int mx = ctx.mouseX(), my = ctx.mouseY();
         super.extractRenderState(ctx);
         ctx.text(font, title, listX(), top() - 16, 0xFFFFFFFF);
-        int x0 = listX(), x1 = x0 + listW(), hover = rowAt(mx, my);
-        ctx.fill(x0 - 1, top() - 1, x1 + 1, listBottom() + 3, PatternLibraryScreen.PANEL);
+        int x0 = listX(), edge = x0 + listW(), x1 = edge - (rows.size() > visible() ? 6 : 0), hover = rowAt(mx, my);
+        ctx.fill(x0 - 1, top() - 1, edge + 1, listBottom() + 3, PatternLibraryScreen.PANEL);
         if (empty != null) {
             int ly = top() + 7;
             for (var line : font.split(Component.literal(empty), listW() - 8)) { ctx.text(font, line, x0 + 4, ly, 0xFF9AA5B3, false); ly += 10; }
@@ -127,7 +127,7 @@ public class GradientChooserScreen extends Screen {
             if (g.equals(current)) ctx.fill(x0, y, x0 + 2, y + ROW, PatternLibraryScreen.IN_USE);
             drawSwatch(ctx, g, x0 + 4, y + (ROW - SWATCH_H) / 2, SWATCH_W, SWATCH_H);
             String n = g.name, count = tr("curvegen.paint.gradient_steps", g.paletteSize());
-            int sw = font.width(count), room = listW() - SWATCH_W - 14 - sw - 8;
+            int sw = font.width(count), room = x1 - x0 - SWATCH_W - 14 - sw - 8;
             if (g.equals(current)) room = PatternLibraryScreen.drawInUse(ctx, font, x1 - 5 - sw - 8, y) - 6 - (x0 + SWATCH_W + 10);
             if (font.width(n) > room) n = font.plainSubstrByWidth(n, room - font.width("…")) + "…";
             ctx.text(font, n, x0 + SWATCH_W + 10, y + 7, PatternLibraryScreen.TEXT, false);
@@ -136,8 +136,8 @@ public class GradientChooserScreen extends Screen {
         if (rows.size() > visible()) {
             int h = visible() * ROW, bar = Math.max(8, h * visible() / rows.size());
             int by = top() + (h - bar) * scroll / (rows.size() - visible());
-            ctx.fill(x1 + 2, top(), x1 + 5, top() + h, 0x40FFFFFF);
-            ctx.fill(x1 + 2, by, x1 + 5, by + bar, 0xC0FFFFFF);
+            ctx.fill(edge - 4, top(), edge - 1, top() + h, 0x40FFFFFF);
+            ctx.fill(edge - 4, by, edge - 1, by + bar, 0xC0FFFFFF);
         }
         if (hover >= 0) {
             Gradient g = rows.get(hover);

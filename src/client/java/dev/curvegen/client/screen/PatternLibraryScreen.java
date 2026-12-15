@@ -229,7 +229,9 @@ public class PatternLibraryScreen extends Screen {
         return i < rows() ? i : -1;
     }
 
-    private int iconX(int k) { return listX() + listW() - 4 - (3 - k) * (ICON + 2); }
+    /** The rows' right edge, leaving room for the scrollbar inside the panel when the list scrolls. */
+    private int rowRight() { return listX() + listW() - (rows() > visible() ? 6 : 0); }
+    private int iconX(int k) { return rowRight() - 4 - (3 - k) * (ICON + 2); }
 
     private int iconAt(int row, double mx, double my) {
         if (row < 0 || savedAt(row) == null) return -1;
@@ -268,8 +270,8 @@ public class PatternLibraryScreen extends Screen {
         super.extractRenderState(ctx);
         ctx.text(font, title, listX(), 10, 0xFFFFFFFF);
 
-        int x0 = listX(), x1 = x0 + listW();
-        ctx.fill(x0 - 1, TOP - 1, x1 + 1, actionY() - 4, PANEL);
+        int x0 = listX(), x1 = rowRight(), edge = x0 + listW();
+        ctx.fill(x0 - 1, TOP - 1, edge + 1, actionY() - 4, PANEL);
         if (rows() == 0) ctx.textWithWordWrap(font, Component.translatable(query.isBlank() ? "curvegen.patterns.none" : "curvegen.patterns.no_match"),
                 x0 + 6, TOP + 6, listW() - 12, MUTED, false);
         Pattern current = S.paint.pattern;
@@ -317,8 +319,8 @@ public class PatternLibraryScreen extends Screen {
         if (rows() > visible()) {
             int h = visible() * ROW, bar = Math.max(8, h * visible() / rows());
             int by = TOP + (h - bar) * scroll / (rows() - visible());
-            ctx.fill(x1 + 2, TOP, x1 + 5, TOP + h, 0x40FFFFFF);
-            ctx.fill(x1 + 2, by, x1 + 5, by + bar, 0xC0FFFFFF);
+            ctx.fill(edge - 4, TOP, edge - 1, TOP + h, 0x40FFFFFF);
+            ctx.fill(edge - 4, by, edge - 1, by + bar, 0xC0FFFFFF);
         }
 
         int px0 = pvX0(), py0 = 26, px1 = width - M, py1 = actionY() + 20, infoH = 20;

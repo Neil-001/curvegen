@@ -161,14 +161,14 @@ public class MixChooserScreen extends Screen {
         int mx = ctx.mouseX(), my = ctx.mouseY();
         super.extractRenderState(ctx);
         ctx.text(font, title, listX(), top() - 16, 0xFFFFFFFF);
-        int x0 = listX(), x1 = x0 + listW(), hover = rowAt(mx, my);
-        ctx.fill(x0 - 1, top() - 1, x1 + 1, listBottom() + 3, PatternLibraryScreen.PANEL);
+        int x0 = listX(), edge = x0 + listW(), x1 = edge - (rows.size() > visible() ? 6 : 0), hover = rowAt(mx, my);
+        ctx.fill(x0 - 1, top() - 1, edge + 1, listBottom() + 3, PatternLibraryScreen.PANEL);
         Mix current = CurveGenClient.SETTINGS.paint.mix;
         for (int i = scroll; i < rows.size() && i < scroll + visible(); i++) {
             Row row = rows.get(i);
             int y = top() + (i - scroll) * ROW;
             if (row.mix == null) {
-                String t = font.plainSubstrByWidth(row.text, listW() - 10 - (row.heading ? 0 : SWATCH + 6));
+                String t = font.plainSubstrByWidth(row.text, x1 - x0 - 10 - (row.heading ? 0 : SWATCH + 6));
                 if (row.heading) {
                     ctx.text(font, t, x0 + 4, y + 9, HEADING, false);
                     ctx.fill(x0 + 4 + font.width(t) + 6, y + 13, x1 - 5, y + 14, 0x40FFFFFF);
@@ -182,7 +182,7 @@ public class MixChooserScreen extends Screen {
             if (row.pattern != null) PatternLibraryScreen.drawSwatch(ctx, row.pattern, x0 + 4, y + (ROW - SWATCH) / 2, SWATCH);
             else drawSwatch(ctx, m, x0 + 4, y + (ROW - SWATCH) / 2, SWATCH);
             String n = name(m), count = m.paletteSize() == 1 ? tr("curvegen.paint.mix_count_one") : tr("curvegen.paint.mix_count", m.paletteSize());
-            int sw = font.width(count), room = listW() - SWATCH - 14 - sw - 8;
+            int sw = font.width(count), room = x1 - x0 - SWATCH - 14 - sw - 8;
             if (m.equals(current)) room = PatternLibraryScreen.drawInUse(ctx, font, x1 - 5 - sw - 8, y) - 6 - (x0 + SWATCH + 10);
             if (font.width(n) > room) n = font.plainSubstrByWidth(n, room - font.width("…")) + "…";
             ctx.text(font, n, x0 + SWATCH + 10, y + 7, PatternLibraryScreen.TEXT, false);
@@ -191,8 +191,8 @@ public class MixChooserScreen extends Screen {
         if (rows.size() > visible()) {
             int h = visible() * ROW, bar = Math.max(8, h * visible() / rows.size());
             int by = top() + (h - bar) * scroll / (rows.size() - visible());
-            ctx.fill(x1 + 2, top(), x1 + 5, top() + h, 0x40FFFFFF);
-            ctx.fill(x1 + 2, by, x1 + 5, by + bar, 0xC0FFFFFF);
+            ctx.fill(edge - 4, top(), edge - 1, top() + h, 0x40FFFFFF);
+            ctx.fill(edge - 4, by, edge - 1, by + bar, 0xC0FFFFFF);
         }
         Row over = hover >= 0 ? rows.get(hover) : null;
         String tip = over == null || over.heading ? null : over.mix == null ? over.text
