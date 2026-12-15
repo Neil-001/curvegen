@@ -1006,6 +1006,7 @@
   "curvegen.screen.family_in_use": "%s: activado. La forma los usa donde mejor encajan.",
   "curvegen.screen.family_not_in_use": "%s: desactivado. La forma no los usará.",
   "curvegen.screen.back_to_shape": "Volver a la forma",
+  "curvegen.screen.back_to_shape_short": "Volver",
   "curvegen.screen.status_2d_tip": "Los bloques solo pueden seguir una curva hasta cierto punto. Es el área que los bloques dejan sin cubrir o cubren de más respecto a la forma ideal, y su parte del área de la forma.",
   "curvegen.screen.status_3d_tip": "Los bloques solo pueden seguir una superficie hasta cierto punto. Es el volumen que los bloques dejan sin llenar o llenan de más respecto a la forma ideal, y su parte del volumen de la forma. Las formas finas muestran una parte mayor.",
   "curvegen.screen.paint_shortcut_tip": "Pinta la forma bloque a bloque sobre lo elegido en la pestaña Bloques.",

@@ -90,7 +90,6 @@ public class WedgeOrderScreen extends ControlScreen {
         }
     }
 
-    /** The font's up and down triangles differ in shape, so the arrows are drawn as mirrored pixel triangles. */
     private Button arrow(int x, int y, String narration, String name, Runnable action) {
         return addRenderableWidget(Button.builder(Component.empty(), _ -> action.run()).bounds(x, y, ARROW_W, rowH)
                 .createNarration(_ -> Component.translatable(narration, name)).build());
@@ -127,14 +126,6 @@ public class WedgeOrderScreen extends ControlScreen {
         ctx.centeredText(font, title, width / 2, 9, 0xFFFFFFFF);
         for (int i = 0; i < subtitle.size(); i++) ctx.centeredText(font, subtitle.get(i), width / 2, 21 + 10 * i, 0xFFC8CED6);
         for (Label l : labels) ctx.text(font, l.text, l.x, l.y, l.color, false);
-    }
-
-    private static void triangle(GuiGraphicsExtractor ctx, Button b, boolean up) {
-        int cx = b.getX() + b.getWidth() / 2, top = b.getY() + (b.getHeight() - 4) / 2, color = b.active ? 0xFFFFFFFF : 0xFF8A8F96;
-        for (int i = 0; i < 4; i++) {
-            int y = top + (up ? i : 3 - i);
-            ctx.fill(cx - i - 1, y, cx + i, y + 1, color);
-        }
     }
 
     /** Sketches each column's menu on one line under both lists, with the hovered row's wedge lit. */
@@ -179,19 +170,15 @@ public class WedgeOrderScreen extends ControlScreen {
             int lx = cx + (int) Math.round(sin * (r + 4)), ly = cy - (int) Math.round(cos * (r + 4)) - 4;
             String name = tr(Radial.name(ids.get(i)));
             if (Math.abs(sin) < 0.3) {
-                name = fit(name, colW);
+                name = TwoLines.clip(font, name, colW);
                 ctx.text(font, name, lx - font.width(name) / 2, cos > 0 ? ly - 6 : ly + 6, color, false);
             } else if (sin > 0) {
-                ctx.text(font, fit(name, left + colW - lx), lx, ly, color, false);
+                ctx.text(font, TwoLines.clip(font, name, left + colW - lx), lx, ly, color, false);
             } else {
-                name = fit(name, lx - left);
+                name = TwoLines.clip(font, name, lx - left);
                 ctx.text(font, name, lx - font.width(name), ly, color, false);
             }
         }
-    }
-
-    private String fit(String s, int w) {
-        return font.width(s) <= w ? s : font.plainSubstrByWidth(s, Math.max(0, w - font.width("…"))) + "…";
     }
 
     @Override

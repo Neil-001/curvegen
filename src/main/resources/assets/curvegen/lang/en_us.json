@@ -1006,6 +1006,7 @@
   "curvegen.screen.family_in_use": "%s: on. The shape uses them where they fit best.",
   "curvegen.screen.family_not_in_use": "%s: off. The shape won't use them.",
   "curvegen.screen.back_to_shape": "Back to shape",
+  "curvegen.screen.back_to_shape_short": "Back",
   "curvegen.screen.status_2d_tip": "Blocks can only follow a curve so closely. This is the area the blocks miss or cover beyond the ideal shape, and its share of the shape's area.",
   "curvegen.screen.status_3d_tip": "Blocks can only follow a surface so closely. This is the volume the blocks miss or fill beyond the ideal shape, and its share of the shape's volume. Thin shapes show a higher share.",
   "curvegen.screen.paint_shortcut_tip": "Paints the shape block by block over the Blocks tab's choices.",
