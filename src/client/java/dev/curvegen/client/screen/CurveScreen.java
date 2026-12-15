@@ -225,13 +225,14 @@ public class CurveScreen extends ControlScreen {
         int faceText = Math.max(tw(CommonComponents.optionNameValue(faceName, Component.translatable("curvegen.screen.side")).getString()),
                 tw(CommonComponents.optionNameValue(faceName, Component.translatable("curvegen.screen.top")).getString())), room = cx1() - cx0() - 4, p = 12;
         while (p > 4 && colourText + faceText + 2 * p + 4 > room) p -= 2;
-        addRenderableWidget(cycler(List.of(PreviewTexture.Colors.values()), colors, colourName, cx0() + 2, stripY(), colourText + p, tr("curvegen.screen.colour"),
-                v -> { colors = v; textureDirty = true; }));
+        List<AbstractWidget> strip = new ArrayList<>();
+        strip.add(addRenderableWidget(cycler(List.of(PreviewTexture.Colors.values()), colors, colourName, cx0() + 2, stripY(), colourText + p, tr("curvegen.screen.colour"),
+                v -> { colors = v; textureDirty = true; })));
         if (mode3d) {
             CycleButton<Boolean> face = cycler(List.of(false, true), S.topColours, v -> Component.translatable(v ? "curvegen.screen.top" : "curvegen.screen.side"),
                     cx0() + 2 + colourText + p + 4, stripY(), faceText + p, tr("curvegen.screen.match_colours_to"), v -> S.topColours = v);
             face.setTooltip(Tooltip.create(Component.translatable("curvegen.screen.which_face_of_a_block_its_colour_is_taken")));
-            addRenderableWidget(face);
+            strip.add(addRenderableWidget(face));
         }
         int paintText = 0, viewUsed = colourText + p + (mode3d ? 4 + faceText + p : 0);
         for (Paint.Source s : Paint.Source.values()) paintText = Math.max(paintText, tw(paintLabel(s).getString()));
@@ -244,11 +245,25 @@ public class CurveScreen extends ControlScreen {
                 : toggle(showCurve, cogX - gap - curveW, 6, curveW, tr("curvegen.screen.curve"), v -> { showCurve = v; textureDirty = true; });
         outline.setTooltip(Tooltip.create(Component.translatable("curvegen.screen.outline_tip")));
         addRenderableWidget(outline);
+        if (outlineInStrip) strip.add(outline);
         if (paintInStrip) {
             Button paint = Button.builder(paintLabel(S.paint.source),
                     _ -> minecraft.gui.setScreen(new PaintScreen(this))).bounds(outlineInStrip ? cx0() + 2 + viewUsed + 4 + stripCurveW + 4 : cx1() - 2 - paintText - p, stripY(), paintText + p, 20).build();
             paint.setTooltip(Tooltip.create(Component.translatable("curvegen.screen.paint_shortcut_tip")));
             addRenderableWidget(paint);
+            if (outlineInStrip) strip.add(paint);
+        }
+        if (outlineInStrip) {
+            // With every preview control in the strip, share its spare width so the row spans the card.
+            int used = 4 * (strip.size() - 1);
+            for (AbstractWidget w : strip) used += w.getWidth();
+            int spare = room - used, x = cx0() + 2;
+            for (int k = 0; k < strip.size(); k++) {
+                AbstractWidget w = strip.get(k);
+                w.setX(x);
+                w.setWidth(w.getWidth() + spare / strip.size() + (k < spare % strip.size() ? 1 : 0));
+                x += w.getWidth() + 4;
+            }
         }
 
         switch (tab) {
@@ -721,7 +736,7 @@ public class CurveScreen extends ControlScreen {
             String n = String.valueOf(total);
             int nw = tw(n);
             String title = unused ? tr("curvegen.screen.family_unused_flat", BlockChoices.familyName(f)) : S.allows(f) ? BlockChoices.familyName(f) : tr("curvegen.screen.family_off", BlockChoices.familyName(f));
-            rows.add(header(title, n, nw, unused || !S.allows(f), blockName, false));
+            rows.add(header(title, n, nw, unused || !S.allows(f) || total == 0, blockName, false));
             if (painted != null) { paintedRows(rows, f, painted, resolved); continue; }
             for (var e : merged.entrySet()) {
                 int st = e.getValue()[0], count = e.getValue()[1];
@@ -1542,10 +1557,10 @@ public class CurveScreen extends ControlScreen {
         ctx.fill(dividerX, 9, dividerX + 1, 23, 0x80FFFFFF);
         ctx.fill(dividerX2, 9, dividerX2 + 1, 23, 0x80FFFFFF);
         super.extractRenderState(ctx);
-        for (Label l : labels) ctx.text(font, l.text, l.x, l.y, l.on.getAsBoolean() ? 0xFFC8CED6 : 0xFF6B737D);
+        for (Label l : labels) ctx.text(font, l.text, l.x, l.y, l.on.getAsBoolean() ? 0xFFC8CED6 : 0xFF828A94);
         for (Icon ic : icons) ctx.item(ic.stack, ic.x, ic.y);
         int hintLimit = tab == Tab.BLOCKS || tab == Tab.COUNT ? height - 30 : presetRowY() - 4;
-        if (hint != null && hintY + 18 < hintLimit) ctx.textWithWordWrap(font, Component.literal(hint), M, hintY, panelW, 0xFF9AA5B3, false);
+        if (hint != null && hintY + 18 < hintLimit) ctx.textWithWordWrap(font, Component.literal(hint), M, hintY, panelW, 0xFFAEB7C2, false);
         if (listCount > listVisible) {
             int h = listVisible * POINT_ROW - 2, bar = Math.max(6, h * listVisible / listCount);
             int by = listTop + (h - bar) * pointScroll / Math.max(1, listCount - listVisible);
