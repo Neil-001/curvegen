@@ -8,6 +8,7 @@ import dev.curvegen.core.paint.ImagePattern;
 import dev.curvegen.core.paint.Pattern;
 import java.util.function.Consumer;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
@@ -15,7 +16,7 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 
 class ImagePatternScreen extends ControlScreen {
-    private static final int W = 240, H = 136;
+    private static final int W = 324, PREVIEW = 120;
     private final PatternLibraryScreen parent;
     private final ImageFile image;
     private final String initialName;
@@ -23,8 +24,10 @@ class ImagePatternScreen extends ControlScreen {
     private final int maxWidth;
     private int cells;
     private EditBox name, widthField;
-    private Button save;
+    private AbstractButton save;
     private String note;
+    private Pattern preview;
+    private int previewCells;
     private boolean noteOk;
 
     ImagePatternScreen(PatternLibraryScreen parent, ImageFile image, String name, Consumer<Pattern> onSaved) {
@@ -35,34 +38,43 @@ class ImagePatternScreen extends ControlScreen {
     }
 
     private int x0() { return (width - W) / 2; }
-    private int y0() { return (height - H) / 2; }
+    /** The preview's height in the box, which follows the picture's shape. */
+    private int previewH() { return Math.max(1, PREVIEW * image.height / Math.max(image.width, image.height)); }
+    /** Tall enough for the right column's two-line note, or for a tall picture's preview, above the buttons. */
+    private int h() { return Math.max(168, 70 + previewH()); }
+    private int y0() { return (height - h()) / 2; }
+    private int colX() { return x0() + 20 + PREVIEW; }
+    private int colW() { return W - 30 - PREVIEW; }
 
     @Override
     protected void init() {
-        int x = x0() + 10, y = y0() + 24;
+        int x = colX(), y = y0() + 34;
         String text = name != null ? name.getValue() : initialName;
-        name = new EditBox(font, x, y, W - 20, 20, Component.translatable("curvegen.image.title"));
+        name = new EditBox(font, x, y, colW(), 20, Component.translatable("curvegen.screen.name"));
         name.setMaxLength(80);
         name.setValue(text);
-        name.setCursorPosition(0);
-        name.setHighlightPos(text.length());
+        name.setCursorPosition(text.length());
+        name.setHighlightPos(0);
         name.setResponder(_ -> refresh());
         addRenderableWidget(name);
-        setInitialFocus(name);
 
         int fw = 56;
-        widthField = spin(x0() + W - 10 - fw, y + 26, fw, 20, String.valueOf(cells), v -> {
+        widthField = spin(x + colW() - fw, y + 26, fw, 20, String.valueOf(cells), v -> {
             try { cells = Integer.parseInt(v.trim()); } catch (NumberFormatException _) { cells = -1; }
             refresh();
         }, () -> cells, 1, 1, maxWidth, () -> true, true);
         widthField.setTooltip(Tooltip.create(Component.translatable("curvegen.image.width_tip", maxWidth, Pattern.MAX)));
 
-        int by = y0() + H - 28, bw = (W - 30) / 2;
-        save = Button.builder(Component.translatable("curvegen.screen.save"), _ -> submit()).bounds(x, by, bw, 20).build();
+        int by = y0() + h() - 28, bw = (W - 30) / 2, bx = x0() + 10;
+        save = new PatternLibraryScreen.TintButton(bx, by, bw, 20, Component.translatable("curvegen.screen.save"), false, this::submit);
         addRenderableWidget(save);
-        addRenderableWidget(Button.builder(Component.translatable("curvegen.screen.cancel"), _ -> onClose()).bounds(x + bw + 10, by, bw, 20).build());
+        addRenderableWidget(Button.builder(Component.translatable("curvegen.screen.cancel"), _ -> onClose()).bounds(bx + bw + 10, by, bw, 20).build());
         refresh();
     }
+
+    /** Focuses the field even when the screen opened from the keyboard, where vanilla would move focus to the next widget. */
+    @Override
+    protected void setInitialFocus() { setInitialFocus(name); }
 
     private boolean widthOk() { return cells >= 1 && cells <= maxWidth; }
 
@@ -72,9 +84,24 @@ class ImagePatternScreen extends ControlScreen {
         note = n.isEmpty() ? tr("curvegen.capture.type_a_name") : !widthOk() ? tr("curvegen.image.width_range", maxWidth)
                 : taken ? tr("curvegen.capture.name_taken") : null;
         noteOk = taken && widthOk();
+        if (widthOk() && cells != previewCells) { preview = image.pattern(initialName, cells); previewCells = cells; }
         save.active = !n.isEmpty() && widthOk();
         save.setTooltip(save.active ? null : Tooltip.create(Component.literal(note)));
         save.setMessage(Component.translatable(taken ? "curvegen.capture.replace" : "curvegen.screen.save"));
+    }
+
+    /** Draws a pattern as large as fits in the box, keeping its shape and centring it. */
+    private static void drawFitted(GuiGraphicsExtractor ctx, Pattern p, int x, int y, int w, int h) {
+        double scale = Math.min((double) w / p.width, (double) h / p.height);
+        int dw = Math.max(1, (int) Math.round(p.width * scale)), dh = Math.max(1, (int) Math.round(p.height * scale));
+        int ox = x + (w - dw) / 2, oy = y + (h - dh) / 2;
+        int[] colour = new int[p.paletteSize()];
+        for (int k = 0; k < colour.length; k++) colour[k] = PatternLibraryScreen.colour(p.cell(k));
+        for (int r = 0; r < p.height; r++)
+            for (int c = 0; c < p.width; c++) {
+                int argb = colour[p.at(c, p.height - 1 - r)];
+                if (argb != 0) ctx.fill(ox + c * dw / p.width, oy + r * dh / p.height, ox + (c + 1) * dw / p.width, oy + (r + 1) * dh / p.height, argb);
+            }
     }
 
     private void submit() {
@@ -86,31 +113,49 @@ class ImagePatternScreen extends ControlScreen {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
-        if (event.isConfirmation()) { submit(); return true; }
+        if (MixChooserScreen.confirms(this, event)) { submit(); return true; }
         return super.keyPressed(event);
     }
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor ctx) {
-        ctx.extractWithoutMouse(() -> {
-            parent.extractBackground(ctx);
-            parent.extractRenderState(ctx);
-        });
-        ctx.nextStratum();
-        ctx.fill(0, 0, width, height, 0xA0000000);
-        int x = x0(), y = y0();
-        ctx.fill(x - 1, y - 1, x + W + 1, y + H + 1, 0xFF5A6472);
-        ctx.fill(x, y, x + W, y + H, 0xFF1F252C);
+        int x = x0(), y = y0(), cx = colX();
+        PatternLibraryScreen.drawDialog(ctx, parent, width, height, x, y, W, h());
         ctx.text(font, title, x + 10, y + 9, 0xFFFFFFFF);
+        int px = x + 10, py = y + 34;
+        ctx.text(font, tr("curvegen.screen.preview"), px, y + 24, PatternLibraryScreen.MUTED, false);
+        int n = Math.max(image.width, image.height), dw = Math.max(1, PREVIEW * image.width / n), dh = previewH();
+        int fx = px + (PREVIEW - dw) / 2, fy = py;
+        ctx.fill(fx - 1, fy - 1, fx + dw + 1, fy + dh + 1, 0x40FFFFFF);
+        ctx.fill(fx, fy, fx + dw, fy + dh, PreviewTexture.BG);
+        if (widthOk() && preview != null) drawFitted(ctx, preview, fx, fy, dw, dh);
+        ctx.text(font, tr("curvegen.screen.name"), cx, y + 24, PatternLibraryScreen.MUTED, false);
         int fieldX = widthField.getX();
-        ctx.text(font, font.plainSubstrByWidth(tr("curvegen.image.width"), fieldX - x - 16), x + 10, y + 56, 0xFFE4E9EF, false);
+        int mx = ctx.mouseX(), my = ctx.mouseY();
+        String tip = line(ctx, tr("curvegen.image.width"), cx, y + 66, fieldX - cx - 6, PatternLibraryScreen.TEXT, mx, my);
         if (widthOk()) {
             String size = tr("curvegen.image.size", cells, ImagePattern.heightFor(image.width, image.height, cells));
-            ctx.text(font, font.plainSubstrByWidth(size, W - 20), x + 10, y + 78, 0xFF9AA5B3, false);
+            tip = first(tip, line(ctx, size, cx, y + 90, colW(), PatternLibraryScreen.MUTED, mx, my));
         }
-        if (note != null) ctx.text(font, font.plainSubstrByWidth(note, W - 20), x + 10, y + 92, noteOk ? 0xFFE0C07A : 0xFFFF8098, false);
+        tip = first(tip, line(ctx, tr("curvegen.image.source", image.width, image.height), cx, y + 102, colW(), PatternLibraryScreen.MUTED, mx, my));
+        if (note != null) {
+            TwoLines two = TwoLines.of(font, note, colW());
+            for (int k = 0; k < two.lines().size(); k++)
+                ctx.text(font, two.lines().get(k), cx, y + 116 + 10 * k, noteOk ? 0xFFE0C07A : PatternLibraryScreen.ERROR, false);
+            if (two.cut() && mx >= cx && mx < cx + colW() && my >= y + 115 && my < y + 136) tip = first(tip, note);
+        }
         super.extractRenderState(ctx);
+        if (tip != null) ctx.setTooltipForNextFrame(font.split(Component.literal(tip), 220), mx, my);
     }
+
+    /** Draws one line, shortened with "…" to fit, and returns the whole text for a tooltip when it was cut and is hovered. */
+    private String line(GuiGraphicsExtractor ctx, String text, int x, int y, int w, int colour, int mx, int my) {
+        boolean cut = font.width(text) > w;
+        ctx.text(font, cut ? font.plainSubstrByWidth(text, w - font.width("…")) + "…" : text, x, y, colour, false);
+        return cut && mx >= x && mx < x + w && my >= y - 1 && my < y + 9 ? text : null;
+    }
+
+    private static String first(String a, String b) { return a != null ? a : b; }
 
     @Override
     public void extractBackground(GuiGraphicsExtractor ctx) { }
