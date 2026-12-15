@@ -861,11 +861,9 @@ public final class Editor {
         for (int s : h.sign) if (s != 0) moving++;
         if (!(shape instanceof Shape3D)) {
             // A flat shape's box reads as a rectangle: its two-axis handles are its corners, its one-axis handles its
-            // edges, and the handle on its thin depth axis pushes its face.
-            int[] size = box.size();
-            int depth = 0;
-            for (int a = 1; a < 3; a++) if (size[a] < size[depth]) depth = a;
-            if (moving == 1 && h.sign[depth] != 0) return 1;
+            // edges, and the handle on its depth axis pushes its face. The depth axis comes from the orientation, not
+            // the thinnest side, so a narrow shape keeps its names and a resize cannot change them mid-drag.
+            if (moving == 1 && h.sign[Orient.worldAxis(orient.dir(2))] != 0) return 1;
             moving++;
         }
         return Math.min(moving, 3);
@@ -1063,7 +1061,7 @@ public final class Editor {
             String tip = !aimed.isPoint() ? Lang.tr("curvegen.editor.hint.drag_handle", Lang.tr(KIND_NAMES[handleKind(aimed)]))
                     : Lang.tr(grid() ? "curvegen.editor.hint.drag_surface_point" : "curvegen.editor.hint.drag_point");
             // Above the message band, clear of the aimed handle and the shape around the crosshair.
-            HudPanel.labelAbove(dc, mc.font, tip, dc.guiWidth() / 2, dc.guiHeight() - 80, HudPanel.TEXT);
+            HudPanel.labelAbove(dc, mc.font, tip, dc.guiWidth() / 2, Placement.messageTop(dc) - 4, HudPanel.TEXT);
         }
     }
 

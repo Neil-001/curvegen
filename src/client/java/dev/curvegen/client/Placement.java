@@ -213,6 +213,18 @@ public final class Placement {
         mc.getNarrator().saySystemQueued(t);
     }
 
+    /** Long translations wrap upwards onto a second or third line rather than losing their ending. */
+    private static List<FormattedCharSequence> messageLines(GuiGraphicsExtractor dc, Font font) {
+        List<FormattedCharSequence> lines = font.split(Component.literal(message.getString()), dc.guiWidth() - 24);
+        return lines.size() > 3 ? lines.subList(0, 3) : lines;
+    }
+
+    /** The top of the message band, or of a one-line band when none shows, so labels above it never overlap it. */
+    public static int messageTop(GuiGraphicsExtractor dc) {
+        int lines = message == null ? 1 : Math.max(1, messageLines(dc, Minecraft.getInstance().font).size());
+        return dc.guiHeight() - 66 - lines * 10;
+    }
+
     public static void renderMessage(GuiGraphicsExtractor dc) {
         if (message == null) return;
         long age = Util.getMillis() - messageAt;
@@ -220,9 +232,7 @@ public final class Placement {
         float alpha = age <= SHOWN_MS ? 1 : 1 - (float) (age - SHOWN_MS) / FADE_MS;
         if (alpha <= 0.05f) return;
         Font font = Minecraft.getInstance().font;
-        // Long translations wrap upwards onto a second or third line rather than losing their ending.
-        List<FormattedCharSequence> lines = font.split(Component.literal(message.getString()), dc.guiWidth() - 24);
-        if (lines.size() > 3) lines = lines.subList(0, 3);
+        List<FormattedCharSequence> lines = messageLines(dc, font);
         int w = 0;
         for (FormattedCharSequence line : lines) w = Math.max(w, font.width(line));
         TextColor own = message.getStyle().getColor();
