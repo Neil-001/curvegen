@@ -977,7 +977,7 @@
   "curvegen.screen.exporting_as_soon_as_the_shape_in_the_world": "世界中的形状就绪后将立即导出…",
   "curvegen.screen.match_blocks_to_a_colour": "将方块匹配为指定颜色",
   "curvegen.screen.hex_colour": "十六进制颜色",
-  "curvegen.screen.colour_s": "颜色 %s",
+  "curvegen.screen.highlighted_s": "高亮：%s",
   "curvegen.screen.use_these_blocks": "使用这些方块",
   "curvegen.screen.closest_blocks": "最接近的方块",
   "curvegen.screen.type": "类型",

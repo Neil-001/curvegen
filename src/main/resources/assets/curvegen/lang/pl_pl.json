@@ -977,7 +977,7 @@
   "curvegen.screen.exporting_as_soon_as_the_shape_in_the_world": "Eksport nastąpi, gdy kształt w świecie będzie gotowy…",
   "curvegen.screen.match_blocks_to_a_colour": "Dopasuj bloki do koloru",
   "curvegen.screen.hex_colour": "Kolor szesnastkowy",
-  "curvegen.screen.colour_s": "Kolor %s",
+  "curvegen.screen.highlighted_s": "Zaznaczony: %s",
   "curvegen.screen.use_these_blocks": "Użyj tych bloków",
   "curvegen.screen.closest_blocks": "Najbliższe bloki",
   "curvegen.screen.type": "Typ",

@@ -977,7 +977,7 @@
   "curvegen.screen.exporting_as_soon_as_the_shape_in_the_world": "Export erfolgt, sobald die Form in der Welt fertig ist…",
   "curvegen.screen.match_blocks_to_a_colour": "Blöcke an eine Farbe angleichen",
   "curvegen.screen.hex_colour": "Hex-Farbe",
-  "curvegen.screen.colour_s": "Farbe %s",
+  "curvegen.screen.highlighted_s": "Markiert: %s",
   "curvegen.screen.use_these_blocks": "Diese Blöcke nutzen",
   "curvegen.screen.closest_blocks": "Ähnlichste Blöcke",
   "curvegen.screen.type": "Typ",

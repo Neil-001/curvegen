@@ -977,7 +977,7 @@
   "curvegen.screen.exporting_as_soon_as_the_shape_in_the_world": "ワールドの図形の準備ができ次第エクスポートします…",
   "curvegen.screen.match_blocks_to_a_colour": "ブロックを色に合わせる",
   "curvegen.screen.hex_colour": "16進数の色",
-  "curvegen.screen.colour_s": "色 %s",
+  "curvegen.screen.highlighted_s": "選択中: %s",
   "curvegen.screen.use_these_blocks": "このブロックを使う",
   "curvegen.screen.closest_blocks": "最も近いブロック",
   "curvegen.screen.type": "種類",

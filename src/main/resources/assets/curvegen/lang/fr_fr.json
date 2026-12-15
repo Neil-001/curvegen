@@ -977,7 +977,7 @@
   "curvegen.screen.exporting_as_soon_as_the_shape_in_the_world": "Export dès que la forme dans le monde sera prête…",
   "curvegen.screen.match_blocks_to_a_colour": "Assortir les blocs à une couleur",
   "curvegen.screen.hex_colour": "Couleur hexadécimale",
-  "curvegen.screen.colour_s": "Couleur %s",
+  "curvegen.screen.highlighted_s": "En surbrillance : %s",
   "curvegen.screen.use_these_blocks": "Utiliser ces blocs",
   "curvegen.screen.closest_blocks": "Blocs les plus proches",
   "curvegen.screen.type": "Type",

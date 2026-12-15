@@ -977,7 +977,7 @@
   "curvegen.screen.exporting_as_soon_as_the_shape_in_the_world": "Экспорт начнётся, когда фигура в мире будет готова…",
   "curvegen.screen.match_blocks_to_a_colour": "Подобрать блоки по цвету",
   "curvegen.screen.hex_colour": "Цвет в формате HEX",
-  "curvegen.screen.colour_s": "Цвет %s",
+  "curvegen.screen.highlighted_s": "Выделен: %s",
   "curvegen.screen.use_these_blocks": "Использовать эти блоки",
   "curvegen.screen.closest_blocks": "Ближайшие блоки",
   "curvegen.screen.type": "Тип",

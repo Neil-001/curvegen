@@ -977,7 +977,7 @@
   "curvegen.screen.exporting_as_soon_as_the_shape_in_the_world": "월드의 도형이 준비되는 대로 내보냅니다…",
   "curvegen.screen.match_blocks_to_a_colour": "블록을 색에 맞추기",
   "curvegen.screen.hex_colour": "16진수 색상",
-  "curvegen.screen.colour_s": "색 %s",
+  "curvegen.screen.highlighted_s": "강조됨: %s",
   "curvegen.screen.use_these_blocks": "이 블록 사용",
   "curvegen.screen.closest_blocks": "가장 가까운 블록",
   "curvegen.screen.type": "종류",
