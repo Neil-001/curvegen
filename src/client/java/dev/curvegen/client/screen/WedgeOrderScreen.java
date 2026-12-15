@@ -15,8 +15,8 @@ import net.minecraft.network.chat.Component;
 
 public class WedgeOrderScreen extends ControlScreen {
     private static final int M = 6, GAP = 8, CARD_TOP = 38, HEAD = 16, INSET = 4, ARROW_W = 20;
-    private static final int CARD = 0xC015181D, EDGE = 0xFF3A424D, STRIPE = 0x14FFFFFF, HOVER = 0x28FFFFFF;
-    private int row, rowH, colW, left;
+    private static final int CARD = 0xF015181D, EDGE = 0xFF3A424D, STRIPE = 0x14FFFFFF, HOVER = 0x28FFFFFF;
+    private int row, rowH, colW;
 
     private final Screen parent;
     private List<String> start, edit;
@@ -41,8 +41,7 @@ public class WedgeOrderScreen extends ControlScreen {
         row = Math.min(22, (height - 34 - CARD_TOP - HEAD - INSET) / Math.max(start.size(), edit.size()));
         rowH = Math.min(20, row - 2);
         colW = Math.min(200, (width - 2 * M - GAP) / 2);
-        left = (width - 2 * colW - GAP) / 2;
-        int right = left + colW + GAP;
+        int left = (width - 2 * colW - GAP) / 2, right = left + colW + GAP;
         column(left, 0, tr("curvegen.screen.before_a_shape_is_out"), start);
         column(right, 1, tr("curvegen.screen.while_a_shape_is_out"), edit);
 
@@ -67,7 +66,7 @@ public class WedgeOrderScreen extends ControlScreen {
             rows.add(new int[] {x + 1, y, x + colW - 1, y + row, k, col});
             String name = tr(Radial.name(ids.get(k)));
             labels.add(new Label(x + 6, y + (row - 8) / 2 + 1, String.valueOf(k + 1), 0xFF7F8A98));
-            labels.add(new Label(x + 20, y + (row - 8) / 2 + 1, name, 0xFFE4E9EF));
+            labels.add(new Label(x + 22, y + (row - 8) / 2 + 1, name, 0xFFE4E9EF));
             Button up = arrow(x + colW - INSET - 2 * ARROW_W - 2, by, "▲", "curvegen.screen.move_s_earlier", name, () -> move(ids, at, -1));
             Button down = arrow(x + colW - INSET - ARROW_W, by, "▼", "curvegen.screen.move_s_later", name, () -> move(ids, at, 1));
             up.active = k > 0;
@@ -106,25 +105,28 @@ public class WedgeOrderScreen extends ControlScreen {
             if (over) hovered = r;
             if (over || r[4] % 2 == 1) ctx.fill(r[0], r[1], r[2], r[3], over ? HOVER : STRIPE);
         }
-        ring(ctx, hovered);
+        rings(ctx, hovered);
         super.extractRenderState(ctx);
         ctx.centeredText(font, title, width / 2, 9, 0xFFFFFFFF);
         ctx.centeredText(font, tr("curvegen.screen.the_first_wedge_is_at_the_top_and_the"), width / 2, 21, 0xFF9AA5B3);
         for (Label l : labels) ctx.text(font, l.text, l.x, l.y, l.color, false);
     }
 
-    /** Sketches the menu under the shorter column: the hovered row's column, or the first, with the hovered wedge lit. */
-    private void ring(GuiGraphicsExtractor ctx, int[] hovered) {
-        int top = CARD_TOP + cards.getFirst().h() + 6, bottom = height - 32;
-        int r = Math.min(44, (bottom - top - 22 - 2 * 12) / 2);
-        if (r < 24) return;
-        boolean editing = hovered != null && hovered[5] == 1;
-        List<String> ids = editing ? edit : start;
-        int lit = hovered == null ? -1 : hovered[4], n = ids.size(), inner = r * 2 / 5;
-        int cx = left + colW / 2, cy = top + 22 + (bottom - top - 22) / 2;
-        ctx.centeredText(font, fit(tr("curvegen.screen.menu_preview_s", tr(editing ? "curvegen.screen.while_a_shape_is_out" : "curvegen.screen.before_a_shape_is_out")), colW),
-                cx, top, 0xFFE4E9EF);
-        ctx.centeredText(font, fit(tr("curvegen.screen.hover_a_row_to_preview_its_menu"), colW), cx, top + 11, 0xFFB4BCC6);
+    /** Sketches each column's menu in the space under its list, with the hovered row's wedge lit. */
+    private void rings(GuiGraphicsExtractor ctx, int[] hovered) {
+        int bottom = height - 32, r = 44;
+        for (Card c : cards) r = Math.min(r, (bottom - (c.y() + c.h() + 6) - 2 * 14) / 2);
+        if (r < 22) return;
+        for (int col = 0; col < cards.size(); col++) {
+            Card c = cards.get(col);
+            int top = c.y() + c.h() + 6;
+            ring(ctx, col == 0 ? start : edit, hovered != null && hovered[5] == col ? hovered[4] : -1,
+                    c.x() + colW / 2, top + 14 + r, r, c.x());
+        }
+    }
+
+    private void ring(GuiGraphicsExtractor ctx, List<String> ids, int lit, int cx, int cy, int r, int left) {
+        int n = ids.size(), inner = r * 2 / 5;
         double slice = 2 * Math.PI / n;
         for (int dy = -r; dy < r; dy++) {
             int runStart = 0, runColor = 0;

@@ -24,8 +24,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 
 public class SettingsScreen extends ControlScreen {
-    private static final int M = 6, GAP = 8, ROW = 22, HEAD = 16, INSET = 5, GROUP_GAP = 6, CTRL = 72, FOOTER = 30;
-    private static final int CARD = 0xC015181D, EDGE = 0xFF3A424D, HEADING = 0xFFFFFFFF, LABEL = 0xFFC8CED6;
+    private static final int M = 6, GAP = 8, ROW = 22, HEAD = 16, INSET = 5, GROUP_GAP = 6, CTRL = 72, FOOTER = 36;
+    private static final int CARD = 0xF015181D, EDGE = 0xFF3A424D, HEADING = 0xFFFFFFFF, LABEL = 0xFFC8CED6;
     private static String defaults;
 
     private final Screen parent;
@@ -33,7 +33,7 @@ public class SettingsScreen extends ControlScreen {
     private record Card(int x, int y, int h, String heading) {}
     private final List<Label> labels = new ArrayList<>();
     private final List<Card> cards = new ArrayList<>();
-    private int colW, rowX, rowY;
+    private int colW, rowX, rowY, top;
     private Button reset;
 
     public SettingsScreen(Screen parent) {
@@ -56,7 +56,7 @@ public class SettingsScreen extends ControlScreen {
         colW = Math.min(220, (width - 2 * M - GAP) / 2);
         int left = (width - 2 * colW - GAP) / 2, right = left + colW + GAP;
         int colH = Math.max(cardH(4) + cardH(2), cardH(3) + cardH(3)) + GROUP_GAP;
-        int top = Math.max(24, 24 + (height - 30 - FOOTER - colH) / 2);
+        top = Math.max(24, 24 + (height - 30 - FOOTER - colH) / 2);
 
         card(left, top, 4, tr("curvegen.screen.settings_hologram"));
         number(tr("curvegen.screen.handle_size_blocks"), tr("curvegen.screen.size_of_the_handles_you_drag_in_the_world"),
@@ -182,7 +182,7 @@ public class SettingsScreen extends ControlScreen {
             ctx.text(font, c.heading, c.x + INSET, c.y + 3, HEADING, false);
         }
         super.extractRenderState(ctx);
-        ctx.centeredText(font, title, width / 2, 9, 0xFFFFFFFF);
+        ctx.centeredText(font, title, width / 2, Math.max(9, top - 18), 0xFFFFFFFF);
         int mx = ctx.mouseX(), my = ctx.mouseY();
         for (Label l : labels) {
             String text = l.text;

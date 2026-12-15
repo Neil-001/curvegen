@@ -307,7 +307,7 @@ public class PatternLibraryScreen extends Screen {
             Saved other = PatternStore.find(name);
             if (other != null && other != s) return new NameDialogScreen.Check(false, tr("curvegen.screen.rename"), tr("curvegen.patterns.name_used"));
             return new NameDialogScreen.Check(true, tr("curvegen.screen.rename"), null);
-        }, name -> { PatternStore.rename(s, name); refilter(); }));
+        }, name -> { PatternStore.rename(s, name); refilter(); }).requireChange());
     }
 
     private void delete(Saved s) {

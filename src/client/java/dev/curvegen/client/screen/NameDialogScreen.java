@@ -24,7 +24,7 @@ public class NameDialogScreen extends Screen {
     private final Function<String, Check> check;
     private final BiConsumer<String, Boolean> onConfirm;
     private final String optionLabel, optionTip;
-    private boolean option = true;
+    private boolean option = true, requireChange, unchanged;
     private EditBox field;
     private Button confirm;
     private Check state;
@@ -43,6 +43,12 @@ public class NameDialogScreen extends Screen {
         super(Component.literal(title));
         this.parent = parent; this.initial = initial; this.check = check; this.onConfirm = onConfirm;
         this.optionLabel = optionLabel; this.optionTip = optionTip;
+    }
+
+    /** Greys out the confirm button while the name still matches the initial one, as for a rename. */
+    public NameDialogScreen requireChange() {
+        requireChange = true;
+        return this;
     }
 
     private int h() { return HEADER + 74 + (optionLabel != null ? OPTION_H : 0); }
@@ -76,7 +82,10 @@ public class NameDialogScreen extends Screen {
     }
 
     private void refresh() {
-        state = check.apply(field.getValue().trim());
+        String name = field.getValue().trim();
+        state = check.apply(name);
+        unchanged = requireChange && name.equals(initial.trim());
+        if (unchanged) state = new Check(false, state.confirmLabel(), tr("curvegen.screen.type_a_different_name_to_rename"));
         confirm.active = state.allowed();
         confirm.setMessage(Component.literal(state.confirmLabel()));
         confirm.setTooltip(state.allowed() || state.note() == null ? null : Tooltip.create(Component.literal(state.note())));
@@ -98,7 +107,7 @@ public class NameDialogScreen extends Screen {
     public void extractRenderState(GuiGraphicsExtractor ctx) {
         frame(ctx, parent, font, width, height, x0(), y0(), h(), title, BAND);
         String note = state == null || state.note() == null ? tr("curvegen.screen.enter_confirms_esc_cancels") : state.note();
-        int color = state == null || state.note() == null ? NOTE : state.allowed() ? WARN : ERROR;
+        int color = state == null || state.note() == null || unchanged ? NOTE : state.allowed() ? WARN : ERROR;
         ctx.text(font, font.plainSubstrByWidth(note, W - 2 * PAD), x0() + PAD, fieldY() + 24, color, false);
         if (optionLabel != null)
             ctx.text(font, font.plainSubstrByWidth(optionLabel, W - 3 * PAD - OPTION_W), x0() + PAD, fieldY() + 42, 0xFFC8CED6, false);

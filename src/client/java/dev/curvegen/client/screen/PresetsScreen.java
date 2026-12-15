@@ -430,7 +430,7 @@ public class PresetsScreen extends Screen {
             Preset other = PresetStore.find(gen, name);
             if (other != null && other != p) return new NameDialogScreen.Check(false, tr("curvegen.screen.rename"), tr("curvegen.screen.another_preset_already_has_this_name"));
             return new NameDialogScreen.Check(true, tr("curvegen.screen.rename"), null);
-        }, name -> { PresetStore.rename(p, name); select(p); refilter(); }));
+        }, name -> { PresetStore.rename(p, name); select(p); refilter(); }).requireChange());
     }
 
     private void delete(Preset p) {
