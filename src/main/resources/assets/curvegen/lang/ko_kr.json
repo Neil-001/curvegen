@@ -62,6 +62,8 @@
   "curvegen.radial.unsupported": "아직 이 도형을 월드에 배치할 수 없습니다.",
   "curvegen.editor.permission_hint": "배치하려면 관리자 권한이 필요합니다.",
   "curvegen.radial.always_on": "항상 켜짐",
+  "curvegen.radial.block_tip": "%s. 클릭하면 다른 블록을 고르고, 스크롤하면 이 종류를 켜거나 끕니다.",
+  "curvegen.radial.block_tip_full": "%s. 클릭하면 다른 블록을 고릅니다.",
   "curvegen.option.on": "켜짐",
   "curvegen.option.off": "꺼짐",
   "curvegen.radial.start": "도형 만들기",
