@@ -100,7 +100,6 @@ public class PresetsScreen extends Screen {
     @Override
     protected void init() {
         search = new EditBox(font, listX(), 26, listW(), 20, Component.translatable("curvegen.screen.search"));
-        search.setHint(Component.translatable("curvegen.screen.search_presets").withColor(0x8A94A0));
         search.setValue(query);
         search.setResponder(v -> { query = v; scroll = 0; refilter(); });
         addRenderableWidget(search);
@@ -277,8 +276,9 @@ public class PresetsScreen extends Screen {
                 : tr("curvegen.screen.this_preset_was_saved_without_blocks"))));
         super.extractRenderState(ctx);
         ctx.centeredText(font, title, width / 2, 9, 0xFFFFFFFF);
-        if (search.isFocused() && search.getValue().isEmpty())
-            ctx.text(font, tr("curvegen.screen.search_presets"), search.getX() + 12, search.getY() + 6, 0xFF8A94A0, false);
+        // Drawn here rather than as the box's hint, which shows or hides with an edit mode the screen can't see.
+        if (search.getValue().isEmpty())
+            ctx.text(font, tr("curvegen.screen.search_presets"), search.getX() + (search.isFocused() ? 12 : 4), search.getY() + 6, 0xFF8A94A0, false);
 
         int x0 = listX(), x1 = x0 + listW(), top = listTop();
         ctx.fill(x0, top, x1, listBottom(), PANEL);

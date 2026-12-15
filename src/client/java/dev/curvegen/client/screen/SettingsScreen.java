@@ -14,6 +14,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.CycleButton;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.Screen;
@@ -33,6 +34,18 @@ public class SettingsScreen extends ControlScreen {
     private record Card(int x, int y, int h, String heading) {}
     private final List<Label> labels = new ArrayList<>();
     private final List<Card> cards = new ArrayList<>();
+    /** A number field whose text is unapplied when it isn't a number in range. */
+    private record NumberField(EditBox field, double min, double max) {
+        boolean unapplied() {
+            try {
+                double d = Double.parseDouble(field.getValue().trim());
+                return !Double.isFinite(d) || d < min || d > max;
+            } catch (NumberFormatException _) {
+                return true;
+            }
+        }
+    }
+    private final List<NumberField> numbers = new ArrayList<>();
     private int colW, rowX, rowY, top;
     private Button reset;
 
@@ -52,6 +65,7 @@ public class SettingsScreen extends ControlScreen {
             ModSettings.read(current);
         }
         labels.clear();
+        numbers.clear();
         cards.clear();
         colW = Math.min(220, (width - 2 * M - GAP) / 2);
         int left = (width - 2 * colW - GAP) / 2, right = left + colW + GAP;
@@ -129,12 +143,14 @@ public class SettingsScreen extends ControlScreen {
                         double step, double min, double max, double scale, boolean integer) {
         DoubleSupplier shown = () -> get.getAsDouble() * scale;
         String value = integer ? String.valueOf(Math.round(shown.getAsDouble())) : coord(shown.getAsDouble());
-        spin(controlX(), rowY, CTRL, 20, value, v -> {
+        EditBox field = spin(controlX(), rowY, CTRL, 20, value, v -> {
             try {
                 double d = Double.parseDouble(v.trim());
                 if (Double.isFinite(d)) set.accept(Math.max(min, Math.min(max, integer ? Math.rint(d) : d)) / scale);
             } catch (NumberFormatException _) { }
-        }, shown, step, min, max, () -> true, integer).setTooltip(Tooltip.create(Component.literal(tip)));
+        }, shown, step, min, max, () -> true, integer);
+        field.setTooltip(Tooltip.create(Component.literal(tip)));
+        numbers.add(new NumberField(field, min, max));
         label(label, tip);
     }
 
@@ -176,7 +192,8 @@ public class SettingsScreen extends ControlScreen {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor ctx) {
-        boolean changed = !ModSettings.write().equals(defaults);
+        // Text the setting ignored, such as a cleared field, also counts as a change that Reset can undo.
+        boolean changed = !ModSettings.write().equals(defaults) || numbers.stream().anyMatch(NumberField::unapplied);
         reset.active = changed;
         reset.setTooltip(Tooltip.create(Component.translatable(changed
                 ? "curvegen.screen.restores_every_setting_on_this_screen" : "curvegen.screen.every_setting_is_already_at_its_default")));
