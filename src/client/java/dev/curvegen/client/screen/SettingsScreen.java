@@ -89,7 +89,7 @@ public class SettingsScreen extends ControlScreen {
                 ModSettings.radialRound, v -> Component.translatable(v ? "curvegen.screen.round" : "curvegen.screen.stretched"), v -> ModSettings.radialRound = v);
         String orderTip = tr(ModSettings.radialOrder.isEmpty()
                 ? "curvegen.screen.the_wedges_are_in_their_default_order" : "curvegen.screen.the_wedges_are_in_a_custom_order");
-        Button order = Button.builder(Component.translatable(ModSettings.radialOrder.isEmpty() ? "curvegen.screen.order_default" : "curvegen.screen.order_custom"),
+        Button order = Button.builder(Component.translatable("curvegen.screen.edit_order"),
                 _ -> minecraft.gui.setScreen(new WedgeOrderScreen(this))).bounds(controlX(), rowY, CTRL, 20).build();
         row(tr("curvegen.screen.wedge_order"), orderTip, order);
 

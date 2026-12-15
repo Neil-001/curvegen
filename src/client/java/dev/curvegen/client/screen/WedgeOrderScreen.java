@@ -14,7 +14,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
 public class WedgeOrderScreen extends ControlScreen {
-    private static final int M = 6, GAP = 8, CARD_TOP = 34, HEAD = 16, INSET = 4, ARROW_W = 20;
+    private static final int M = 6, GAP = 8, CARD_TOP = 38, HEAD = 16, INSET = 4, ARROW_W = 20;
     private static final int CARD = 0xC015181D, EDGE = 0xFF3A424D, STRIPE = 0x14FFFFFF, HOVER = 0x28FFFFFF;
     private int row, rowH, colW, left;
 
@@ -113,16 +113,16 @@ public class WedgeOrderScreen extends ControlScreen {
         for (Label l : labels) ctx.text(font, l.text, l.x, l.y, l.color, false);
     }
 
-    /** Sketches the menu in the space under the shorter column: the hovered row's column, or the first, with the hovered wedge lit. */
+    /** Sketches the menu under the shorter column: the hovered row's column, or the first, with the hovered wedge lit. */
     private void ring(GuiGraphicsExtractor ctx, int[] hovered) {
-        int top = CARD_TOP + cards.getFirst().h() + 8, bottom = height - 34;
-        int r = Math.min(56, (Math.min(bottom - top - 12, colW) - 4) / 2);
-        if (r < 30) return;
-        List<String> ids = hovered != null && hovered[5] == 1 ? edit : start;
-        int lit = hovered == null ? -1 : hovered[4], n = ids.size(), inner = r * 9 / 20;
+        int top = CARD_TOP + cards.getFirst().h() + 6, bottom = height - 32;
+        int r = Math.min(40, (bottom - top - 12 - 2 * 12) / 2);
+        if (r < 24) return;
+        boolean editing = hovered != null && hovered[5] == 1;
+        List<String> ids = editing ? edit : start;
+        int lit = hovered == null ? -1 : hovered[4], n = ids.size(), inner = r * 2 / 5;
         int cx = left + colW / 2, cy = top + 12 + (bottom - top - 12) / 2;
-        ctx.centeredText(font, tr(hovered != null && hovered[5] == 1 ? "curvegen.screen.while_a_shape_is_out" : "curvegen.screen.before_a_shape_is_out"),
-                cx, cy - r - 12, 0xFF9AA5B3);
+        ctx.centeredText(font, tr(editing ? "curvegen.screen.while_a_shape_is_out" : "curvegen.screen.before_a_shape_is_out"), cx, top, 0xFF9AA5B3);
         double slice = 2 * Math.PI / n;
         for (int dy = -r; dy < r; dy++) {
             int runStart = 0, runColor = 0;
@@ -130,9 +130,10 @@ public class WedgeOrderScreen extends ControlScreen {
                 int color = 0;
                 double px = dx + 0.5, py = dy + 0.5, d = Math.hypot(px, py);
                 if (dx < r && d <= r && d >= inner) {
-                    double a = Math.atan2(px, -py);
-                    int i = (int) Math.floor((a + slice / 2 + 2 * Math.PI) / slice) % n;
-                    color = i == lit ? 0xFF3F6FB8 : i % 2 == 0 ? 0xFF2C343E : 0xFF222930;
+                    double a = (Math.atan2(px, -py) + slice / 2 + 2 * Math.PI) % (2 * Math.PI);
+                    int i = (int) (a / slice) % n;
+                    double edge = Math.min(a - i * slice, (i + 1) * slice - a) * d;
+                    color = edge < 0.8 ? 0xFF15181D : i == lit ? 0xFF3F6FB8 : i % 2 == 0 ? 0xFF39424E : 0xFF2C333C;
                 }
                 if (color != runColor) {
                     if (runColor != 0) ctx.fill(cx + runStart, cy + dy, cx + dx, cy + dy + 1, runColor);
@@ -142,11 +143,26 @@ public class WedgeOrderScreen extends ControlScreen {
         }
         int mid = (r + inner) / 2;
         for (int i = 0; i < n; i++) {
-            double a = i * slice;
+            double a = i * slice, sin = Math.sin(a), cos = Math.cos(a);
+            int color = i == lit ? 0xFFFFFFFF : 0xFFC8CED6;
             String num = String.valueOf(i + 1);
-            ctx.text(font, num, cx + (int) Math.round(Math.sin(a) * mid) - font.width(num) / 2 + 1, cy - (int) Math.round(Math.cos(a) * mid) - 3,
-                    i == lit ? 0xFFFFFFFF : 0xFFC8CED6, false);
+            ctx.text(font, num, cx + (int) Math.round(sin * mid) - font.width(num) / 2 + 1, cy - (int) Math.round(cos * mid) - 3, color, false);
+            int lx = cx + (int) Math.round(sin * (r + 4)), ly = cy - (int) Math.round(cos * (r + 4)) - 4;
+            String name = tr(Radial.name(ids.get(i)));
+            if (Math.abs(sin) < 0.3) {
+                name = fit(name, colW);
+                ctx.text(font, name, lx - font.width(name) / 2, cos > 0 ? ly - 6 : ly + 6, color, false);
+            } else if (sin > 0) {
+                ctx.text(font, fit(name, left + colW - lx), lx, ly, color, false);
+            } else {
+                name = fit(name, lx - left);
+                ctx.text(font, name, lx - font.width(name), ly, color, false);
+            }
         }
+    }
+
+    private String fit(String s, int w) {
+        return font.width(s) <= w ? s : font.plainSubstrByWidth(s, Math.max(0, w - font.width("…"))) + "…";
     }
 
     @Override

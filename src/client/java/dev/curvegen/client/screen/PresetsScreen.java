@@ -418,6 +418,7 @@ public class PresetsScreen extends Screen {
     }
 
     private void rename(Preset p) {
+        select(p);
         minecraft.gui.setScreen(new NameDialogScreen(this, tr("curvegen.screen.rename_preset"), p.name, name -> {
             if (name.isEmpty()) return new NameDialogScreen.Check(false, tr("curvegen.screen.rename"), tr("curvegen.screen.type_a_name_for_the_preset"));
             Preset other = PresetStore.find(gen, name);
@@ -427,6 +428,7 @@ public class PresetsScreen extends Screen {
     }
 
     private void delete(Preset p) {
+        select(p);
         minecraft.gui.setScreen(new ConfirmDialogScreen(this, Component.translatable("curvegen.screen.delete_preset"),
                 Component.translatable("curvegen.screen.delete_the_preset_s_this_can_t_be_undone", p.name),
                 Component.translatable("curvegen.screen.delete"), () -> {

@@ -16,7 +16,7 @@ import net.minecraft.util.FormattedCharSequence;
 
 /** A modal over its parent that asks before a destructive action. Cancel has the initial focus. */
 public class ConfirmDialogScreen extends Screen {
-    private static final int DANGER = 0xFFFF7A7A, LINE = 10;
+    private static final int DANGER = 0xFFFF8F8F, DANGER_BAND = 0xFF4A2A30, LINE = 10;
 
     private final Screen parent;
     private final Component message, confirmLabel;
@@ -51,7 +51,7 @@ public class ConfirmDialogScreen extends Screen {
     @Override
     public void extractRenderState(GuiGraphicsExtractor ctx) {
         int x = x0(), y = y0();
-        NameDialogScreen.frame(ctx, parent, font, width, height, x, y, h(), title);
+        NameDialogScreen.frame(ctx, parent, font, width, height, x, y, h(), title, DANGER_BAND);
         for (int i = 0; i < lines.size(); i++)
             ctx.text(font, lines.get(i), x + PAD, y + HEADER + 10 + i * LINE, 0xFFE4E9EF, false);
         for (var d : children()) if (d instanceof Renderable r) r.extractRenderState(ctx);
