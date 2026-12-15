@@ -4,6 +4,9 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import dev.curvegen.client.screen.RadialScreen;
+import dev.curvegen.core.Pieces.Family;
+import dev.curvegen.core.ShapeSettings;
 import dev.curvegen.core.paint.Paint;
 import java.awt.image.BufferedImage;
 import java.io.InputStream;
@@ -16,6 +19,7 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import javax.imageio.ImageIO;
@@ -323,6 +327,25 @@ class RadialTest {
     }
 
     @Test
+    void theFooterClearsTheLabelsAtBothLineCountsWithoutMovingItsBottom() {
+        for (int[] screen : SCREENS) {
+            int width = screen[0], height = screen[1];
+            if (width < 427) continue;
+            for (int n = 1; n <= Radial.MAX_WEDGES; n++) {
+                int[][] labels = Radial.layout(n, width, height).at();
+                int low = Arrays.stream(labels).mapToInt(a -> height / 2 + a[1] + Radial.LABEL_H).max().orElseThrow();
+                int bottom = RadialScreen.footerBottom(height, labels);
+                String where = width + " wide, " + n + " wedges";
+                for (int lines : new int[]{1, 2}) {
+                    int top = bottom - lines * 10 - 3;
+                    assertTrue(top >= low + 2 && bottom + 1 < height, where);
+                }
+                assertEquals(height - (height - low >= 50 ? 25 : 2), bottom, where);
+            }
+        }
+    }
+
+    @Test
     void labelsSitEvenlyOutsideTheRingAndApart() {
         for (int[] screen : new int[][]{{427, 240}, {640, 360}, {960, 540}})
             for (int n = 1; n <= Radial.MAX_WEDGES; n++) {
@@ -465,6 +488,37 @@ class RadialTest {
             }
         }
         return advance;
+    }
+
+    @Test
+    void fixedShapeAndBlockLabelsFitTheWedgeOrOneFooterLine() throws Exception {
+        Map<Integer, Integer> advance = fontAdvances();
+        Set<String> keys = new LinkedHashSet<>(List.of("curvegen.editor.add_point", "curvegen.editor.remove_point", "curvegen.radial.always_on"));
+        for (Family family : Family.values())
+            if (family != Family.AIR) keys.add("curvegen.family." + family.name().toLowerCase(Locale.ROOT));
+        ShapeSettings settings = new ShapeSettings();
+        for (ShapeSettings.Gen gen : ShapeSettings.Gen.values()) {
+            keys.add("curvegen.radial.kind." + gen.name().toLowerCase(Locale.ROOT));
+            settings.gen = gen;
+            for (Option option : settings.is3d() ? Edit3D.options(settings) : Edit2D.options(settings)) {
+                keys.add(option.label());
+                if (option instanceof Option.Cycler c) keys.addAll(c.names());
+            }
+        }
+        try (var files = Files.list(Path.of("../src/main/resources/assets/curvegen/lang"))) {
+            for (Path f : files.sorted().toList()) {
+                JsonObject lang = JsonParser.parseString(Files.readString(f)).getAsJsonObject();
+                for (String key : keys) {
+                    assertTrue(lang.has(key), f.getFileName() + " has " + key);
+                    String text = lang.get(key).getAsString();
+                    int width = text.codePoints().map(cp -> advance.getOrDefault(cp, 9)).sum();
+                    boolean status = key.equals("curvegen.choice.on") || key.equals("curvegen.choice.off");
+                    int room = status || key.startsWith("curvegen.family.") || key.equals("curvegen.radial.always_on")
+                            ? Radial.LABEL_W - 26 : Radial.LABEL_W - 8;
+                    if (width > room) assertTrue(!status && width <= 427 - 12, f.getFileName() + " " + text);
+                }
+            }
+        }
     }
 
     @Test

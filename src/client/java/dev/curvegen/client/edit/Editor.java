@@ -426,7 +426,7 @@ public final class Editor {
         if (drag != null) endDrag();
         record();
         S.overwrite = !S.overwrite;
-        Placement.say(Lang.component("curvegen.editor.replace_status", Lang.component(S.overwrite ? "curvegen.editor.on" : "curvegen.editor.off")));
+        Placement.say(Lang.component("curvegen.editor.replace_status", Lang.optionStatus(S.overwrite)));
     }
 
     public static void toggleCarve() {
@@ -434,7 +434,7 @@ public final class Editor {
         record();
         S.carve = !S.carve;
         if (S.carve && shape.solveUsesCarve()) dirty = true;
-        Placement.say(Lang.component("curvegen.editor.carve_status", Lang.component(S.carve ? "curvegen.editor.on" : "curvegen.editor.off")));
+        Placement.say(Lang.component("curvegen.editor.carve_status", Lang.optionStatus(S.carve)));
     }
 
     public static void toggleLock() {
@@ -997,8 +997,8 @@ public final class Editor {
         StepHold.renderBar(dc);
         boolean info = ModSettings.showShapeInfo, hints = ModSettings.showKeyHints;
         HudPanel panel = new HudPanel();
-        if (info) panel.title(shape.describe());
-        if (info && !locked) panel.note(Lang.tr("curvegen.editor.unlocked"), HudPanel.NOTICE);
+        if (info) panel.title(describe());
+        if (!Placement.canPlace(mc)) panel.note(Lang.tr("curvegen.editor.permission_edit"), HudPanel.ERROR);
         if (hologram != null && hologram.error != null) panel.note(Lang.text(hologram.error), HudPanel.ERROR);
         else if (hologram == null) panel.note(Lang.tr("curvegen.editor.working"), HudPanel.TEXT);
         else {
@@ -1007,7 +1007,7 @@ public final class Editor {
                     ? (skipped > 0 ? "curvegen.editor.counts_carve_skipped" : "curvegen.editor.counts_carve")
                     : (skipped > 0 ? "curvegen.editor.counts_skipped" : "curvegen.editor.counts"),
                     hologram.placing(), skipped, hologram.clearing());
-            boolean updating = dirty || job != null;
+            boolean updating = dirty || job != null || painting();
             // The idle counts decide where they sit, so the card keeps its height during each solve.
             String idle = what, busy = Lang.tr("curvegen.editor.updating");
             if (!info) what = updating ? busy : "";
@@ -1017,8 +1017,8 @@ public final class Editor {
             if (hologram.size() > VERY_LARGE)
                 panel.note(Lang.tr("curvegen.editor.million_blocks", String.format(java.util.Locale.ROOT, "%.1f", hologram.size() / 1e6)), HudPanel.NOTICE);
         }
+        if (info && !locked) panel.note(Lang.tr("curvegen.editor.unlocked"), HudPanel.NOTICE);
         if (info && S.paint.on()) panel.note(paintNote(), HudPanel.MUTED);
-        if (!Placement.canPlace(mc)) panel.note(Lang.tr("curvegen.editor.permission_edit"), HudPanel.ERROR);
 
         if (hints) {
             boolean points = locked && !shape.points().isEmpty();
@@ -1082,6 +1082,6 @@ public final class Editor {
     private static HudPanel.Token cap(KeyMapping k) { return HudPanel.key(key(k)); }
 
     private static HudPanel.Token toggle(boolean on) {
-        return on ? HudPanel.value(Lang.tr("curvegen.editor.on"), HudPanel.ON) : HudPanel.value(Lang.tr("curvegen.editor.off"), HudPanel.MUTED);
+        return HudPanel.value(Lang.optionStatus(on).getString(), on ? HudPanel.ON : HudPanel.MUTED);
     }
 }
