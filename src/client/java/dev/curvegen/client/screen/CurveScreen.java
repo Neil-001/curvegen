@@ -1487,6 +1487,14 @@ public class CurveScreen extends ControlScreen {
         @Override
         public void onPress(InputWithModifiers input) { flip(); }
 
+        /** Scrolling flips it, as it does the labelled toggle. */
+        @Override
+        public boolean mouseScrolled(double mx, double my, double sx, double sy) {
+            if (sy == 0) return false;
+            flip();
+            return true;
+        }
+
         @Override
         protected void extractContents(GuiGraphicsExtractor ctx) {
             extractDefaultSprite(ctx);
