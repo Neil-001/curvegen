@@ -203,8 +203,8 @@ public class MixChooserScreen extends Screen {
     @Override
     public void extractRenderState(GuiGraphicsExtractor ctx) {
         int mx = ctx.mouseX(), my = ctx.mouseY();
-        // The hint hides while the box has focus, so show it as a suggestion until the player types.
-        search.setSuggestion(query.isEmpty() && search.isFocused() ? tr("curvegen.paint.mix_search") : null);
+        // The hint hides while the box has focus, so show it as a suggestion until the player types. The space clears the cursor.
+        search.setSuggestion(query.isEmpty() && search.isFocused() ? " " + tr("curvegen.paint.mix_search") : null);
         super.extractRenderState(ctx);
         ctx.text(font, title, listX() - 2, top() - 16, 0xFFFFFFFF);
         int x0 = listX(), edge = x0 + listW(), x1 = edge - (rows.size() > visible() ? 6 : 0), hover = rowAt(mx, my);
@@ -230,7 +230,7 @@ public class MixChooserScreen extends Screen {
             else drawSwatch(ctx, m, x0 + 4, y + (ROW - SWATCH) / 2, SWATCH);
             String n = name(m), count = m.paletteSize() == 1 ? tr("curvegen.paint.mix_count_one") : tr("curvegen.paint.mix_count", m.paletteSize());
             int sw = font.width(count), room = x1 - x0 - SWATCH - 14 - sw - 8;
-            if (m.equals(current)) room = PatternLibraryScreen.drawInUse(ctx, font, x1 - 5 - sw - 8, y) - 6 - (x0 + SWATCH + 10);
+            if (m.equals(current)) room = PatternLibraryScreen.drawInUse(ctx, font, x0 + SWATCH + 10, x1 - 5 - sw - 8, y) - (x0 + SWATCH + 10);
             if (font.width(n) > room) n = font.plainSubstrByWidth(n, room - font.width("…")) + "…";
             ctx.text(font, n, x0 + SWATCH + 10, y + 7, PatternLibraryScreen.TEXT, false);
             ctx.text(font, count, x1 - 5 - sw, y + 7, PatternLibraryScreen.MUTED, false);
@@ -260,6 +260,8 @@ public class MixChooserScreen extends Screen {
         if (row < 0 || rows.get(row).mix == null || event.button() != InputConstants.MOUSE_BUTTON_LEFT) return false;
         boolean again = rows.get(row).mix.equals(selected);
         select(row);
+        // Return focus to the search box, so Enter uses the row instead of pressing a button clicked earlier.
+        setFocused(search);
         if (doubled && again) { if (useButton.active) use(); else onClose(); }
         return true;
     }

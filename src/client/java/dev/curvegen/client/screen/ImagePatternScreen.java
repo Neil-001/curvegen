@@ -40,8 +40,8 @@ class ImagePatternScreen extends ControlScreen {
     private int x0() { return (width - W) / 2; }
     /** The preview's height in the box, which follows the picture's shape. */
     private int previewH() { return Math.max(1, PREVIEW * image.height / Math.max(image.width, image.height)); }
-    /** Tall enough for the right column's note line, or for a tall picture's preview, above the buttons. */
-    private int h() { return Math.max(158, 70 + previewH()); }
+    /** Tall enough for the right column's two-line note, or for a tall picture's preview, above the buttons. */
+    private int h() { return Math.max(168, 70 + previewH()); }
     private int y0() { return (height - h()) / 2; }
     private int colX() { return x0() + 20 + PREVIEW; }
     private int colW() { return W - 30 - PREVIEW; }
@@ -131,15 +131,31 @@ class ImagePatternScreen extends ControlScreen {
         if (widthOk() && preview != null) drawFitted(ctx, preview, fx, fy, dw, dh);
         ctx.text(font, tr("curvegen.screen.name"), cx, y + 24, PatternLibraryScreen.MUTED, false);
         int fieldX = widthField.getX();
-        ctx.text(font, font.plainSubstrByWidth(tr("curvegen.image.width"), fieldX - cx - 6), cx, y + 66, PatternLibraryScreen.TEXT, false);
+        int mx = ctx.mouseX(), my = ctx.mouseY();
+        String tip = line(ctx, tr("curvegen.image.width"), cx, y + 66, fieldX - cx - 6, PatternLibraryScreen.TEXT, mx, my);
         if (widthOk()) {
             String size = tr("curvegen.image.size", cells, ImagePattern.heightFor(image.width, image.height, cells));
-            ctx.text(font, font.plainSubstrByWidth(size, colW()), cx, y + 90, PatternLibraryScreen.MUTED, false);
+            tip = first(tip, line(ctx, size, cx, y + 90, colW(), PatternLibraryScreen.MUTED, mx, my));
         }
-        ctx.text(font, font.plainSubstrByWidth(tr("curvegen.image.source", image.width, image.height), colW()), cx, y + 102, PatternLibraryScreen.MUTED, false);
-        if (note != null) ctx.text(font, font.plainSubstrByWidth(note, colW()), cx, y + 116, noteOk ? 0xFFE0C07A : PatternLibraryScreen.ERROR, false);
+        tip = first(tip, line(ctx, tr("curvegen.image.source", image.width, image.height), cx, y + 102, colW(), PatternLibraryScreen.MUTED, mx, my));
+        if (note != null) {
+            TwoLines two = TwoLines.of(font, note, colW());
+            for (int k = 0; k < two.lines().size(); k++)
+                ctx.text(font, two.lines().get(k), cx, y + 116 + 10 * k, noteOk ? 0xFFE0C07A : PatternLibraryScreen.ERROR, false);
+            if (two.cut() && mx >= cx && mx < cx + colW() && my >= y + 115 && my < y + 136) tip = first(tip, note);
+        }
         super.extractRenderState(ctx);
+        if (tip != null) ctx.setTooltipForNextFrame(font.split(Component.literal(tip), 220), mx, my);
     }
+
+    /** Draws one line, shortened with "…" to fit, and returns the whole text for a tooltip when it was cut and is hovered. */
+    private String line(GuiGraphicsExtractor ctx, String text, int x, int y, int w, int colour, int mx, int my) {
+        boolean cut = font.width(text) > w;
+        ctx.text(font, cut ? font.plainSubstrByWidth(text, w - font.width("…")) + "…" : text, x, y, colour, false);
+        return cut && mx >= x && mx < x + w && my >= y - 1 && my < y + 9 ? text : null;
+    }
+
+    private static String first(String a, String b) { return a != null ? a : b; }
 
     @Override
     public void extractBackground(GuiGraphicsExtractor ctx) { }

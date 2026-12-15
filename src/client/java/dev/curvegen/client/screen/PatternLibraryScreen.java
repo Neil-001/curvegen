@@ -109,12 +109,16 @@ public class PatternLibraryScreen extends Screen {
         ctx.fill(x, y, x + w, y + h, 0xFF1F252C);
     }
 
-    /** Draws an "In use" tag that ends at {@code end} and returns where it starts. */
-    static int drawInUse(GuiGraphicsExtractor ctx, Font font, int end, int y) {
+    /**
+     * Draws an "In use" tag that ends at {@code end} and returns where the row's name must end. Leaves the tag out
+     * when it would squeeze the name below 40 pixels, since the green bar and the tooltip still mark the row.
+     */
+    static int drawInUse(GuiGraphicsExtractor ctx, Font font, int nameX, int end, int y) {
         String tag = tr("curvegen.patterns.in_use");
         int x = end - font.width(tag);
+        if (x - 6 - nameX < 40) return end;
         ctx.text(font, tag, x, y + 7, IN_USE, false);
-        return x;
+        return x - 6;
     }
 
     static void frame(GuiGraphicsExtractor ctx, int x0, int y0, int x1, int y1, int argb) {
@@ -171,6 +175,8 @@ public class PatternLibraryScreen extends Screen {
         deleteButton = addRenderableWidget(Button.builder(Component.translatable("curvegen.screen.delete"), _ -> { Saved s = savedSelected(); if (s != null) delete(s); })
                 .bounds(listX() + listW() - aw, ay, aw, 20).build());
         refilter();
+        int row = selectedRow();
+        if (row >= scroll + visible()) scroll = row - visible() + 1;
     }
 
     /** Focuses the field even when the screen opened from the keyboard, where vanilla would move focus to the next widget. */
@@ -286,8 +292,8 @@ public class PatternLibraryScreen extends Screen {
         int hover = rowAt(mx, my);
         Pattern target = hover >= 0 ? patternAt(hover) : selected != null ? selected : S.paint.pattern;
         picture.poll(with(target));
-        // The hint hides while the box has focus, so show it as a suggestion until the player types.
-        search.setSuggestion(query.isEmpty() && search.isFocused() ? tr("curvegen.patterns.search") : null);
+        // The hint hides while the box has focus, so show it as a suggestion until the player types. The space clears the cursor.
+        search.setSuggestion(query.isEmpty() && search.isFocused() ? " " + tr("curvegen.patterns.search") : null);
         super.extractRenderState(ctx);
         ctx.text(font, title, listX(), 10, 0xFFFFFFFF);
 
@@ -310,7 +316,7 @@ public class PatternLibraryScreen extends Screen {
             boolean pinned = saved != null && saved.pinned;
             int sizeX = x1 - 5 - font.width(size), pinX = sizeX - 4 - ICON;
             int nameX = x0 + SWATCH + 10, right = icons ? iconX(0) - 4 : (pinned ? pinX : sizeX) - 6;
-            if (inUse && !icons) right = drawInUse(ctx, font, right, y) - 4;
+            if (inUse && !icons) right = drawInUse(ctx, font, nameX, right, y);
             String whole = null;
             if (font.width(n) > right - nameX) { whole = n; n = font.plainSubstrByWidth(n, right - nameX - font.width("…")) + "…"; }
             ctx.text(font, n, nameX, y + 7, TEXT, false);
@@ -366,8 +372,9 @@ public class PatternLibraryScreen extends Screen {
             for (int k = 0; k < lines.size(); k++)
                 ctx.text(font, lines.get(k), (hx0 + hx1 - font.width(lines.get(k))) / 2, ty + 10 * k, colour, false);
             if (mx >= hx0 && mx < hx1 && my >= hy && my < hy1) {
-                tip = dropProblem != null ? dropProblemTip : tr("curvegen.patterns.drop_hint_tip");
-                if (two.cut() && dropProblem == null) tip = hint + '\n' + '\n' + tip;
+                // Without Chroma Studio a drop is refused, so don't invite one.
+                tip = dropProblem != null ? dropProblemTip : can ? tr("curvegen.patterns.drop_hint_tip") : null;
+                if (two.cut() && dropProblem == null) tip = tip == null ? hint : hint + '\n' + '\n' + tip;
             }
         }
         if (tip != null) ctx.setTooltipForNextFrame(font.split(Component.literal(tip), 200), mx, my);
@@ -387,6 +394,8 @@ public class PatternLibraryScreen extends Screen {
         }
         boolean again = patternAt(row) == selected;
         select(row);
+        // Return focus to the search box, so Enter uses the row instead of pressing a button clicked earlier.
+        setFocused(search);
         if (doubled && again) { if (useButton.active) use(); else onClose(); }
         return true;
     }

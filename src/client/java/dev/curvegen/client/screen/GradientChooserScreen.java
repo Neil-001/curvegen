@@ -79,7 +79,16 @@ public class GradientChooserScreen extends Screen {
         useButton = MixChooserScreen.addButtons(this::addRenderableWidget, font, listX() + listW() + 2, listBottom() + 8, this::use, this::onClose);
         refreshUse();
         scroll = Math.max(0, Math.min(scroll, rows.size() - visible()));
+        int row = selected == null ? -1 : rows.indexOf(selected);
+        if (row >= scroll + visible()) scroll = row - visible() + 1;
     }
+
+    /**
+     * Focuses nothing, so Enter uses the selected row. When the screen opens from the keyboard, vanilla would focus
+     * the first active button, which is Cancel while the selection is already in use.
+     */
+    @Override
+    protected void setInitialFocus() { }
 
     private void refreshUse() {
         boolean inUse = selected != null && selected.equals(CurveGenClient.SETTINGS.paint.gradient);
@@ -129,7 +138,7 @@ public class GradientChooserScreen extends Screen {
             drawSwatch(ctx, g, x0 + 4, y + (ROW - SWATCH_H) / 2, SWATCH_W, SWATCH_H);
             String n = g.name, count = tr("curvegen.paint.gradient_steps", g.paletteSize());
             int sw = font.width(count), room = x1 - x0 - SWATCH_W - 14 - sw - 8;
-            if (g.equals(current)) room = PatternLibraryScreen.drawInUse(ctx, font, x1 - 5 - sw - 8, y) - 6 - (x0 + SWATCH_W + 10);
+            if (g.equals(current)) room = PatternLibraryScreen.drawInUse(ctx, font, x0 + SWATCH_W + 10, x1 - 5 - sw - 8, y) - (x0 + SWATCH_W + 10);
             if (font.width(n) > room) n = font.plainSubstrByWidth(n, room - font.width("…")) + "…";
             ctx.text(font, n, x0 + SWATCH_W + 10, y + 7, PatternLibraryScreen.TEXT, false);
             ctx.text(font, count, x1 - 5 - sw, y + 7, PatternLibraryScreen.MUTED, false);
@@ -160,6 +169,8 @@ public class GradientChooserScreen extends Screen {
         if (row < 0 || event.button() != InputConstants.MOUSE_BUTTON_LEFT) return false;
         boolean again = rows.get(row).equals(selected);
         select(row);
+        // Clear focus, so Enter uses the row instead of pressing a button clicked earlier.
+        setFocused(null);
         if (doubled && again) { if (useButton.active) use(); else onClose(); }
         return true;
     }
@@ -172,7 +183,7 @@ public class GradientChooserScreen extends Screen {
             case InputConstants.KEY_DOWN -> { if (!rows.isEmpty()) select(Math.min(rows.size() - 1, row + 1)); return true; }
             default -> { }
         }
-        if (MixChooserScreen.confirms(this, event)) { if (useButton.active) use(); else onClose(); return true; }
+        if (MixChooserScreen.confirms(this, event)) { if (useButton.active) use(); else if (selected != null) onClose(); return true; }
         return super.keyPressed(event);
     }
 
