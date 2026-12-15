@@ -8,20 +8,23 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
 public class WedgeOrderScreen extends ControlScreen {
-    private static final int M = 6, GAP = 8, TOP = 50;
-    private int row, rowH;
+    private static final int M = 6, GAP = 8, CARD_TOP = 34, HEAD = 16, INSET = 4, ARROW_W = 20;
+    private static final int CARD = 0xC015181D, EDGE = 0xFF3A424D, STRIPE = 0x14FFFFFF, HOVER = 0x28FFFFFF;
+    private int row, rowH, colW, left;
 
     private final Screen parent;
     private List<String> start, edit;
     private record Label(int x, int y, String text, int color) {}
+    private record Card(int x, int y, int h) {}
     private final List<Label> labels = new ArrayList<>();
+    private final List<Card> cards = new ArrayList<>();
+    private final List<int[]> rows = new ArrayList<>();
 
     public WedgeOrderScreen(Screen parent) {
         super(Component.translatable("curvegen.screen.radial_menu_wedge_order"));
@@ -33,11 +36,15 @@ public class WedgeOrderScreen extends ControlScreen {
     @Override
     protected void init() {
         labels.clear();
-        row = Math.min(22, (height - 30 - TOP) / Math.max(start.size(), edit.size()));
-        rowH = Math.min(20, row - 1);
-        int colW = Math.min(200, (width - 2 * M - GAP) / 2), left = (width - 2 * colW - GAP) / 2, right = left + colW + GAP;
-        column(left, colW, tr("curvegen.screen.before_a_shape_is_out"), start);
-        column(right, colW, tr("curvegen.screen.while_a_shape_is_out"), edit);
+        cards.clear();
+        rows.clear();
+        row = Math.min(22, (height - 34 - CARD_TOP - HEAD - INSET) / Math.max(start.size(), edit.size()));
+        rowH = Math.min(20, row - 2);
+        colW = Math.min(200, (width - 2 * M - GAP) / 2);
+        left = (width - 2 * colW - GAP) / 2;
+        int right = left + colW + GAP;
+        column(left, 0, tr("curvegen.screen.before_a_shape_is_out"), start);
+        column(right, 1, tr("curvegen.screen.while_a_shape_is_out"), edit);
 
         int by = height - 26, pad = 16, resetW = tw(tr("curvegen.screen.default_order")) + pad, doneW = tw(tr("curvegen.screen.done")) + pad + 8, end = right + colW;
         boolean custom = !ModSettings.radialOrder.isEmpty();
@@ -51,20 +58,28 @@ public class WedgeOrderScreen extends ControlScreen {
         addRenderableWidget(Button.builder(Component.translatable("curvegen.screen.done"), _ -> onClose()).bounds(end - doneW, by, doneW, 20).build());
     }
 
-    private void column(int x, int w, String heading, List<String> ids) {
-        labels.add(new Label(x, TOP - 12, heading, 0xFFFFFFFF));
+    private void column(int x, int col, String heading, List<String> ids) {
+        int top = CARD_TOP + HEAD;
+        cards.add(new Card(x, CARD_TOP, HEAD + ids.size() * row + INSET));
+        labels.add(new Label(x + 6, CARD_TOP + 4, heading, 0xFFFFFFFF));
         for (int k = 0; k < ids.size(); k++) {
-            int y = TOP + k * row, at = k;
-            labels.add(new Label(x + 4, y + (rowH - 8) / 2, (k + 1) + "  " + tr(Radial.name(ids.get(k))), 0xFFC8CED6));
-            AbstractButton up = arrow(x + w - 30, y, 14, rowH, true, () -> move(ids, at, -1));
-            AbstractButton down = arrow(x + w - 14, y, 14, rowH, false, () -> move(ids, at, 1));
+            int y = top + k * row, at = k, by = y + (row - rowH) / 2;
+            rows.add(new int[] {x + 1, y, x + colW - 1, y + row, k, col});
+            String name = tr(Radial.name(ids.get(k)));
+            labels.add(new Label(x + 6, y + (row - 8) / 2 + 1, String.valueOf(k + 1), 0xFF7F8A98));
+            labels.add(new Label(x + 20, y + (row - 8) / 2 + 1, name, 0xFFE4E9EF));
+            Button up = arrow(x + colW - INSET - 2 * ARROW_W - 2, by, "▲", "curvegen.screen.move_s_earlier", name, () -> move(ids, at, -1));
+            Button down = arrow(x + colW - INSET - ARROW_W, by, "▼", "curvegen.screen.move_s_later", name, () -> move(ids, at, 1));
             up.active = k > 0;
             down.active = k < ids.size() - 1;
             up.setTooltip(Tooltip.create(Component.translatable(up.active ? "curvegen.screen.move_this_wedge_earlier" : "curvegen.screen.this_wedge_is_already_first")));
             down.setTooltip(Tooltip.create(Component.translatable(down.active ? "curvegen.screen.move_this_wedge_later" : "curvegen.screen.this_wedge_is_already_last")));
-            addRenderableWidget(up);
-            addRenderableWidget(down);
         }
+    }
+
+    private Button arrow(int x, int y, String glyph, String narration, String name, Runnable action) {
+        return addRenderableWidget(Button.builder(Component.literal(glyph), _ -> action.run()).bounds(x, y, ARROW_W, rowH)
+                .createNarration(_ -> Component.translatable(narration, name)).build());
     }
 
     private void move(List<String> ids, int row, int by) {
@@ -79,10 +94,59 @@ public class WedgeOrderScreen extends ControlScreen {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor ctx) {
+        int mx = ctx.mouseX(), my = ctx.mouseY();
+        for (Card c : cards) {
+            ctx.fill(c.x, c.y, c.x + colW, c.y + c.h, CARD);
+            ctx.outline(c.x, c.y, colW, c.h, EDGE);
+            ctx.fill(c.x + 1, c.y + HEAD - 2, c.x + colW - 1, c.y + HEAD - 1, EDGE);
+        }
+        int[] hovered = null;
+        for (int[] r : rows) {
+            boolean over = mx >= r[0] && mx < r[2] && my >= r[1] && my < r[3];
+            if (over) hovered = r;
+            if (over || r[4] % 2 == 1) ctx.fill(r[0], r[1], r[2], r[3], over ? HOVER : STRIPE);
+        }
+        ring(ctx, hovered);
         super.extractRenderState(ctx);
-        ctx.centeredText(font, title, width / 2, 8, 0xFFFFFFFF);
+        ctx.centeredText(font, title, width / 2, 9, 0xFFFFFFFF);
         ctx.centeredText(font, tr("curvegen.screen.the_first_wedge_is_at_the_top_and_the"), width / 2, 21, 0xFF9AA5B3);
-        for (Label l : labels) ctx.text(font, l.text, l.x, l.y, l.color);
+        for (Label l : labels) ctx.text(font, l.text, l.x, l.y, l.color, false);
+    }
+
+    /** Sketches the menu in the space under the shorter column: the hovered row's column, or the first, with the hovered wedge lit. */
+    private void ring(GuiGraphicsExtractor ctx, int[] hovered) {
+        int top = CARD_TOP + cards.getFirst().h() + 8, bottom = height - 34;
+        int r = Math.min(56, (Math.min(bottom - top - 12, colW) - 4) / 2);
+        if (r < 30) return;
+        List<String> ids = hovered != null && hovered[5] == 1 ? edit : start;
+        int lit = hovered == null ? -1 : hovered[4], n = ids.size(), inner = r * 9 / 20;
+        int cx = left + colW / 2, cy = top + 12 + (bottom - top - 12) / 2;
+        ctx.centeredText(font, tr(hovered != null && hovered[5] == 1 ? "curvegen.screen.while_a_shape_is_out" : "curvegen.screen.before_a_shape_is_out"),
+                cx, cy - r - 12, 0xFF9AA5B3);
+        double slice = 2 * Math.PI / n;
+        for (int dy = -r; dy < r; dy++) {
+            int runStart = 0, runColor = 0;
+            for (int dx = -r; dx <= r; dx++) {
+                int color = 0;
+                double px = dx + 0.5, py = dy + 0.5, d = Math.hypot(px, py);
+                if (dx < r && d <= r && d >= inner) {
+                    double a = Math.atan2(px, -py);
+                    int i = (int) Math.floor((a + slice / 2 + 2 * Math.PI) / slice) % n;
+                    color = i == lit ? 0xFF3F6FB8 : i % 2 == 0 ? 0xFF2C343E : 0xFF222930;
+                }
+                if (color != runColor) {
+                    if (runColor != 0) ctx.fill(cx + runStart, cy + dy, cx + dx, cy + dy + 1, runColor);
+                    runStart = dx; runColor = color;
+                }
+            }
+        }
+        int mid = (r + inner) / 2;
+        for (int i = 0; i < n; i++) {
+            double a = i * slice;
+            String num = String.valueOf(i + 1);
+            ctx.text(font, num, cx + (int) Math.round(Math.sin(a) * mid) - font.width(num) / 2 + 1, cy - (int) Math.round(Math.cos(a) * mid) - 3,
+                    i == lit ? 0xFFFFFFFF : 0xFFC8CED6, false);
+        }
     }
 
     @Override
