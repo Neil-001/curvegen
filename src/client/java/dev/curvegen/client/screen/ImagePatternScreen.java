@@ -16,7 +16,7 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 
 class ImagePatternScreen extends ControlScreen {
-    private static final int W = 300, PREVIEW = 96;
+    private static final int W = 324, PREVIEW = 120;
     private final PatternLibraryScreen parent;
     private final ImageFile image;
     private final String initialName;
