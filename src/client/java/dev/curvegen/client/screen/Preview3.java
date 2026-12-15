@@ -77,9 +77,10 @@ final class Preview3 implements AutoCloseable {
 
     /**
      * Zooms a fitted view onto what is drawn, the occupied cells and the guide lines, instead of
-     * the grid's box, whose projected corners leave round shapes small. The grid uses the mesh's padding.
+     * the grid's box, whose projected corners leave round shapes small. The grid uses the mesh's padding;
+     * handles, which may be null, use the camera's own coordinates.
      */
-    void tighten(short[] grid, int nx, int ny, int nz, int air, int x0, int y0, int x1, int y1) {
+    void tighten(short[] grid, int nx, int ny, int nz, int air, List<double[]> handles, int x0, int y0, int x1, int y1) {
         double[] b = {Double.POSITIVE_INFINITY, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY, Double.NEGATIVE_INFINITY};
         Orbit v = shifted(cam, meshPad);
         // Each column's lowest and highest cells bound everything between them.
@@ -96,6 +97,7 @@ final class Preview3 implements AutoCloseable {
             for (double[] line : wires)
                 for (int p = 0; p + 2 < line.length; p += 3) grow(b, w.project(line[p], line[p + 1], line[p + 2]));
         }
+        if (handles != null) for (double[] h : handles) grow(b, cam.project(h[0], h[1], h[2]));
         if (b[0] > b[2]) return;
         double roomX = x1 - x0 - 24, roomY = y1 - y0 - 24, k = Math.min(roomX / Math.max(1, b[2] - b[0]), roomY / Math.max(1, b[3] - b[1]));
         k = Math.clamp(k, Orbit.MIN_SCALE / cam.scale, Orbit.MAX_SCALE / cam.scale);

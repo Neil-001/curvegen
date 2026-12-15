@@ -1143,9 +1143,9 @@ public class CurveScreen extends ControlScreen {
                 new BooleanSupplier[]{ALWAYS, ALWAYS, ALWAYS}, null);
         thickness(1, () -> S.sT, v -> S.sT = v, ALWAYS, null);
         short3(toggle(S.snap, M, r3(2), panelW, tr("curvegen.screen.snap_to_half_blocks"), v -> S.snap = v));
-        int colsW = tw(tr("curvegen.screen.columns")), gridW = (panelW - 26 - 7 - colsW) / 2;
+        int rowsW = tw(tr("curvegen.screen.rows")) + 5, colsW = tw(tr("curvegen.screen.columns")), gridW = (panelW - rowsW - 7 - colsW) / 2;
         label3(M, 3, tr("curvegen.screen.rows"));
-        whole(M + 26, 3, gridW, () -> S.sRows, v -> grid(v, S.sCols), Bezier3.MIN_GRID, Bezier3.MAX_GRID, ALWAYS, tr("curvegen.screen.surface_rows_hint", Bezier3.MIN_GRID, Bezier3.MAX_GRID), null);
+        whole(M + rowsW, 3, gridW, () -> S.sRows, v -> grid(v, S.sCols), Bezier3.MIN_GRID, Bezier3.MAX_GRID, ALWAYS, tr("curvegen.screen.surface_rows_hint", Bezier3.MIN_GRID, Bezier3.MAX_GRID), null);
         label3(M + panelW - gridW - colsW - 3, 3, tr("curvegen.screen.columns"));
         whole(M + panelW - gridW, 3, gridW, () -> S.sCols, v -> grid(S.sRows, v), Bezier3.MIN_GRID, Bezier3.MAX_GRID, ALWAYS, tr("curvegen.screen.surface_columns_hint", Bezier3.MIN_GRID, Bezier3.MAX_GRID), null);
         pointList3(4, S.sPts, S.sCols);
@@ -1225,9 +1225,26 @@ public class CurveScreen extends ControlScreen {
         if (liveFor == null || !S.same(liveFor)) {
             liveFor = S.copy();
             live3 = Shape3.of(liveFor);
-            preview3.wires(live3.error() == null ? live3.wireframe() : List.of(), live3.pad());
+            preview3.wires(live3.error() == null ? outlineOnly(live3.wireframe(), live3.pad()) : List.of(), live3.pad());
         }
         return live3;
+    }
+
+    /** Leaves out the control polygon or net, which the screen draws dashed in the handle colour as the 2D Bézier does. Wires sit {@code pad} cells from the points. */
+    private List<double[]> outlineOnly(List<double[]> wires, int pad) {
+        List<double[]> pts = points3();
+        if (pts == null) return wires;
+        List<double[]> out = new ArrayList<>();
+        for (double[] line : wires) {
+            boolean control = true;
+            for (int q = 0; q + 2 < line.length && control; q += 3) {
+                boolean found = false;
+                for (double[] c : pts) if (Math.abs(c[0] + pad - line[q]) < 1e-9 && Math.abs(c[1] + pad - line[q + 1]) < 1e-9 && Math.abs(c[2] + pad - line[q + 2]) < 1e-9) { found = true; break; }
+                control = found;
+            }
+            if (!control) out.add(line);
+        }
+        return out;
     }
 
     private void poll3() {
@@ -1276,7 +1293,7 @@ public class CurveScreen extends ControlScreen {
         Solver3.Result r = solved3 == null ? null : solved3.result;
         if (tighten3 && r != null && r.nx() == shape.nx() && r.ny() == shape.ny() && r.nz() == shape.nz()) {
             tighten3 = false;
-            preview3.tighten(r.grid(), r.nx(), r.ny(), r.nz(), Pieces3.AIR, cx0(), cy0() + 12, cx1(), py1());
+            preview3.tighten(r.grid(), r.nx(), r.ny(), r.nz(), Pieces3.AIR, points3(), cx0(), cy0() + 12, cx1(), py1());
         }
     }
 
@@ -1300,8 +1317,18 @@ public class CurveScreen extends ControlScreen {
         List<double[]> pts = points3();
         boolean grid = tab == Tab.SURFACE, inside = mx >= cx0() && mx < cx1() && my >= cy0() + 12 && my < py1();
         int hover = dragPoint >= 0 ? dragPoint : inside && !orbiting && !panning ? preview3.cam.pick(pts, mx, my, grid ? 5 : 6) : -1;
+        double[][] at = new double[pts.size()][];
+        for (int k = 0; k < pts.size(); k++) at[k] = preview3.cam.project(pts.get(k)[0], pts.get(k)[1], pts.get(k)[2]);
+        if (grid) {
+            for (int k = 0; k < pts.size(); k++) {
+                if ((k + 1) % S.sCols != 0) dashedLine(ctx, (float) at[k][0], (float) at[k][1], (float) at[k + 1][0], (float) at[k + 1][1]);
+                if (k + S.sCols < pts.size()) dashedLine(ctx, (float) at[k][0], (float) at[k][1], (float) at[k + S.sCols][0], (float) at[k + S.sCols][1]);
+            }
+        } else {
+            for (int k = 0; k + 1 < pts.size(); k++) dashedLine(ctx, (float) at[k][0], (float) at[k][1], (float) at[k + 1][0], (float) at[k + 1][1]);
+        }
         for (int k = 0; k < pts.size(); k++) {
-            double[] p = pts.get(k), s = preview3.cam.project(p[0], p[1], p[2]);
+            double[] s = at[k];
             int x = (int) Math.round(s[0]), y = (int) Math.round(s[1]), r = grid ? 3 : 5;
             ctx.fill(x - r, y - r, x + r + 1, y + r + 1, handle(0xFFFFFFFF, k));
             ctx.fill(x - r + 1, y - r + 1, x + r, y + r, handle(k == hover ? 0xFFFFB84D : 0xFF3F7BE0, k));
