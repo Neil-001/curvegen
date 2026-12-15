@@ -632,7 +632,7 @@ public class CurveScreen extends ControlScreen {
             Block block = BlockChoices.CHOICE.get(f);
             String full = block.getName().getString(), name = tw(full) <= pickW - 8 ? full : font.plainSubstrByWidth(full, pickW - 8 - tw("…")) + "…";
             boolean used = on && use.active || f == Family.FULL;
-            Button pick = Button.builder(used ? Component.literal(name) : Component.literal(name).withColor(0x9EA6B0), _ -> minecraft.gui.setScreen(new BlockPickerScreen(this, f, chosen -> {
+            Button pick = Button.builder(used ? Component.literal(name) : Component.literal(name).withColor(0xB0B8C2), _ -> minecraft.gui.setScreen(new BlockPickerScreen(this, f, chosen -> {
                 BlockChoices.CHOICE.put(f, chosen);
                 S.fullConnects = BlockChoices.fullConnects(S);
                 dirty = true; textureDirty = true;
@@ -804,7 +804,7 @@ public class CurveScreen extends ControlScreen {
             String n = String.valueOf(total);
             int nw = tw(n);
             String title = S.allows(f) ? BlockChoices.familyName(f) : tr("curvegen.screen.family_off", BlockChoices.familyName(f));
-            rows.add(header(title, n, nw, !S.allows(f), blockName, true));
+            rows.add(header(title, n, nw, !S.allows(f) || total == 0, blockName, true));
             if (painted != null) { paintedRows(rows, f, painted, resolved); continue; }
             for (Count3.Group g : Count3.GROUPS) {
                 if (g.family() != f) continue;
@@ -1305,7 +1305,19 @@ public class CurveScreen extends ControlScreen {
             int x = (int) Math.round(s[0]), y = (int) Math.round(s[1]), r = grid ? 3 : 5;
             ctx.fill(x - r, y - r, x + r + 1, y + r + 1, handle(0xFFFFFFFF, k));
             ctx.fill(x - r + 1, y - r + 1, x + r, y + r, handle(k == hover ? 0xFFFFB84D : 0xFF3F7BE0, k));
-            if (grid) continue;
+            if (grid) {
+                // Label surface handles with the row and column that the point table uses, while there are few enough to read.
+                if (pts.size() <= 25) {
+                    String rc = (k / S.sCols + 1) + "," + (k % S.sCols + 1);
+                    int lw = font.width(rc), lx = x + r + 2, ly = y - r - 9;
+                    // Flip the label to the handle's other side where it would leave the preview.
+                    if (lx + lw + 1 > cx1()) lx = x - r - 2 - lw;
+                    if (ly - 1 < cy0() + 12) ly = y + r + 2;
+                    ctx.fill(lx - 1, ly - 1, lx + lw + 1, ly + 8, handle(0xA0000000, k));
+                    ctx.text(font, rc, lx, ly, handle(0xFFDDE3EA, k), false);
+                }
+                continue;
+            }
             String n = String.valueOf(k + 1);
             ctx.text(font, n, x - font.width(n) / 2 + 1, y - 3, handle(0xFFFFFFFF, k), false);
         }
