@@ -116,13 +116,15 @@ public class WedgeOrderScreen extends ControlScreen {
     /** Sketches the menu under the shorter column: the hovered row's column, or the first, with the hovered wedge lit. */
     private void ring(GuiGraphicsExtractor ctx, int[] hovered) {
         int top = CARD_TOP + cards.getFirst().h() + 6, bottom = height - 32;
-        int r = Math.min(40, (bottom - top - 12 - 2 * 12) / 2);
+        int r = Math.min(44, (bottom - top - 22 - 2 * 12) / 2);
         if (r < 24) return;
         boolean editing = hovered != null && hovered[5] == 1;
         List<String> ids = editing ? edit : start;
         int lit = hovered == null ? -1 : hovered[4], n = ids.size(), inner = r * 2 / 5;
-        int cx = left + colW / 2, cy = top + 12 + (bottom - top - 12) / 2;
-        ctx.centeredText(font, tr(editing ? "curvegen.screen.while_a_shape_is_out" : "curvegen.screen.before_a_shape_is_out"), cx, top, 0xFF9AA5B3);
+        int cx = left + colW / 2, cy = top + 22 + (bottom - top - 22) / 2;
+        ctx.centeredText(font, fit(tr("curvegen.screen.menu_preview_s", tr(editing ? "curvegen.screen.while_a_shape_is_out" : "curvegen.screen.before_a_shape_is_out")), colW),
+                cx, top, 0xFFE4E9EF);
+        ctx.centeredText(font, fit(tr("curvegen.screen.hover_a_row_to_preview_its_menu"), colW), cx, top + 11, 0xFFB4BCC6);
         double slice = 2 * Math.PI / n;
         for (int dy = -r; dy < r; dy++) {
             int runStart = 0, runColor = 0;

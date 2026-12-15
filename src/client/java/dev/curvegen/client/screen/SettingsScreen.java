@@ -24,7 +24,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 
 public class SettingsScreen extends ControlScreen {
-    private static final int M = 6, GAP = 8, ROW = 22, HEAD = 16, INSET = 5, GROUP_GAP = 6, CTRL = 72;
+    private static final int M = 6, GAP = 8, ROW = 22, HEAD = 16, INSET = 5, GROUP_GAP = 6, CTRL = 72, FOOTER = 30;
     private static final int CARD = 0xC015181D, EDGE = 0xFF3A424D, HEADING = 0xFFFFFFFF, LABEL = 0xFFC8CED6;
     private static String defaults;
 
@@ -56,7 +56,7 @@ public class SettingsScreen extends ControlScreen {
         colW = Math.min(220, (width - 2 * M - GAP) / 2);
         int left = (width - 2 * colW - GAP) / 2, right = left + colW + GAP;
         int colH = Math.max(cardH(4) + cardH(2), cardH(3) + cardH(3)) + GROUP_GAP;
-        int top = Math.max(24, (24 + height - 30 - colH) / 2);
+        int top = Math.max(24, 24 + (height - 30 - FOOTER - colH) / 2);
 
         card(left, top, 4, tr("curvegen.screen.settings_hologram"));
         number(tr("curvegen.screen.handle_size_blocks"), tr("curvegen.screen.size_of_the_handles_you_drag_in_the_world"),
@@ -83,8 +83,8 @@ public class SettingsScreen extends ControlScreen {
                 ModSettings.invertDragScroll, v -> ModSettings.invertDragScroll = v);
 
         card(right, top + cardH(3) + GROUP_GAP, 3, tr("curvegen.screen.radial_menu"));
-        choice(tr("curvegen.screen.menu_key"), tr("curvegen.screen.hold_the_menu_stays_open_while_you_hold_its"), List.of(false, true),
-                ModSettings.radialToggle, v -> Component.translatable(v ? "curvegen.screen.press" : "curvegen.screen.hold"), v -> ModSettings.radialToggle = v);
+        choice(tr("curvegen.screen.menu_opens"), tr("curvegen.screen.hold_the_menu_stays_open_while_you_hold_its"), List.of(false, true),
+                ModSettings.radialToggle, v -> Component.translatable(v ? "curvegen.screen.as_a_toggle" : "curvegen.screen.while_held"), v -> ModSettings.radialToggle = v);
         choice(tr("curvegen.screen.ring_shape"), tr("curvegen.screen.stretched_the_ring_in_the_middle_of_the_radial"), List.of(false, true),
                 ModSettings.radialRound, v -> Component.translatable(v ? "curvegen.screen.round" : "curvegen.screen.stretched"), v -> ModSettings.radialRound = v);
         String orderTip = tr(ModSettings.radialOrder.isEmpty()
@@ -93,7 +93,7 @@ public class SettingsScreen extends ControlScreen {
                 _ -> minecraft.gui.setScreen(new WedgeOrderScreen(this))).bounds(controlX(), rowY, CTRL, 20).build();
         row(tr("curvegen.screen.wedge_order"), orderTip, order);
 
-        int by = height - 26, pad = 16, end = right + colW;
+        int by = top + colH + FOOTER - 20, pad = 16, end = right + colW;
         int keysW = tw(tr("curvegen.screen.key_bindings")) + pad, resetW = tw(tr("curvegen.screen.reset_to_defaults")) + pad, doneW = tw(tr("curvegen.screen.done")) + pad + 8;
         Button keys = Button.builder(Component.translatable("curvegen.screen.key_bindings"), _ -> openKeys()).bounds(left, by, keysW, 20).build();
         keys.setTooltip(Tooltip.create(Component.translatable("curvegen.screen.opens_minecraft_s_controls_at_curve_generator")));

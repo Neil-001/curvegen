@@ -5,18 +5,21 @@ import static dev.curvegen.client.screen.NameDialogScreen.PAD;
 import static dev.curvegen.client.screen.NameDialogScreen.W;
 
 import java.util.List;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Renderable;
+import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.InputWithModifiers;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.Style;
 import net.minecraft.util.FormattedCharSequence;
 
 /** A modal over its parent that asks before a destructive action. Cancel has the initial focus. */
 public class ConfirmDialogScreen extends Screen {
-    private static final int DANGER = 0xFFFF8F8F, DANGER_BAND = 0xFF4A2A30, LINE = 10;
+    private static final int DANGER_BAND = 0xFF4A2A30, LINE = 10;
 
     private final Screen parent;
     private final Component message, confirmLabel;
@@ -36,13 +39,38 @@ public class ConfirmDialogScreen extends Screen {
     protected void init() {
         lines = font.split(message, W - 2 * PAD);
         int x = x0() + PAD, by = y0() + h() - 20 - PAD, bw = (W - 2 * PAD - 6) / 2;
-        addRenderableWidget(Button.builder(confirmLabel.copy().withStyle(Style.EMPTY.withColor(DANGER & 0xFFFFFF)), _ -> {
+        addRenderableWidget(new DangerButton(x, by, bw, confirmLabel, () -> {
             minecraft.gui.setScreen(parent);
             onConfirm.run();
-        }).bounds(x, by, bw, 20).createNarration(_ -> confirmLabel.copy()).build());
+        }));
         Button cancel = Button.builder(CommonComponents.GUI_CANCEL, _ -> onClose()).bounds(x + bw + 6, by, bw, 20).build();
         addRenderableWidget(cancel);
         setInitialFocus(cancel);
+    }
+
+    /** A red button for the destructive choice, with white text and a white outline when hovered or focused. */
+    private static final class DangerButton extends AbstractButton {
+        private final Runnable action;
+
+        DangerButton(int x, int y, int w, Component label, Runnable action) {
+            super(x, y, w, 20, label);
+            this.action = action;
+        }
+
+        @Override public void onPress(InputWithModifiers input) { action.run(); }
+
+        @Override
+        protected void extractContents(GuiGraphicsExtractor ctx) {
+            int x = getX(), y = getY();
+            boolean lit = isHovered() || isFocused();
+            ctx.fill(x, y, x + width, y + height, lit ? 0xFFFFFFFF : 0xFF2A0F13);
+            ctx.fill(x + 1, y + 1, x + width - 1, y + height - 1, lit ? 0xFFB23A45 : 0xFF942E38);
+            ctx.fill(x + 1, y + height - 2, x + width - 1, y + height - 1, 0xFF6E1F27);
+            ctx.centeredText(Minecraft.getInstance().font, getMessage(), x + width / 2, y + (height - 8) / 2, 0xFFFFFFFF);
+        }
+
+        @Override
+        protected void updateWidgetNarration(NarrationElementOutput builder) { defaultButtonNarrationText(builder); }
     }
 
     @Override

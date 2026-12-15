@@ -31,6 +31,7 @@ import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.gui.GuiPipeline;
@@ -101,7 +102,6 @@ public class PresetsScreen extends Screen {
         search.setValue(query);
         search.setResponder(v -> { query = v; scroll = 0; refilter(); });
         addRenderableWidget(search);
-        setInitialFocus(search);
 
         int by = height - 26, bw = Math.max(60, Math.max(font.width(tr("curvegen.screen.load")), font.width(tr("curvegen.screen.cancel"))) + 20);
         Component blocksName = Component.translatable("curvegen.screen.load_blocks");
@@ -405,6 +405,12 @@ public class PresetsScreen extends Screen {
             return true;
         }
         return super.mouseScrolled(mx, my, h, v);
+    }
+
+    @Override
+    public boolean charTyped(CharacterEvent event) {
+        if (getFocused() == null) setFocused(search);
+        return super.charTyped(event);
     }
 
     @Override
