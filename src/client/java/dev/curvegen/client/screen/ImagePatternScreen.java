@@ -41,7 +41,7 @@ class ImagePatternScreen extends ControlScreen {
     /** The preview's height in the box, which follows the picture's shape. */
     private int previewH() { return Math.max(1, PREVIEW * image.height / Math.max(image.width, image.height)); }
     /** Tall enough for the right column's two-line note, or for a tall picture's preview, above the buttons. */
-    private int h() { return Math.max(176, 76 + previewH()); }
+    private int h() { return Math.max(180, 76 + previewH()); }
     private int y0() { return (height - h()) / 2; }
     /** The labels' row under the title band. */
     private int top() { return y0() + NameDialogScreen.HEADER + 8; }
@@ -143,8 +143,8 @@ class ImagePatternScreen extends ControlScreen {
         String shown = note != null ? note : tr("curvegen.image.hint");
         TwoLines two = TwoLines.of(font, shown, colW());
         int colour = note == null ? PatternLibraryScreen.MUTED : noteOk ? 0xFFE0C07A : PatternLibraryScreen.ERROR;
-        for (int k = 0; k < two.lines().size(); k++) ctx.text(font, two.lines().get(k), cx, y + 96 + 10 * k, colour, false);
-        if (two.cut() && mx >= cx && mx < cx + colW() && my >= y + 95 && my < y + 116) tip = first(tip, shown);
+        for (int k = 0; k < two.lines().size(); k++) ctx.text(font, two.lines().get(k), cx, y + 92 + 10 * k, colour, false);
+        if (two.cut() && mx >= cx && mx < cx + colW() && my >= y + 91 && my < y + 112) tip = first(tip, shown);
         super.extractRenderState(ctx);
         if (tip != null) ctx.setTooltipForNextFrame(font.split(Component.literal(tip), 220), mx, my);
     }
