@@ -223,8 +223,8 @@ class RadialTest {
                         picks = 31 * picks + Radial.wedgeAt(x, y, n, Radial.RING_IN, stretch, false);
             }
         }
-        assertEquals(368694880, pixels);
-        assertEquals(619584678303506043L, picks);
+        assertEquals(-1195108248, pixels);
+        assertEquals(9130968495359282760L, picks);
     }
 
     @Test

@@ -40,7 +40,16 @@ public class RadialScreen extends Screen {
 
     private enum Stay { ALWAYS, CLICK, NEVER }
 
-    private record Wedge(String label, String value, String off, String tip, ItemStack icon, IntConsumer scroll, Stay stay, Runnable select) {}
+    private record Wedge(String label, String value, String off, String tip, ItemStack icon, IntConsumer scroll, Stay stay, Runnable select, int color) {
+        Wedge(String label, String value, String off, String tip, ItemStack icon, IntConsumer scroll, Stay stay, Runnable select) {
+            this(label, value, off, tip, icon, scroll, stay, select, TEXT);
+        }
+
+        Wedge tinted(int c) { return new Wedge(label, value, off, tip, icon, scroll, stay, select, c); }
+    }
+
+    private static final int TEXT = 0xFFFFFFFF, VALUE = 0xFFFFE08A, FIXED = 0xFFB8C0CA, MUTED = 0xFF808A96, PANEL = 0xF0101317,
+            HOT_PANEL = 0xF02C4A78, HOTBAR = 25, EDGE = 0xFF5A6472, PLACE = 0xFF9CE89C, DISCARD = 0xFFFFA0A0;
 
     private record Group(Object menu, String label) {}
 
@@ -79,7 +88,6 @@ public class RadialScreen extends Screen {
                 out.add(1, choose());
             }
         }
-        if (page != Page.ROOT) out.add(new Wedge(tr("curvegen.radial.back"), null, null, null, null, null, Stay.ALWAYS, () -> page = Page.ROOT));
         return out;
     }
 
@@ -100,8 +108,8 @@ public class RadialScreen extends Screen {
             case "paint" -> nav(name, null, Page.PAINT);
             case "export" -> leaf(name, Editor.notReady(), () -> Placement.say(Component.literal(Editor.export())));
             case "full" -> leaf(name, null, () -> minecraft.gui.setScreen(new CurveScreen()));
-            case "place" -> leaf(name, !Placement.canPlace(minecraft) ? tr("curvegen.editor.permission") : Editor.notReady(), Editor::confirm);
-            default -> new Wedge(name, null, null, null, null, null, Stay.ALWAYS, () -> { Editor.cancel(); page = Page.ROOT; });
+            case "place" -> leaf(name, !Placement.canPlace(minecraft) ? tr("curvegen.editor.permission") : Editor.notReady(), Editor::confirm).tinted(PLACE);
+            default -> new Wedge(name, null, null, null, null, null, Stay.ALWAYS, () -> { Editor.cancel(); page = Page.ROOT; }).tinted(DISCARD);
         };
     }
 
@@ -258,12 +266,24 @@ public class RadialScreen extends Screen {
     }
 
     private byte[] ring;
+    private boolean[] hub;
     private int ringFor;
     private double ringStretch;
     private boolean ringRound;
 
     private String fit(String text, int room) {
         return font.width(text) <= room ? text : font.plainSubstrByWidth(text, room - font.width("…")) + "…";
+    }
+
+    private static boolean[] hub(double stretch, boolean round) {
+        int half = Radial.ringHalf(stretch, round), w = 2 * half;
+        boolean[] out = new boolean[w * 2 * Radial.RING];
+        for (int j = 0; j < 2 * Radial.RING; j++)
+            for (int i = 0; i < w; i++) {
+                double dx = i + 0.5 - half, dy = j + 0.5 - Radial.RING;
+                out[j * w + i] = Math.hypot(round ? dx : dx / stretch, dy) < Radial.RING_IN - 1;
+            }
+        return out;
     }
 
     @Override
@@ -274,34 +294,45 @@ public class RadialScreen extends Screen {
         boolean round = ModSettings.radialRound;
         int half = Radial.ringHalf(stretch(), round), ringW = 2 * half;
         if (ring == null || ringFor != n || ringStretch != stretch() || ringRound != round) {
-            ring = Radial.ring(n, stretch(), round); ringFor = n; ringStretch = stretch(); ringRound = round;
+            ring = Radial.ring(n, stretch(), round); hub = hub(stretch(), round); ringFor = n; ringStretch = stretch(); ringRound = round;
         }
         for (int j = 0; j < 2 * Radial.RING; j++)
             for (int i = 0; i < ringW; ) {
                 byte w = ring[j * ringW + i];
+                boolean in = hub[j * ringW + i];
                 int end = i + 1;
-                while (end < ringW && ring[j * ringW + end] == w) end++;
-                if (w >= 0) ctx.fill(cx - half + i, cy - Radial.RING + j, cx - half + end, cy - Radial.RING + j + 1,
-                        w != hot ? 0xB0202830 : wedges.get(w).off != null ? 0xC0808A96 : 0xF0FFFFFF);
+                while (end < ringW && ring[j * ringW + end] == w && hub[j * ringW + end] == in) end++;
+                int color = in ? (hot < 0 ? HOT_PANEL : PANEL)
+                        : w < 0 ? 0 : w != hot ? 0xD0283038 : wedges.get(w).off != null ? 0xC0808A96 : 0xF0FFFFFF;
+                if (color != 0) ctx.fill(cx - half + i, cy - Radial.RING + j, cx - half + end, cy - Radial.RING + j + 1, color);
                 i = end;
             }
+        String glyph = page == Page.ROOT ? "×" : "←";
+        var m = ctx.pose();
+        m.pushMatrix();
+        m.translate(cx, cy);
+        m.scale(2, 2);
+        ctx.text(font, glyph, -font.width(glyph) / 2, -4, hot < 0 ? TEXT : 0xFFC8CED6);
+        m.popMatrix();
 
         int[] radii = Radial.radii(width, height);
         int[][] at = Radial.labels(n, cx, cy, radii[0], radii[1]);
         for (int k = 0; k < n; k++) {
             Wedge w = wedges.get(k);
             int x = at[k][0], y = at[k][1];
-            boolean on = w.off == null;
-            ctx.fill(x, y, x + Radial.LABEL_W, y + Radial.LABEL_H, k == hot && on ? 0xF02C4A78 : 0xE0101317);
-            ctx.outline(x, y, Radial.LABEL_W, Radial.LABEL_H, k != hot ? 0xFF5A6472 : on ? 0xFFFFFFFF : 0xFF808A96);
+            boolean on = w.off == null, lit = k == hot;
+            ctx.fill(x, y, x + Radial.LABEL_W, y + Radial.LABEL_H, lit && on ? HOT_PANEL : PANEL);
+            if (lit) ctx.outline(x - 1, y - 1, Radial.LABEL_W + 2, Radial.LABEL_H + 2, on ? TEXT : MUTED);
+            ctx.outline(x, y, Radial.LABEL_W, Radial.LABEL_H, lit ? (on ? TEXT : MUTED) : EDGE);
             int left = x + 4, room = Radial.LABEL_W - 8;
             if (w.icon != null) { ctx.item(w.icon, x + 3, y + 3); left += 18; room -= 18; }
             String label = fit(w.label, room);
-            if (w.value == null) ctx.text(font, label, w.icon != null ? left : x + (Radial.LABEL_W - font.width(label)) / 2, y + 7, on ? 0xFFFFFFFF : 0xFF808A96);
+            int labelColor = on ? w.color : MUTED;
+            if (w.value == null) ctx.text(font, label, w.icon != null ? left : x + (Radial.LABEL_W - font.width(label)) / 2, y + 7, labelColor);
             else {
                 String value = fit(w.value, room);
-                ctx.text(font, label, w.icon != null ? left : x + (Radial.LABEL_W - font.width(label)) / 2, y + 2, on ? 0xFFFFFFFF : 0xFF808A96);
-                ctx.text(font, value, w.icon != null ? left : x + (Radial.LABEL_W - font.width(value)) / 2, y + 12, on ? 0xFFFFE08A : 0xFF808A96);
+                ctx.text(font, label, w.icon != null ? left : x + (Radial.LABEL_W - font.width(label)) / 2, y + 2, labelColor);
+                ctx.text(font, value, w.icon != null ? left : x + (Radial.LABEL_W - font.width(value)) / 2, y + 12, !on ? MUTED : w.scroll == null && w.icon != null ? FIXED : VALUE);
             }
         }
 
@@ -311,16 +342,16 @@ public class RadialScreen extends Screen {
             case SHAPES_2D -> tr("curvegen.radial.2d"); case SHAPES_3D -> tr("curvegen.radial.3d"); case OPTIONS -> tr("curvegen.radial.options"); case BLOCKS -> tr("curvegen.radial.blocks");
             case PAINT -> tr("curvegen.paint.title");
         };
-        String tip = hot < 0 ? null : wedges.get(hot).off != null ? wedges.get(hot).off : wedges.get(hot).tip;
+        String tip = hot < 0 ? (latched && page != Page.ROOT ? tr("curvegen.radial.back") : null) : wedges.get(hot).off != null ? wedges.get(hot).off : wedges.get(hot).tip;
         boolean scrolls = wedges.stream().anyMatch(w -> w.scroll != null);
         String hint = tr("curvegen.radial.hint." + (latched ? "click" : "release") + (scrolls ? ".scroll" : ""), title, key);
         String foot = tip != null ? tip : hint;
         TwoLines two = TwoLines.of(font, foot, width - 12);
         List<String> lines = two.lines();
-        int shown = lines.size(), top = height - 2 - shown * 10, w = two.width(font);
-        ctx.fill((width - w) / 2 - 3, top - 2, (width + w) / 2 + 3, height, 0xE0101317);
+        int shown = lines.size(), bottom = height - HOTBAR, top = bottom - shown * 10, w = two.width(font);
+        ctx.fill((width - w) / 2 - 4, top - 3, (width + w) / 2 + 4, bottom + 1, PANEL);
         for (int k = 0; k < shown; k++)
-            ctx.text(font, lines.get(k), (width - font.width(lines.get(k))) / 2, top + k * 10, tip != null && wedges.get(hot).off != null ? 0xFFFFE08A : 0xFFDDE3EA);
+            ctx.text(font, lines.get(k), (width - font.width(lines.get(k))) / 2, top + k * 10, hot >= 0 && wedges.get(hot).off != null ? VALUE : 0xFFDDE3EA);
         if (two.cut()) ctx.setTooltipForNextFrame(font.split(Component.literal(foot), 240), mx, my);
     }
 

@@ -10,7 +10,7 @@ public final class Radial {
             EDIT = List.of("options", "blocks", "paint", "presets", "export", "full", "place", "cancel");
 
     public static final int LABEL_W = 80, LABEL_H = 22, MAX_WEDGES = 12;
-    public static final int RING = 26, RING_IN = 9, FOOT = 24;
+    public static final int RING = 34, RING_IN = 14, FOOT = 40;
 
     public static String name(String id) {
         return switch (id) {
@@ -68,7 +68,7 @@ public final class Radial {
     }
 
     public static int[] radii(int width, int height) {
-        return new int[]{Math.max(40, Math.min(150, width / 2 - LABEL_W - 4)), Math.max(30, Math.min(100, height / 2 - LABEL_H - FOOT))};
+        return new int[]{Math.max(40, Math.min(130, width / 2 - LABEL_W - 4)), Math.max(30, Math.min(80, height / 2 - LABEL_H - FOOT))};
     }
 
     public static List<String> order(List<String> defaults, List<String> saved) {
