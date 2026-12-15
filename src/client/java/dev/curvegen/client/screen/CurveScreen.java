@@ -167,15 +167,12 @@ public class CurveScreen extends ControlScreen {
         return new int[]{M + lead, w1, M + lead + w1 + 4, M + panelW - w2, w2};
     }
 
-    /** Centres a short label in the 10 pixels before its field so it clears the card's edge. */
-    private int lead(int x, String text) { return x + Math.max(0, (10 - font.width(text)) / 2); }
-
     private int half() { return (panelW - 4) / 2; }
     /** The W and H fields of a 2D shape, laid out like the equation's size row. */
     private int[] sizeRow(int y) {
-        int[] r = pair(10, 18);
+        int[] r = pair(12, 18);
         String w = tr("curvegen.screen.w");
-        labels.add(new Label(lead(M, w), y + 6, w));
+        labels.add(new Label(M, y + 6, w));
         labels.add(new Label(r[2], y + 6, tr("curvegen.screen.h")));
         return r;
     }
@@ -223,9 +220,6 @@ public class CurveScreen extends ControlScreen {
             tx += w + 2;
         }
         int curveW = curveText + pad, cogX = width - M - cogW;
-        CycleButton<Boolean> outline = toggle(showCurve, cogX - gap - curveW, 6, curveW, tr("curvegen.screen.curve"), v -> { showCurve = v; textureDirty = true; });
-        outline.setTooltip(Tooltip.create(Component.translatable("curvegen.screen.outline_tip")));
-        addRenderableWidget(outline);
         addRenderableWidget(new CogButton(cogX, 6, cogW, 20, () -> minecraft.gui.setScreen(new SettingsScreen(this))));
         Component faceName = Component.translatable("curvegen.screen.match_colours_to");
         int faceText = Math.max(tw(CommonComponents.optionNameValue(faceName, Component.translatable("curvegen.screen.side")).getString()),
@@ -242,6 +236,14 @@ public class CurveScreen extends ControlScreen {
         int paintText = 0, viewUsed = colourText + p + (mode3d ? 4 + faceText + p : 0);
         for (Paint.Source s : Paint.Source.values()) paintText = Math.max(paintText, tw(paintLabel(s).getString()));
         paintInStrip = viewUsed + 8 + paintText + p <= room;
+        // Outline joins the other preview controls when the strip has room, and stays in the header otherwise.
+        int stripCurveW = curveText + p;
+        boolean outlineInStrip = paintInStrip && viewUsed + 4 + stripCurveW + 8 + paintText + p <= room;
+        CycleButton<Boolean> outline = outlineInStrip
+                ? toggle(showCurve, cx0() + 2 + viewUsed + 4, stripY(), stripCurveW, tr("curvegen.screen.curve"), v -> { showCurve = v; textureDirty = true; })
+                : toggle(showCurve, cogX - gap - curveW, 6, curveW, tr("curvegen.screen.curve"), v -> { showCurve = v; textureDirty = true; });
+        outline.setTooltip(Tooltip.create(Component.translatable("curvegen.screen.outline_tip")));
+        addRenderableWidget(outline);
         if (paintInStrip) {
             Button paint = Button.builder(paintLabel(S.paint.source),
                     _ -> minecraft.gui.setScreen(new PaintScreen(this))).bounds(cx1() - 2 - paintText - p, stripY(), paintText + p, 20).build();
@@ -456,16 +458,16 @@ public class CurveScreen extends ControlScreen {
         eq.setResponder(v -> { S.src = v; dirty = true; updateEquationControls(); });
         named(eq, "curvegen.screen.equation_2d_tooltip");
         addRenderableWidget(eq);
-        int[] r = pair(10, 18);
-        labels.add(new Label(lead(M, "x"), row(1) + 6, "x"));
+        int[] r = pair(12, 18);
+        labels.add(new Label(M, row(1) + 6, "x"));
         addRenderableWidget(text(r[0], row(1), r[1], S.xmin, v -> { S.xmin = v; dirty = true; }));
         labels.add(new Label(r[2], row(1) + 6, tr("curvegen.screen.to")));
         addRenderableWidget(text(r[3], row(1), r[4], S.xmax, v -> { S.xmax = v; dirty = true; }));
-        labels.add(new Label(lead(M, "y"), row(2) + 6, "y"));
+        labels.add(new Label(M, row(2) + 6, "y"));
         addRenderableWidget(text(r[0], row(2), r[1], S.ymin, v -> { S.ymin = v; dirty = true; }));
         labels.add(new Label(r[2], row(2) + 6, tr("curvegen.screen.to")));
         addRenderableWidget(text(r[3], row(2), r[4], S.ymax, v -> { S.ymax = v; dirty = true; }));
-        labels.add(new Label(lead(M, tr("curvegen.screen.w")), row(3) + 6, tr("curvegen.screen.w")));
+        labels.add(new Label(M, row(3) + 6, tr("curvegen.screen.w")));
         named(spin(r[0], row(3), r[1], 20, String.valueOf(S.qW), v -> { S.qW = clampInt(v, 1, 400, S.qW); dirty = true; }, () -> S.qW, 1, 1, 400, () -> true, true), "curvegen.screen.width");
         labels.add(new Label(r[2], row(3) + 6, tr("curvegen.screen.h"), () -> !S.qLock));
         qHField = spin(r[3], row(3), r[4], 20, String.valueOf(S.qH), v -> { if (!S.qLock) { S.qH = clampInt(v, 1, 400, S.qH); dirty = true; } },
@@ -521,17 +523,11 @@ public class CurveScreen extends ControlScreen {
             double[] a = S.pts.get(n - 2), c = S.pts.get(n - 1);
             S.pts.add(n - 1, new double[]{(a[0] + c[0]) / 2, (a[1] + c[1]) / 2});
             dirty = true; rebuildWidgets();
-        }).bounds(M, row(4), half(), 20).build();
+        }).bounds(M, row(4), panelW, 20).build();
         add.active = S.pts.size() < 10;
         add.setTooltip(add.active ? null : Tooltip.create(Component.translatable("curvegen.screen.a_curve_can_have_s_points_at_most", 10)));
-        Button rem = Button.builder(Component.translatable("curvegen.screen.remove"), _ -> {
-            S.pts.remove(S.pts.size() - 2 >= 1 ? S.pts.size() - 2 : S.pts.size() - 1);
-            dirty = true; rebuildWidgets();
-        }).bounds(M + panelW - half(), row(4), half(), 20).build();
-        rem.active = S.pts.size() > 2;
-        rem.setTooltip(rem.active ? null : Tooltip.create(Component.translatable("curvegen.screen.curve_minimum_points_tooltip")));
+        // Each point row has its own remove button, so the 2D curve needs no separate Remove.
         addRenderableWidget(add);
-        addRenderableWidget(rem);
         pointFields.clear();
         int n = S.pts.size(), fw = (panelW - 39) / 2, x0 = M + 13, x1 = x0 + fw + 4;
         labels.add(new Label(x0 + (fw - ARROW_SLOT) / 2 - 2, row(5) + 1, "x"));
@@ -606,10 +602,10 @@ public class CurveScreen extends ControlScreen {
             Family f = BlockChoices.FAMILIES[k];
             int y = top() + k * pitch;
             boolean on = S.allows(f);
-            Button use = Button.builder(CommonComponents.optionStatus(on), _ -> { S.allow(f, !S.allows(f)); dirty = true; rebuildWidgets(); })
-                    .bounds(M, y, useW, h).build();
+            TabButton use = new TabButton(M, y, useW, h, CommonComponents.optionStatus(on), false, on, () -> { S.allow(f, !S.allows(f)); dirty = true; rebuildWidgets(); });
             if (f == Family.FULL) {
                 use.active = false;
+                use.lit = true;
                 use.setTooltip(Tooltip.create(Component.translatable("curvegen.screen.full_blocks_always_used")));
             } else if (S.floor && !S.is3d() && (f == Family.SLAB || f == Family.STAIRS)) {
                 use.active = false;
@@ -621,7 +617,7 @@ public class CurveScreen extends ControlScreen {
             Block block = BlockChoices.CHOICE.get(f);
             String full = block.getName().getString(), name = tw(full) <= pickW - 8 ? full : font.plainSubstrByWidth(full, pickW - 8 - tw("…")) + "…";
             boolean used = on && use.active || f == Family.FULL;
-            Button pick = Button.builder(used ? Component.literal(name) : Component.literal(name).withColor(0x8A929C), _ -> minecraft.gui.setScreen(new BlockPickerScreen(this, f, chosen -> {
+            Button pick = Button.builder(used ? Component.literal(name) : Component.literal(name).withColor(0x9EA6B0), _ -> minecraft.gui.setScreen(new BlockPickerScreen(this, f, chosen -> {
                 BlockChoices.CHOICE.put(f, chosen);
                 S.fullConnects = BlockChoices.fullConnects(S);
                 dirty = true; textureDirty = true;
@@ -821,15 +817,31 @@ public class CurveScreen extends ControlScreen {
         }
     }
 
+    /** Explains the status line's percentage in the panel's spare space above the preset buttons. */
+    private void drawFitNote(GuiGraphicsExtractor ctx) {
+        int used = top();
+        for (var w : children())
+            if (w instanceof AbstractWidget a && a.isVisible() && a.getX() < M + panelW && a.getY() < presetRowY()) used = Math.max(used, a.getY() + a.getHeight());
+        if (hint != null) used = Math.max(used, hintY + font.split(Component.literal(hint), panelW).size() * 9);
+        if (listCount > 0) return;
+        Component note = Component.translatable(mode3d ? "curvegen.screen.fit_note_3d" : "curvegen.screen.fit_note_2d");
+        int y = presetRowY() - 6 - font.split(note, panelW).size() * 9;
+        if (y >= used + 12) ctx.textWithWordWrap(font, note, M, y, panelW, 0xFF7E8894, false);
+    }
+
+    /** The Count list stops short of the card's edge to leave room for its more-below arrow. */
+    private int countBottom() { return height - 38; }
+
     private void drawCount(GuiGraphicsExtractor ctx, int mx, int my) {
-        int top = top(), bottom = height - 30, x0 = M, x1 = M + panelW;
+        int top = top(), bottom = countBottom(), x0 = M, x1 = M + panelW;
         ctx.enableScissor(x0, top, x1 + 4, bottom);
         int y = top - countScroll;
         String tip = null;
         for (CountRow r : countRows()) {
             if (r.header) y += 4;
             int h = r.header ? 14 : 17;
-            if (y + h <= top || y >= bottom) { y += h; continue; }
+            // Leave out a row that the bottom edge would cut so the list ends on a whole row.
+            if (y + h <= top || y + h > bottom) { y += h; continue; }
             if (r.header) {
                 int c = r.dim ? 0xFF8C96A2 : 0xFFE4E9EF;
                 ctx.text(font, r.text, x0, y, c, false);
@@ -850,8 +862,12 @@ public class CurveScreen extends ControlScreen {
         countContentH = y + countScroll - top;
         int view = bottom - top;
         if (countScroll > 0) ctx.fillGradient(x0, top, x1 + 1, top + 10, CARD, CARD & 0xFFFFFF);
-        if (countContentH - countScroll > view) ctx.fillGradient(x0, bottom - 22, x1 + 1, bottom, CARD & 0xFFFFFF, CARD);
         ctx.disableScissor();
+        if (countContentH - countScroll > view) {
+            // A small arrow under the last whole row says the list goes on.
+            int cx = (x0 + x1) / 2, ay = bottom + 2;
+            for (int k = 0; k < 4; k++) ctx.fill(cx - 4 + k, ay + k, cx + 4 - k, ay + k + 1, 0xC0FFFFFF);
+        }
         if (countContentH > view) {
             int bar = Math.max(10, view * view / countContentH), by = top + (view - bar) * countScroll / (countContentH - view);
             ctx.fill(x1 + 1, top, x1 + 4, bottom, 0x40FFFFFF);
@@ -887,7 +903,8 @@ public class CurveScreen extends ControlScreen {
         h3 = Math.min(20, pitch3 - 2);
     }
     private int r3(int n) { return top() + n * pitch3; }
-    private void label3(int x, int row, String text) { labels.add(new Label(x, r3(row) + (h3 - 8) / 2, text)); }
+    private void label3(int x, int row, String text) { label3(x, row, text, () -> true); }
+    private void label3(int x, int row, String text, BooleanSupplier on) { labels.add(new Label(x, r3(row) + (h3 - 8) / 2, text, on)); }
     private <W extends AbstractWidget> W short3(W w) { w.setHeight(h3); return addRenderableWidget(w); }
 
     private void bind(EditBox f, Supplier<String> text, BooleanSupplier on, String tip, String offTip) {
@@ -926,7 +943,7 @@ public class CurveScreen extends ControlScreen {
     }
 
     private EditBox thickness(int row, DoubleSupplier get, DoubleConsumer set, BooleanSupplier on, String offTip) {
-        label3(M, row, tr("curvegen.screen.thickness"));
+        label3(M, row, tr("curvegen.screen.thickness"), on);
         EditBox f = spin(M + 60, r3(row), panelW - 60, h3, fmt(get.getAsDouble()), v -> {
             if (syncingPoints || !on.getAsBoolean()) return;
             double n = clampNum(v, 0.0625, 50, get.getAsDouble());
@@ -940,8 +957,8 @@ public class CurveScreen extends ControlScreen {
         int cell = (panelW + 3) / 3;
         for (int k = 0; k < 3; k++) {
             int x = M + k * cell;
-            label3(lead(x, names[k]), row, names[k]);
-            whole(x + 10, row, cell - 15, get[k], set[k], 1, Shape3.MAX_SIZE, on[k], tips[k], offTip);
+            label3(x, row, names[k], on[k]);
+            whole(x + 12, row, cell - 17, get[k], set[k], 1, Shape3.MAX_SIZE, on[k], tips[k], offTip);
         }
     }
 
@@ -1034,10 +1051,10 @@ public class CurveScreen extends ControlScreen {
         String[] axis = {"x", "y", "z"};
         List<Supplier<String>> from = List.of(() -> S.x3min, () -> S.y3min, () -> S.z3min), to = List.of(() -> S.x3max, () -> S.y3max, () -> S.z3max);
         List<Consumer<String>> setFrom = List.of(v -> S.x3min = v, v -> S.y3min = v, v -> S.z3min = v), setTo = List.of(v -> S.x3max = v, v -> S.y3max = v, v -> S.z3max = v);
-        int[] r = pair(10, 18);
+        int[] r = pair(12, 18);
         for (int k = 0; k < 3; k++) {
             int a = k;
-            label3(lead(M, axis[k]), 1 + k, axis[k]);
+            label3(M, 1 + k, axis[k]);
             text3(r[0], 1 + k, r[1], 64, from.get(k).get(), tr("curvegen.screen.s_from", axis[k]), v -> { setFrom.get(a).accept(v); dirty = true; });
             label3(r[2], 1 + k, tr("curvegen.screen.to"));
             text3(r[3], 1 + k, r[4], 64, to.get(k).get(), tr("curvegen.screen.s_to", axis[k]), v -> { setTo.get(a).accept(v); dirty = true; });
@@ -1098,7 +1115,7 @@ public class CurveScreen extends ControlScreen {
         add.active = n < Bezier3.MAX_POINTS;
         add.setTooltip(Tooltip.create(Component.literal(add.active ? tr("curvegen.screen.adds_a_point_without_changing_the_curve_the_points")
                 : tr("curvegen.screen.a_curve_can_have_s_points_at_most", Bezier3.MAX_POINTS))));
-        Button rem = Button.builder(Component.translatable("curvegen.screen.remove"), _ -> {
+        Button rem = Button.builder(Component.translatable("curvegen.screen.simplify"), _ -> {
             if (S.pts3.size() > 2) {
                 List<double[]> fewer = Bezier3.reduce(S.pts3);
                 S.pts3.clear(); S.pts3.addAll(fewer);
@@ -1393,6 +1410,8 @@ public class CurveScreen extends ControlScreen {
         private final Runnable action;
         /** Marks the shape that the Blocks and Count tabs describe. */
         boolean shape;
+        /** Keeps a primary button's tint while it is inactive, for a setting that is locked on. */
+        boolean lit;
 
         TabButton(int x, int y, int w, int h, Component name, boolean selected, Runnable action) { this(x, y, w, h, name, selected, false, action); }
 
@@ -1414,9 +1433,9 @@ public class CurveScreen extends ControlScreen {
                 ctx.fill(x + 1, y + 1, x + width - 1, y + height - 1, 0x503F7BE0);
                 ctx.fill(x + 1, y + height - 3, x + width - 1, y + height - 1, ACCENT);
             } else if (shape) {
-                ctx.fill(x + 1, y + height - 3, x + width - 1, y + height - 1, ACCENT);
-            } else if (primary && active) {
-                ctx.fill(x + 1, y + 1, x + width - 1, y + height - 1, 0x5530A050);
+                ctx.fill(x + 1, y + height - 2, x + width - 1, y + height - 1, ACCENT);
+            } else if (primary && (active || lit)) {
+                ctx.fill(x + 1, y + 1, x + width - 1, y + height - 1, active ? 0x5530A050 : 0x3330A050);
             }
             extractDefaultLabel(ctx.textRendererForWidget(this, GuiGraphicsExtractor.HoveredTextEffects.NONE));
         }
@@ -1530,6 +1549,7 @@ public class CurveScreen extends ControlScreen {
         for (Icon ic : icons) ctx.item(ic.stack, ic.x, ic.y);
         int hintLimit = tab == Tab.BLOCKS || tab == Tab.COUNT ? height - 30 : presetRowY() - 4;
         if (hint != null && hintY + 18 < hintLimit) ctx.textWithWordWrap(font, Component.literal(hint), M, hintY, panelW, 0xFF9AA5B3, false);
+        if (tab != Tab.BLOCKS && tab != Tab.COUNT) drawFitNote(ctx);
         if (listCount > listVisible) {
             int h = listVisible * POINT_ROW - 2, bar = Math.max(6, h * listVisible / listCount);
             int by = listTop + (h - bar) * pointScroll / Math.max(1, listCount - listVisible);
@@ -1704,7 +1724,7 @@ public class CurveScreen extends ControlScreen {
     public boolean mouseScrolled(double mx, double my, double h, double v) {
         if (wheelTurned(mx, my, v)) return true;
         if (tab == Tab.COUNT && mx < M + panelW + 4 && my >= top()) {
-            countScroll = Math.max(0, Math.min(Math.max(0, countContentH - (height - 30 - top())), countScroll - (int) Math.round(v * 24)));
+            countScroll = Math.max(0, Math.min(Math.max(0, countContentH - (countBottom() - top())), countScroll - (int) Math.round(v * 24)));
             return true;
         }
         if (listCount > listVisible && mx < M + panelW && my >= listTop) {
