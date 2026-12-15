@@ -347,9 +347,10 @@ public class CurveScreen extends ControlScreen {
         addRenderableWidget(Button.builder(Component.translatable("curvegen.screen.done"), _ -> onClose()).bounds(bx + aw[0] + aw[1] + 2 * bgap, by, aw[2], 20).build());
     }
 
-    /** The paint button's label, with Off written like the other toggles' OFF. */
+    /** The paint button's label. Without paint it just opens the paint screen, since "OFF…" reads as cut off. */
     private static Component paintLabel(Paint.Source source) {
-        return Component.translatable("curvegen.screen.paint_button", source == Paint.Source.OFF ? CommonComponents.OPTION_OFF : PaintScreen.sourceName(source));
+        if (source == Paint.Source.OFF) return Component.translatable("curvegen.paint.title").append("…");
+        return Component.translatable("curvegen.screen.paint_button", PaintScreen.sourceName(source));
     }
 
     /** The width, height and depth that blocks occupy, which can be smaller than the solver's padded grid. */
@@ -1313,6 +1314,9 @@ public class CurveScreen extends ControlScreen {
 
     private int handle(int argb, int k) { return dragPoint >= 0 && k != dragPoint ? HandleMath.dimmed(argb) : argb; }
 
+    /** The 3D control net is brighter than the 2D one because it crosses lit blocks. */
+    private static final int NET = 0xE08FB8FF;
+
     private void drawHandles3(GuiGraphicsExtractor ctx, int mx, int my) {
         List<double[]> pts = points3();
         boolean grid = tab == Tab.SURFACE, inside = mx >= cx0() && mx < cx1() && my >= cy0() + 12 && my < py1();
@@ -1321,11 +1325,11 @@ public class CurveScreen extends ControlScreen {
         for (int k = 0; k < pts.size(); k++) at[k] = preview3.cam.project(pts.get(k)[0], pts.get(k)[1], pts.get(k)[2]);
         if (grid) {
             for (int k = 0; k < pts.size(); k++) {
-                if ((k + 1) % S.sCols != 0) dashedLine(ctx, (float) at[k][0], (float) at[k][1], (float) at[k + 1][0], (float) at[k + 1][1]);
-                if (k + S.sCols < pts.size()) dashedLine(ctx, (float) at[k][0], (float) at[k][1], (float) at[k + S.sCols][0], (float) at[k + S.sCols][1]);
+                if ((k + 1) % S.sCols != 0) dashedLine(ctx, (float) at[k][0], (float) at[k][1], (float) at[k + 1][0], (float) at[k + 1][1], NET);
+                if (k + S.sCols < pts.size()) dashedLine(ctx, (float) at[k][0], (float) at[k][1], (float) at[k + S.sCols][0], (float) at[k + S.sCols][1], NET);
             }
         } else {
-            for (int k = 0; k + 1 < pts.size(); k++) dashedLine(ctx, (float) at[k][0], (float) at[k][1], (float) at[k + 1][0], (float) at[k + 1][1]);
+            for (int k = 0; k + 1 < pts.size(); k++) dashedLine(ctx, (float) at[k][0], (float) at[k][1], (float) at[k + 1][0], (float) at[k + 1][1], NET);
         }
         for (int k = 0; k < pts.size(); k++) {
             double[] s = at[k];
@@ -1333,8 +1337,10 @@ public class CurveScreen extends ControlScreen {
             ctx.fill(x - r, y - r, x + r + 1, y + r + 1, handle(0xFFFFFFFF, k));
             ctx.fill(x - r + 1, y - r + 1, x + r, y + r, handle(k == hover ? 0xFFFFB84D : 0xFF3F7BE0, k));
             if (grid) {
-                // Label surface handles with the row and column that the point table uses, while there are few enough to read.
-                if (pts.size() <= 25) {
+                // Label the corners and the hovered handle with the row and column the point table uses; all of them crowd the net.
+                int row = k / S.sCols, col = k % S.sCols;
+                boolean corner = (row == 0 || row == S.sRows - 1) && (col == 0 || col == S.sCols - 1);
+                if (corner || k == hover) {
                     String rc = (k / S.sCols + 1) + "," + (k % S.sCols + 1);
                     int lw = font.width(rc), lx = x + r + 2, ly = y - r - 9;
                     // Flip the label to the handle's other side where it would leave the preview.
@@ -1717,14 +1723,16 @@ public class CurveScreen extends ControlScreen {
         }
     }
 
-    private void dashedLine(GuiGraphicsExtractor ctx, float x1, float y1, float x2, float y2) {
+    private void dashedLine(GuiGraphicsExtractor ctx, float x1, float y1, float x2, float y2) { dashedLine(ctx, x1, y1, x2, y2, 0xAA6EA0FF); }
+
+    private void dashedLine(GuiGraphicsExtractor ctx, float x1, float y1, float x2, float y2, int argb) {
         float len = (float) Math.hypot(x2 - x1, y2 - y1);
         int steps = (int) (len / 3);
         for (int q = 0; q <= steps; q++) {
             if ((q / 2) % 2 == 1) continue;
             float u = steps == 0 ? 0 : (float) q / steps;
             int x = Math.round(x1 + (x2 - x1) * u), y = Math.round(y1 + (y2 - y1) * u);
-            ctx.fill(x, y, x + 1, y + 1, 0xAA6EA0FF);
+            ctx.fill(x, y, x + 1, y + 1, argb);
         }
     }
 
