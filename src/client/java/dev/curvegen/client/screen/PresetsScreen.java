@@ -19,6 +19,7 @@ import dev.curvegen.core.paint.Paint;
 import dev.curvegen.core.paint.Painted;
 import dev.curvegen.core.paint.Painter2D;
 import java.util.EnumMap;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -30,13 +31,13 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
-import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.level.block.Block;
 
 public class PresetsScreen extends Screen {
@@ -48,10 +49,11 @@ public class PresetsScreen extends Screen {
     private String query = "";
     private List<Preset> shown = List.of();
     private Preset selected, previewed, hovered;
+    private int lastMouseX, lastMouseY, keyMouseX = Integer.MIN_VALUE, keyMouseY = Integer.MIN_VALUE;
     private int scroll;
     private Preset lastClicked;
     private long lastClickTime;
-    private Button previewButton, loadButton;
+    private Button loadButton;
     private CycleButton<Boolean> blocksButton;
     private boolean loadBlocks = true;
 
@@ -70,7 +72,8 @@ public class PresetsScreen extends Screen {
     private int[] pictureIn;
     private boolean turning;
 
-    private static final int ROW = 20, ICON = 12;
+    private static final int ROW = 20, ICON = 12, FOOTER = 14, INFO = 34;
+    private static final int PANEL = 0xFF15181D, EDGE = 0xFF3A424D, MUTED = 0xFF9AA5B3;
     static final String[] PIN = {
             "..#####..", "..#####..", "...###...", "...###...", ".#######.", "#########", "....#....", "....#....", "....#...."};
     static final String[] PENCIL = {
@@ -87,7 +90,8 @@ public class PresetsScreen extends Screen {
     private int listW() { return Math.max(170, Math.min(260, (int) (width * 0.42))); }
     private int listTop() { return 50; }
     private int listBottom() { return height - 34; }
-    private int visibleRows() { return Math.max(1, (listBottom() - listTop()) / ROW); }
+    private int listRowsBottom() { return listBottom() - FOOTER; }
+    private int visibleRows() { return Math.max(1, (listRowsBottom() - listTop()) / ROW); }
     private int pvX0() { return listX() + listW() + 10; }
     private int pvY0() { return 26; }
     private int pvX1() { return width - 8; }
@@ -96,20 +100,20 @@ public class PresetsScreen extends Screen {
     @Override
     protected void init() {
         search = new EditBox(font, listX(), 26, listW(), 20, Component.translatable("curvegen.screen.search"));
-        search.setHint(Component.translatable("curvegen.screen.search_presets"));
         search.setValue(query);
         search.setResponder(v -> { query = v; scroll = 0; refilter(); });
         addRenderableWidget(search);
+        // Initial focus starts text input, so typing searches straight away.
         setInitialFocus(search);
 
-        int by = height - 26, bw = Math.max(60, font.width(tr("curvegen.screen.preview")) + 20);
-        int blocksW = font.width(CommonComponents.optionNameValue(Component.translatable("curvegen.screen.blocks"), CommonComponents.optionStatus(false))) + 20, x = width - 8 - 3 * bw - blocksW - 12;
-        previewButton = Button.builder(Component.translatable("curvegen.screen.preview"), _ -> previewed = selected).bounds(x, by, bw, 20).build();
-        blocksButton = CycleButton.onOffBuilder(loadBlocks).create(x + bw + 4, by, blocksW, 20, Component.translatable("curvegen.screen.blocks"),
+        int by = height - 26, bw = Math.max(60, Math.max(font.width(tr("curvegen.screen.load")), font.width(tr("curvegen.screen.cancel"))) + 20);
+        Component blocksName = Component.translatable("curvegen.screen.load_blocks");
+        int blocksW = Math.max(font.width(CommonComponents.optionNameValue(blocksName, CommonComponents.OPTION_OFF)),
+                font.width(CommonComponents.optionNameValue(blocksName, CommonComponents.OPTION_ON))) + 20, x = width - 8 - 2 * bw - blocksW - 8;
+        blocksButton = CycleButton.onOffBuilder(loadBlocks).create(x, by, blocksW, 20, blocksName,
                 (_, v) -> { loadBlocks = v; textureFor = null; pictureFor = null; });
         loadButton = Button.builder(Component.translatable("curvegen.screen.load"), _ -> { if (selected != null) load(selected); })
-                .bounds(x + bw + blocksW + 8, by, bw, 20).build();
-        addRenderableWidget(previewButton);
+                .bounds(x + blocksW + 4, by, bw, 20).build();
         addRenderableWidget(blocksButton);
         addRenderableWidget(loadButton);
         addRenderableWidget(Button.builder(Component.translatable("curvegen.screen.cancel"), _ -> onClose()).bounds(width - 8 - bw, by, bw, 20).build());
@@ -119,7 +123,23 @@ public class PresetsScreen extends Screen {
     private void refilter() {
         shown = PresetStore.list(gen).stream().filter(p -> PresetStore.matches(p, query)).toList();
         scroll = Math.max(0, Math.min(scroll, shown.size() - visibleRows()));
-        if (selected != null && !shown.contains(selected)) selected = null;
+        if (selected != null && !shown.contains(selected)) select(null);
+    }
+
+    private void select(Preset p) {
+        selected = p;
+        previewed = p;
+    }
+
+    private void moveSelection(int by) {
+        if (shown.isEmpty()) return;
+        int i = selected == null ? (by > 0 ? 0 : shown.size() - 1) : Math.max(0, Math.min(shown.size() - 1, shown.indexOf(selected) + by));
+        select(shown.get(i));
+        keyMouseX = lastMouseX;
+        keyMouseY = lastMouseY;
+        minecraft.getNarrator().saySystemNow(Component.literal(selected.name));
+        if (i < scroll) scroll = i;
+        else if (i >= scroll + visibleRows()) scroll = i - visibleRows() + 1;
     }
 
     private void load(Preset p) {
@@ -240,13 +260,14 @@ public class PresetsScreen extends Screen {
     @Override
     public void extractRenderState(GuiGraphicsExtractor ctx) {
         int mx = ctx.mouseX(), my = ctx.mouseY();
-        int hr = rowAt(mx, my);
+        lastMouseX = mx;
+        lastMouseY = my;
+        if (mx != keyMouseX || my != keyMouseY) keyMouseX = keyMouseY = Integer.MIN_VALUE;
+        // After arrow keys, a resting pointer shouldn't keep previewing the row under it.
+        int hr = mx == keyMouseX && my == keyMouseY ? -1 : rowAt(mx, my);
         hovered = hr >= 0 ? shown.get(hr) : null;
-        previewButton.active = selected != null;
         loadButton.active = selected != null;
-        Tooltip selectionTip = selected == null ? Tooltip.create(Component.translatable("curvegen.screen.select_a_preset_first")) : null;
-        previewButton.setTooltip(selectionTip);
-        loadButton.setTooltip(selectionTip);
+        loadButton.setTooltip(selected == null ? Tooltip.create(Component.translatable("curvegen.screen.select_a_preset_first")) : null);
         boolean hasBlocks = selected != null && selected.blocks != null;
         blocksButton.active = hasBlocks;
         blocksButton.setValue(loadBlocks && (selected == null || hasBlocks));
@@ -254,15 +275,26 @@ public class PresetsScreen extends Screen {
                 : hasBlocks ? tr("curvegen.screen.also_load_the_preset_s_block_for_each_piece")
                 : tr("curvegen.screen.this_preset_was_saved_without_blocks"))));
         super.extractRenderState(ctx);
-        ctx.text(font, title, listX(), 10, 0xFFFFFFFF);
+        ctx.centeredText(font, title, width / 2, 9, 0xFFFFFFFF);
+        // Drawn here rather than as the box's hint, which shows or hides with an edit mode the screen can't see.
+        if (search.getValue().isEmpty())
+            ctx.text(font, tr("curvegen.screen.search_presets"), search.getX() + (search.isFocused() ? 12 : 4), search.getY() + 6, 0xFF8A94A0, false);
 
         int x0 = listX(), x1 = x0 + listW(), top = listTop();
-        ctx.fill(x0 - 1, top - 1, x1 + 1, listBottom() + 1, 0x80000000);
+        ctx.fill(x0, top, x1, listBottom(), PANEL);
+        ctx.outline(x0 - 1, top - 1, x1 - x0 + 2, listBottom() - top + 2, EDGE);
+        String footTip = null;
         if (shown.isEmpty()) {
             String msg = query.isBlank() ? tr("curvegen.screen.no_presets_yet_use_save_preset_in_the_generator") : tr("curvegen.screen.no_presets_match_your_search");
-            ctx.textWithWordWrap(font, Component.literal(msg), x0 + 6, top + 6, listW() - 12, 0xFF9AA5B3, false);
+            ctx.textWithWordWrap(font, Component.literal(msg), x0 + 6, top + 6, listW() - 12, MUTED, false);
+        } else {
+            ctx.fill(x0, listRowsBottom(), x1, listRowsBottom() + 1, EDGE);
+            String hint = tr("curvegen.screen.double_click_a_preset_to_load_it");
+            boolean clipped = font.width(hint) > listW() - 12;
+            ctx.text(font, clipped ? font.plainSubstrByWidth(hint, listW() - 12 - font.width("…")) + "…" : hint, x0 + 6, listRowsBottom() + 3, MUTED, false);
+            if (clipped && mx >= x0 && mx < x1 && my >= listRowsBottom() && my < listBottom()) footTip = hint;
         }
-        String tip = null;
+        String tip = footTip;
         for (int i = scroll; i < shown.size() && i < scroll + visibleRows(); i++) {
             Preset p = shown.get(i);
             int y = top + (i - scroll) * ROW;
@@ -295,24 +327,24 @@ public class PresetsScreen extends Screen {
         }
 
         int px0 = pvX0(), py0 = pvY0(), px1 = pvX1(), py1 = pvY1();
-        ctx.fill(px0, py0, px1, py1, 0xFF15181D);
-        ctx.outline(px0 - 1, py0 - 1, px1 - px0 + 2, py1 - py0 + 2, 0xFF3A424D);
+        ctx.fill(px0, py0, px1, py1, PANEL);
+        ctx.outline(px0 - 1, py0 - 1, px1 - px0 + 2, py1 - py0 + 2, EDGE);
         Preset target = hovered != null ? hovered : previewed;
         if (target == null) {
             ctx.textWithWordWrap(font, Component.translatable("curvegen.screen.hover_a_preset_to_preview_it_or_select_one"),
-                    px0 + 8, py0 + 8, px1 - px0 - 16, 0xFF9AA5B3, false);
+                    px0 + 8, py0 + 8, px1 - px0 - 16, MUTED, false);
         } else {
             Shown shown = is3d() ? null : resultFor(target);
             Solver.Result r = shown == null ? null : shown.result();
             Shown3 s3 = is3d() ? solved3For(target) : null;
             CurveScreen.Solved3 r3 = s3 == null ? null : s3.solved();
-            int infoH = 24;
+            int infoH = INFO;
             if (is3d()) {
-                if (r3 == null) ctx.text(font, tr("curvegen.screen.working"), px0 + 8, py0 + 8, 0xFF9AA5B3, false);
+                if (r3 == null) ctx.text(font, tr("curvegen.screen.working"), px0 + 8, py0 + 8, MUTED, false);
                 else if (r3.error() != null) ctx.textWithWordWrap(font, Component.literal(Lang.text(r3.error())), px0 + 8, py0 + 8, px1 - px0 - 16, 0xFFFF8098, false);
                 else draw3(ctx, target, s3, px0, py0, px1, py1 - infoH);
             }
-            else if (r == null) ctx.text(font, tr("curvegen.screen.working"), px0 + 8, py0 + 8, 0xFF9AA5B3, false);
+            else if (r == null) ctx.text(font, tr("curvegen.screen.working"), px0 + 8, py0 + 8, MUTED, false);
             else if (r.target().error != null)
                 ctx.textWithWordWrap(font, Component.literal(Lang.text(r.target().error)), px0 + 8, py0 + 8, px1 - px0 - 16, 0xFFFF8098, false);
             else {
@@ -331,9 +363,22 @@ public class PresetsScreen extends Screen {
                 ctx.disableScissor();
             }
             ctx.fill(px0, py1 - infoH, px1, py1, 0xB0000000);
-            ctx.text(font, font.plainSubstrByWidth(target.name, px1 - px0 - 12), px0 + 6, py1 - infoH + 3, 0xFFFFFFFF, false);
             String desc = Lang.text(PresetData.defaultName(settingsFor(target), gen));
-            ctx.text(font, font.plainSubstrByWidth(desc, px1 - px0 - 12), px0 + 6, py1 - infoH + 13, 0xFF9AA5B3, false);
+            String blocks = tr(target.blocks != null ? "curvegen.screen.this_preset_includes_blocks" : "curvegen.screen.this_preset_was_saved_without_blocks");
+            String[] info = {target.name, desc, blocks};
+            int[] colors = {0xFFFFFFFF, MUTED, target.blocks != null ? 0xFF8FD18F : MUTED};
+            boolean clipped = false;
+            for (int i = 0; i < 3; i++) {
+                boolean fits = font.width(info[i]) <= px1 - px0 - 12;
+                clipped |= !fits;
+                String text = fits ? info[i] : font.plainSubstrByWidth(info[i], px1 - px0 - 12 - font.width("…")) + "…";
+                ctx.text(font, text, px0 + 6, py1 - infoH + 3 + 10 * i, colors[i], false);
+            }
+            if (clipped && tip == null && mx >= px0 && mx < px1 && my >= py1 - infoH && my < py1) {
+                List<FormattedCharSequence> lines = new ArrayList<>();
+                for (String line : info) lines.addAll(font.split(Component.literal(line), 200));
+                ctx.setTooltipForNextFrame(font, lines, mx, my);
+            }
         }
         if (tip != null) ctx.setTooltipForNextFrame(font, Component.literal(tip), mx, my);
     }
@@ -354,7 +399,7 @@ public class PresetsScreen extends Screen {
         if (row < 0 || button != InputConstants.MOUSE_BUTTON_LEFT) return false;
         Preset p = shown.get(row);
         switch (iconAt(row, mx, my)) {
-            case 0 -> { PresetStore.togglePin(p); selected = p; refilter(); return true; }
+            case 0 -> { PresetStore.togglePin(p); select(p); refilter(); return true; }
             case 1 -> { rename(p); return true; }
             case 2 -> { delete(p); return true; }
             default -> { }
@@ -362,7 +407,7 @@ public class PresetsScreen extends Screen {
         long now = System.currentTimeMillis();
         if (p == lastClicked && now - lastClickTime < 350) { load(p); return true; }
         lastClicked = p; lastClickTime = now;
-        selected = p;
+        select(p);
         setFocused(null);
         return true;
     }
@@ -382,41 +427,54 @@ public class PresetsScreen extends Screen {
     @Override
     public boolean mouseScrolled(double mx, double my, double h, double v) {
         if (mx < pvX0()) {
+            keyMouseX = keyMouseY = Integer.MIN_VALUE;
             scroll = Math.max(0, Math.min(Math.max(0, shown.size() - visibleRows()), scroll - (int) Math.signum(v)));
             return true;
         }
         return super.mouseScrolled(mx, my, h, v);
     }
 
+    /** Keeps the explicit search focus; vanilla would otherwise tab past it after keyboard input. */
+    @Override
+    protected void setInitialFocus() { }
+
     @Override
     public boolean keyPressed(KeyEvent event) {
-        if (event.isConfirmation() && selected != null) { load(selected); return true; }
+        // Enter loads only from the search box or the list, so it still presses a focused button.
+        if (event.isConfirmation() && selected != null && (getFocused() == null || getFocused() == search)) {
+            if (getFocused() == search && search.keyPressed(event)) return true;
+            load(selected);
+            return true;
+        }
+        if (event.key() == InputConstants.KEY_UP || event.key() == InputConstants.KEY_DOWN) {
+            moveSelection(event.key() == InputConstants.KEY_UP ? -1 : 1);
+            return true;
+        }
         return super.keyPressed(event);
     }
 
     private void rename(Preset p) {
+        select(p);
         minecraft.gui.setScreen(new NameDialogScreen(this, tr("curvegen.screen.rename_preset"), p.name, name -> {
             if (name.isEmpty()) return new NameDialogScreen.Check(false, tr("curvegen.screen.rename"), tr("curvegen.screen.type_a_name_for_the_preset"));
             Preset other = PresetStore.find(gen, name);
             if (other != null && other != p) return new NameDialogScreen.Check(false, tr("curvegen.screen.rename"), tr("curvegen.screen.another_preset_already_has_this_name"));
             return new NameDialogScreen.Check(true, tr("curvegen.screen.rename"), null);
-        }, name -> { PresetStore.rename(p, name); selected = p; refilter(); }));
+        }, name -> { PresetStore.rename(p, name); select(p); refilter(); }).requireChange());
     }
 
     private void delete(Preset p) {
-        minecraft.gui.setScreen(new ConfirmScreen(yes -> {
-            if (yes) {
-                PresetStore.delete(p);
-                if (selected == p) selected = null;
-                if (previewed == p) previewed = null;
-                results.keySet().removeIf(k -> k.preset() == p);
-                solved3.keySet().removeIf(k -> k.preset() == p);
-                refilter();
-            }
-            minecraft.gui.setScreen(this);
-        }, Component.translatable("curvegen.screen.are_you_sure"),
+        select(p);
+        minecraft.gui.setScreen(new ConfirmDialogScreen(this, Component.translatable("curvegen.screen.delete_preset"),
                 Component.translatable("curvegen.screen.delete_the_preset_s_this_can_t_be_undone", p.name),
-                Component.translatable("curvegen.screen.delete"), CommonComponents.GUI_CANCEL));
+                Component.translatable("curvegen.screen.delete"), () -> {
+            PresetStore.delete(p);
+            if (selected == p) selected = null;
+            if (previewed == p) previewed = null;
+            results.keySet().removeIf(k -> k.preset() == p);
+            solved3.keySet().removeIf(k -> k.preset() == p);
+            refilter();
+        }));
     }
 
     @Override

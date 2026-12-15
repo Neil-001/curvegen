@@ -20,6 +20,7 @@ import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.InputWithModifiers;
@@ -140,6 +141,9 @@ abstract class ControlScreen extends Screen {
         double v = sp.value.getAsDouble();
         sp.up.active = on && v < sp.max - 1e-9;
         sp.down.active = on && v > sp.min + 1e-9;
+        // An arrow greyed at the limit says so; one greyed with its field is explained by the field.
+        sp.up.setTooltip(on && !sp.up.active ? Tooltip.create(Component.translatable("curvegen.screen.already_the_highest_value")) : null);
+        sp.down.setTooltip(on && !sp.down.active ? Tooltip.create(Component.translatable("curvegen.screen.already_the_lowest_value")) : null);
     }
 
     protected <T> CycleButton<T> cycler(List<T> values, T initial, Function<T, Component> names,

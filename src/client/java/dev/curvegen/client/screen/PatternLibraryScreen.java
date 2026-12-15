@@ -469,7 +469,7 @@ public class PatternLibraryScreen extends Screen {
             PatternStore.rename(s, name);
             selected = s.pattern;
             refilter();
-        }));
+        }).requireChange());
     }
 
     private void delete(Saved s) {
