@@ -569,7 +569,15 @@ public class CurveScreen extends ControlScreen {
         // On a short screen Add point shrinks to a + beside Snap, so the list keeps room for more than one point.
         boolean compact = (presetRowY() - 4 - row(5) - 13) / POINT_ROW < 3;
         int addW = compact ? 20 : panelW, listRow = compact ? 4 : 5;
-        addRenderableWidget(toggle(S.snap, M, row(3), compact ? panelW - addW - 4 : panelW, tr("curvegen.screen.snap_to_half_blocks"), v -> S.snap = v));
+        int snapW = compact ? panelW - addW - 4 : panelW;
+        String snapName = tr("curvegen.screen.snap_to_half_blocks");
+        int snapText = Math.max(tw(CommonComponents.optionNameValue(Component.literal(snapName), CommonComponents.OPTION_ON).getString()),
+                tw(CommonComponents.optionNameValue(Component.literal(snapName), CommonComponents.OPTION_OFF).getString()));
+        // A narrow Snap button uses the short name, so the ON/OFF state stays in view. The tooltip keeps the full one.
+        boolean shortSnap = snapText + 8 > snapW;
+        CycleButton<Boolean> snap = toggle(S.snap, M, row(3), snapW, shortSnap ? tr("curvegen.option.snap") : snapName, v -> S.snap = v);
+        if (shortSnap) snap.setTooltip(Tooltip.create(Component.literal(snapName)));
+        addRenderableWidget(snap);
         Button add = Button.builder(compact ? Component.literal("+") : Component.translatable("curvegen.screen.add_point"), _ -> {
             int n = S.pts.size();
             double[] a = S.pts.get(n - 2), c = S.pts.get(n - 1);
