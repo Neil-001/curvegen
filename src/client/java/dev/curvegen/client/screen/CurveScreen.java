@@ -121,7 +121,10 @@ public class CurveScreen extends ControlScreen {
     private float zoom = 8, panX, panY;
     private int lastNx = -1, lastNy = -1;
 
-    private record Label(int x, int y, String text) {}
+    /** A text label, greyed like its control while {@code on} is false. */
+    private record Label(int x, int y, String text, BooleanSupplier on) {
+        Label(int x, int y, String text) { this(x, y, text, () -> true); }
+    }
     private final List<Label> labels = new ArrayList<>();
     private record Icon(int x, int y, ItemStack stack) {}
     private final List<Icon> icons = new ArrayList<>();
@@ -147,7 +150,7 @@ public class CurveScreen extends ControlScreen {
     /** The control column is 150 wide at 427 pixels and grows on wider screens so names need less shortening. */
     private int panelW = 150;
     private static final int MODE_GAP = 6;
-    private int dividerX;
+    private int dividerX, dividerX2;
     /** Whether the paint button fits under the preview. If not, the Blocks tab shows it beside Match instead. */
     private boolean paintInStrip;
     private int top() { return 33; }
@@ -164,11 +167,15 @@ public class CurveScreen extends ControlScreen {
         return new int[]{M + lead, w1, M + lead + w1 + 4, M + panelW - w2, w2};
     }
 
+    /** Centres a short label in the 10 pixels before its field so it clears the card's edge. */
+    private int lead(int x, String text) { return x + Math.max(0, (10 - font.width(text)) / 2); }
+
     private int half() { return (panelW - 4) / 2; }
     /** The W and H fields of a 2D shape, laid out like the equation's size row. */
     private int[] sizeRow(int y) {
         int[] r = pair(10, 18);
-        labels.add(new Label(M, y + 6, tr("curvegen.screen.w")));
+        String w = tr("curvegen.screen.w");
+        labels.add(new Label(lead(M, w), y + 6, w));
         labels.add(new Label(r[2], y + 6, tr("curvegen.screen.h")));
         return r;
     }
@@ -189,7 +196,7 @@ public class CurveScreen extends ControlScreen {
         int modeText = Math.max(tw(tr("curvegen.screen.2d")), tw(tr("curvegen.screen.3d")));
         int pad = 12, gap = 4, cogW = 20;
         for (;; pad -= 2) {
-            int tabsW = modeText + pad + 2 + MODE_GAP;
+            int tabsW = modeText + pad + 2 + 2 * MODE_GAP;
             for (String n : names) tabsW += tw(n) + pad + 2;
             if (M + tabsW + gap + curveText + pad + gap + cogW + M <= width || pad <= 4) break;
             if (gap > 2) gap--;
@@ -206,12 +213,19 @@ public class CurveScreen extends ControlScreen {
         tx += MODE_GAP;
         for (int k = 0; k < names.length; k++) {
             Tab t = tabs[k];
+            if (t == Tab.BLOCKS) {
+                dividerX2 = tx + MODE_GAP / 2 - 2;
+                tx += MODE_GAP;
+            }
             int w = tw(names[k]) + pad;
-            addRenderableWidget(new TabButton(tx, 6, w, 20, Component.literal(names[k]), tab == t, () -> switchTab(t)));
+            TabButton b = addRenderableWidget(new TabButton(tx, 6, w, 20, Component.literal(names[k]), tab == t, () -> switchTab(t)));
+            b.shape = (tab == Tab.BLOCKS || tab == Tab.COUNT) && genFor(t) == S.gen;
             tx += w + 2;
         }
         int curveW = curveText + pad, cogX = width - M - cogW;
-        addRenderableWidget(toggle(showCurve, cogX - gap - curveW, 6, curveW, tr("curvegen.screen.curve"), v -> { showCurve = v; textureDirty = true; }));
+        CycleButton<Boolean> outline = toggle(showCurve, cogX - gap - curveW, 6, curveW, tr("curvegen.screen.curve"), v -> { showCurve = v; textureDirty = true; });
+        outline.setTooltip(Tooltip.create(Component.translatable("curvegen.screen.outline_tip")));
+        addRenderableWidget(outline);
         addRenderableWidget(new CogButton(cogX, 6, cogW, 20, () -> minecraft.gui.setScreen(new SettingsScreen(this))));
         Component faceName = Component.translatable("curvegen.screen.match_colours_to");
         int faceText = Math.max(tw(CommonComponents.optionNameValue(faceName, Component.translatable("curvegen.screen.side")).getString()),
@@ -226,10 +240,10 @@ public class CurveScreen extends ControlScreen {
             addRenderableWidget(face);
         }
         int paintText = 0, viewUsed = colourText + p + (mode3d ? 4 + faceText + p : 0);
-        for (Paint.Source s : Paint.Source.values()) paintText = Math.max(paintText, tw(tr("curvegen.screen.paint_button", PaintScreen.sourceName(s))));
+        for (Paint.Source s : Paint.Source.values()) paintText = Math.max(paintText, tw(paintLabel(s).getString()));
         paintInStrip = viewUsed + 8 + paintText + p <= room;
         if (paintInStrip) {
-            Button paint = Button.builder(Component.translatable("curvegen.screen.paint_button", PaintScreen.sourceName(S.paint.source)),
+            Button paint = Button.builder(paintLabel(S.paint.source),
                     _ -> minecraft.gui.setScreen(new PaintScreen(this))).bounds(cx1() - 2 - paintText - p, stripY(), paintText + p, 20).build();
             paint.setTooltip(Tooltip.create(Component.translatable("curvegen.screen.paint_shortcut_tip")));
             addRenderableWidget(paint);
@@ -281,7 +295,7 @@ public class CurveScreen extends ControlScreen {
         }
         addRenderableWidget(orient);
         x += orientText + bpad + bgap;
-        labels.add(new Label(x, by + 6, S.floor ? tr("curvegen.screen.height") : tr("curvegen.screen.depth")));
+        labels.add(new Label(x, by + 6, S.floor ? tr("curvegen.screen.height") : tr("curvegen.screen.depth"), () -> !S.is3d()));
         x += labelW;
         EditBox depthField = spin(x, by, fieldW, 20, String.valueOf(S.depth), v -> {
             int d = clampInt(v, 1, 64, S.depth);
@@ -315,6 +329,37 @@ public class CurveScreen extends ControlScreen {
         addRenderableWidget(export);
         addRenderableWidget(Button.builder(Component.translatable("curvegen.screen.done"), _ -> onClose()).bounds(bx + aw[0] + aw[1] + 2 * bgap, by, aw[2], 20).build());
     }
+
+    /** The paint button's label, with Off written like the other toggles' OFF. */
+    private static Component paintLabel(Paint.Source source) {
+        return Component.translatable("curvegen.screen.paint_button", source == Paint.Source.OFF ? CommonComponents.OPTION_OFF : PaintScreen.sourceName(source));
+    }
+
+    /** The width, height and depth that blocks occupy, which can be smaller than the solver's padded grid. */
+    private int[] extent(Object result) {
+        if (result == extentFor) return extent;
+        int[] lo = {Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE}, hi = {-1, -1, -1};
+        if (result instanceof Solver.Result r) {
+            for (int y = 0; y < r.ny(); y++)
+                for (int x = 0; x < r.nx(); x++)
+                    if (r.at(x, y) != Pieces.EMPTY) grow(lo, hi, x, y, 0);
+        } else if (result instanceof Solver3.Result r) {
+            for (int y = 0, c = 0; y < r.ny(); y++)
+                for (int z = 0; z < r.nz(); z++)
+                    for (int x = 0; x < r.nx(); x++, c++)
+                        if (r.grid()[c] != Pieces3.AIR) grow(lo, hi, x, y, z);
+        }
+        extentFor = result;
+        return extent = hi[0] < 0 ? new int[3] : new int[]{hi[0] - lo[0] + 1, hi[1] - lo[1] + 1, hi[2] - lo[2] + 1};
+    }
+
+    private static void grow(int[] lo, int[] hi, int x, int y, int z) {
+        lo[0] = Math.min(lo[0], x); lo[1] = Math.min(lo[1], y); lo[2] = Math.min(lo[2], z);
+        hi[0] = Math.max(hi[0], x); hi[1] = Math.max(hi[1], y); hi[2] = Math.max(hi[2], z);
+    }
+
+    private Object extentFor;
+    private int[] extent;
 
     private int presetRowY() { return height - 53; }
 
@@ -388,8 +433,8 @@ public class CurveScreen extends ControlScreen {
                     case THIN -> tr("curvegen.screen.thin"); case FILLED -> tr("curvegen.screen.filled"); case OUTWARDS -> tr("curvegen.screen.thick_outwards");
                     case INWARDS -> tr("curvegen.screen.thick_inwards"); case MIDDLE -> tr("curvegen.screen.thick_middle"); }),
                 M, row(1), panelW, tr("curvegen.screen.shape"), v -> { S.eMode = v; dirty = true; rebuildWidgets(); }));
-        labels.add(new Label(M, row(2) + 6, tr("curvegen.screen.thickness")));
         boolean thick = S.eMode == EllipseMode.OUTWARDS || S.eMode == EllipseMode.INWARDS || S.eMode == EllipseMode.MIDDLE;
+        labels.add(new Label(M, row(2) + 6, tr("curvegen.screen.thickness"), () -> thick));
         EditBox t = spin(M + 60, row(2), panelW - 60, 20, fmt(S.eT), v -> { S.eT = clampNum(v, 0.0625, 50, S.eT); dirty = true; },
                 () -> S.eT, 0.25, 0.0625, 50, () -> thick, false);
         t.setEditable(thick);
@@ -412,17 +457,17 @@ public class CurveScreen extends ControlScreen {
         named(eq, "curvegen.screen.equation_2d_tooltip");
         addRenderableWidget(eq);
         int[] r = pair(10, 18);
-        labels.add(new Label(M, row(1) + 6, "x"));
+        labels.add(new Label(lead(M, "x"), row(1) + 6, "x"));
         addRenderableWidget(text(r[0], row(1), r[1], S.xmin, v -> { S.xmin = v; dirty = true; }));
         labels.add(new Label(r[2], row(1) + 6, tr("curvegen.screen.to")));
         addRenderableWidget(text(r[3], row(1), r[4], S.xmax, v -> { S.xmax = v; dirty = true; }));
-        labels.add(new Label(M, row(2) + 6, "y"));
+        labels.add(new Label(lead(M, "y"), row(2) + 6, "y"));
         addRenderableWidget(text(r[0], row(2), r[1], S.ymin, v -> { S.ymin = v; dirty = true; }));
         labels.add(new Label(r[2], row(2) + 6, tr("curvegen.screen.to")));
         addRenderableWidget(text(r[3], row(2), r[4], S.ymax, v -> { S.ymax = v; dirty = true; }));
-        labels.add(new Label(M, row(3) + 6, tr("curvegen.screen.w")));
+        labels.add(new Label(lead(M, tr("curvegen.screen.w")), row(3) + 6, tr("curvegen.screen.w")));
         named(spin(r[0], row(3), r[1], 20, String.valueOf(S.qW), v -> { S.qW = clampInt(v, 1, 400, S.qW); dirty = true; }, () -> S.qW, 1, 1, 400, () -> true, true), "curvegen.screen.width");
-        labels.add(new Label(r[2], row(3) + 6, tr("curvegen.screen.h")));
+        labels.add(new Label(r[2], row(3) + 6, tr("curvegen.screen.h"), () -> !S.qLock));
         qHField = spin(r[3], row(3), r[4], 20, String.valueOf(S.qH), v -> { if (!S.qLock) { S.qH = clampInt(v, 1, 400, S.qH); dirty = true; } },
                 () -> S.qH, 1, 1, 400, () -> !S.qLock, true);
         qHField.setEditable(!S.qLock);
@@ -431,7 +476,7 @@ public class CurveScreen extends ControlScreen {
                     case LINE -> tr("curvegen.screen.line"); case UNDER -> tr("curvegen.screen.fill_under"); case OVER -> tr("curvegen.screen.fill_over"); }),
                 M, row(5), panelW, tr("curvegen.screen.shape"), v -> { S.qMode = v; dirty = true; updateEquationControls(); });
         addRenderableWidget(eqShape);
-        labels.add(new Label(M, row(6) + 6, tr("curvegen.screen.line_width")));
+        labels.add(new Label(M, row(6) + 6, tr("curvegen.screen.line_width"), () -> !isInequality(S.src) && S.qMode == EqMode.LINE));
         qLWField = spin(M + 60, row(6), panelW - 60, 20, fmt(S.qLW), v -> { S.qLW = clampNum(v, 0.0625, 50, S.qLW); dirty = true; },
                 () -> S.qLW, 0.25, 0.0625, 50, () -> !isInequality(S.src) && S.qMode == EqMode.LINE, false);
         updateEquationControls();
@@ -466,7 +511,7 @@ public class CurveScreen extends ControlScreen {
         named(spin(wh[3], row(0), wh[4], 20, String.valueOf(S.bH), v -> { S.bH = clampInt(v, 1, 400, S.bH); dirty = true; autoFit = true; }, () -> S.bH, 1, 1, 400, () -> true, true), "curvegen.screen.height");
         addRenderableWidget(cycler(List.of(BzMode.values()), S.bMode, m -> Component.literal(m == BzMode.LINE ? tr("curvegen.screen.line") : tr("curvegen.screen.filled")),
                 M, row(1), panelW, tr("curvegen.screen.shape"), v -> { S.bMode = v; dirty = true; updateBezierControls(); }));
-        labels.add(new Label(M, row(2) + 6, tr("curvegen.screen.line_width")));
+        labels.add(new Label(M, row(2) + 6, tr("curvegen.screen.line_width"), () -> S.bMode == BzMode.LINE));
         bLWField = spin(M + 60, row(2), panelW - 60, 20, fmt(S.bLW), v -> { S.bLW = clampNum(v, 0.0625, 50, S.bLW); dirty = true; },
                 () -> S.bLW, 0.25, 0.0625, 50, () -> S.bMode == BzMode.LINE, false);
         updateBezierControls();
@@ -587,7 +632,7 @@ public class CurveScreen extends ControlScreen {
             icons.add(new Icon(M + useW + 3, y + (h - 16) / 2, new ItemStack(block)));
         }
         int ry = top() + (rows - 1) * pitch, room = paintInStrip ? panelW + 6 : panelW - 4, paintText = 0;
-        if (!paintInStrip) for (Paint.Source s : Paint.Source.values()) paintText = Math.max(paintText, tw(tr("curvegen.screen.paint_button", PaintScreen.sourceName(s))));
+        if (!paintInStrip) for (Paint.Source s : Paint.Source.values()) paintText = Math.max(paintText, tw(paintLabel(s).getString()));
         String match = tr("curvegen.screen.match_a_colour");
         if (tw(match) + paintText + 16 > room) match = tr("curvegen.screen.match_a_colour_short");
         int matchW = paintInStrip ? panelW : tw(match) + Math.max(0, room - tw(match) - paintText) / 2;
@@ -609,7 +654,7 @@ public class CurveScreen extends ControlScreen {
             hintY = top() + rows * pitch + 2;
             return;
         }
-        Button paintButton = Button.builder(Component.translatable("curvegen.screen.paint_button", PaintScreen.sourceName(S.paint.source)),
+        Button paintButton = Button.builder(paintLabel(S.paint.source),
                 _ -> minecraft.gui.setScreen(new PaintScreen(this))).bounds(M + matchW + 4, ry, panelW - matchW - 4, h).build();
         paintButton.setTooltip(Tooltip.create(Component.translatable("curvegen.screen.paint_button_tip")));
         addRenderableWidget(paintButton);
@@ -820,7 +865,7 @@ public class CurveScreen extends ControlScreen {
         ctx.fill(x, y, x + ICON, y + ICON, PreviewTexture.BG);
         int[][] rects = ICON_RECTS[p];
         if (rects == null) rects = ICON_RECTS[p] = Silhouette.rects(p, ICON);
-        int fill = PreviewTexture.colorFor(p, colors), dark = PreviewTexture.darken(fill, 0.55f);
+        int fill = PreviewTexture.colorFor(p, colors), dark = PreviewTexture.edge(fill);
         if (dim) { fill = (fill & 0xFFFFFF) | 0x58000000; dark = (dark & 0xFFFFFF) | 0x58000000; }
         for (int[] r : rects) ctx.fill(x + r[0], y + r[1], x + r[2], y + r[3], r[4] == 1 ? dark : fill);
     }
@@ -895,7 +940,7 @@ public class CurveScreen extends ControlScreen {
         int cell = (panelW + 3) / 3;
         for (int k = 0; k < 3; k++) {
             int x = M + k * cell;
-            label3(x, row, names[k]);
+            label3(lead(x, names[k]), row, names[k]);
             whole(x + 10, row, cell - 15, get[k], set[k], 1, Shape3.MAX_SIZE, on[k], tips[k], offTip);
         }
     }
@@ -992,7 +1037,7 @@ public class CurveScreen extends ControlScreen {
         int[] r = pair(10, 18);
         for (int k = 0; k < 3; k++) {
             int a = k;
-            label3(M, 1 + k, axis[k]);
+            label3(lead(M, axis[k]), 1 + k, axis[k]);
             text3(r[0], 1 + k, r[1], 64, from.get(k).get(), tr("curvegen.screen.s_from", axis[k]), v -> { setFrom.get(a).accept(v); dirty = true; });
             label3(r[2], 1 + k, tr("curvegen.screen.to"));
             text3(r[3], 1 + k, r[4], 64, to.get(k).get(), tr("curvegen.screen.s_to", axis[k]), v -> { setTo.get(a).accept(v); dirty = true; });
@@ -1082,6 +1127,8 @@ public class CurveScreen extends ControlScreen {
         label3(M + panelW - gridW - colsW - 3, 3, tr("curvegen.screen.columns"));
         whole(M + panelW - gridW, 3, gridW, () -> S.sCols, v -> grid(S.sRows, v), Bezier3.MIN_GRID, Bezier3.MAX_GRID, ALWAYS, tr("curvegen.screen.surface_columns_hint", Bezier3.MIN_GRID, Bezier3.MAX_GRID), null);
         pointList3(4, S.sPts, S.sCols);
+        hint = tr("curvegen.screen.surface_handles_hint");
+        hintY = listTop + Math.min(listCount, listVisible) * POINT_ROW + 2;
     }
 
     private void grid(int rows, int cols) {
@@ -1094,7 +1141,7 @@ public class CurveScreen extends ControlScreen {
 
     private void pointList3(int row, List<double[]> pts, int cols) {
         boolean grid = cols > 0;
-        int n = pts.size(), x0 = M + (grid ? 15 : 13), fw = grid ? (panelW - 17) / 3 : (panelW - 36) / 3, step = fw + (grid ? 1 : 2);
+        int n = pts.size(), x0 = M + (grid ? 18 : 13), fw = grid ? (panelW - 22) / 3 : (panelW - 36) / 3, step = fw + (grid ? 1 : 2);
         for (int a = 0; a < 3; a++) labels.add(new Label(x0 + a * step + fw / 2 - 3, r3(row) + 1, String.valueOf("xyz".charAt(a))));
         listCount = n;
         listTop = r3(row) + 11;
@@ -1344,6 +1391,8 @@ public class CurveScreen extends ControlScreen {
     private static final class TabButton extends AbstractButton {
         private final boolean selected, primary;
         private final Runnable action;
+        /** Marks the shape that the Blocks and Count tabs describe. */
+        boolean shape;
 
         TabButton(int x, int y, int w, int h, Component name, boolean selected, Runnable action) { this(x, y, w, h, name, selected, false, action); }
 
@@ -1363,6 +1412,8 @@ public class CurveScreen extends ControlScreen {
             int x = getX(), y = getY();
             if (selected) {
                 ctx.fill(x + 1, y + 1, x + width - 1, y + height - 1, 0x503F7BE0);
+                ctx.fill(x + 1, y + height - 3, x + width - 1, y + height - 1, ACCENT);
+            } else if (shape) {
                 ctx.fill(x + 1, y + height - 3, x + width - 1, y + height - 1, ACCENT);
             } else if (primary && active) {
                 ctx.fill(x + 1, y + 1, x + width - 1, y + height - 1, 0x5530A050);
@@ -1473,8 +1524,9 @@ public class CurveScreen extends ControlScreen {
         ctx.fill(cx0(), py1(), cx1(), cy1(), CARD);
         ctx.outline(M - 5, cy0() - 1, panelW + 10, cy1() - cy0() + 2, CARD_EDGE);
         ctx.fill(dividerX, 9, dividerX + 1, 23, 0x80FFFFFF);
+        ctx.fill(dividerX2, 9, dividerX2 + 1, 23, 0x80FFFFFF);
         super.extractRenderState(ctx);
-        for (Label l : labels) ctx.text(font, l.text, l.x, l.y, 0xFFC8CED6);
+        for (Label l : labels) ctx.text(font, l.text, l.x, l.y, l.on.getAsBoolean() ? 0xFFC8CED6 : 0xFF6B737D);
         for (Icon ic : icons) ctx.item(ic.stack, ic.x, ic.y);
         int hintLimit = tab == Tab.BLOCKS || tab == Tab.COUNT ? height - 30 : presetRowY() - 4;
         if (hint != null && hintY + 18 < hintLimit) ctx.textWithWordWrap(font, Component.literal(hint), M, hintY, panelW, 0xFF9AA5B3, false);
@@ -1518,8 +1570,9 @@ public class CurveScreen extends ControlScreen {
                 boolean busy = job3 != null || dirty;
                 Repaint3.View view = painted3();
                 long blocks = solved3.blocks - (view == null ? 0 : view.done().painted().open());
-                full = tr("curvegen.screen.status_3d", blocks, r.nx(), r.ny(), r.nz(), String.format(java.util.Locale.ROOT, "%.1f", r.err()), String.format(java.util.Locale.ROOT, "%.1f", pct));
-                line = tr("curvegen.screen.status_3d_short", blocks, r.nx(), r.ny(), r.nz(), String.format(java.util.Locale.ROOT, "%.1f", pct));
+                int[] e = extent(r);
+                full = tr("curvegen.screen.status_3d", blocks, e[0], e[1], e[2], String.format(java.util.Locale.ROOT, "%.1f", r.err()), String.format(java.util.Locale.ROOT, "%.1f", pct));
+                line = tr("curvegen.screen.status_3d_short", blocks, e[0], e[1], e[2], String.format(java.util.Locale.ROOT, "%.1f", pct));
                 if (busy) line = tr("curvegen.screen.status_updating", line);
             }
         }
@@ -1530,8 +1583,9 @@ public class CurveScreen extends ControlScreen {
             for (int p = 1; p < Pieces.COUNT; p++) total += result.counts()[p];
             total -= openPieces();
             double pct = result.area() > 0 ? result.err() / result.area() * 100 : 0;
-            full = tr("curvegen.screen.status_2d", total, result.nx(), result.ny(), String.format(java.util.Locale.ROOT, "%.2f", result.err()), String.format(java.util.Locale.ROOT, "%.1f", pct));
-            line = tr("curvegen.screen.status_2d_short", total, result.nx(), result.ny(), String.format(java.util.Locale.ROOT, "%.1f", pct));
+            int[] e = extent(result);
+            full = tr("curvegen.screen.status_2d", total, e[0], e[1], String.format(java.util.Locale.ROOT, "%.2f", result.err()), String.format(java.util.Locale.ROOT, "%.1f", pct));
+            line = tr("curvegen.screen.status_2d_short", total, e[0], e[1], String.format(java.util.Locale.ROOT, "%.1f", pct));
             if (result.floor()) line = tr("curvegen.screen.status_above", line);
             if (job != null) line = tr("curvegen.screen.status_updating", line);
         }

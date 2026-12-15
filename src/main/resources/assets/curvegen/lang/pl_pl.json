@@ -915,6 +915,8 @@
   "curvegen.screen.status_2d_tip": "Bloki mogą odwzorować krzywą tylko do pewnego stopnia. To pole, którego bloki nie pokrywają lub które pokrywają ponad idealny kształt, oraz jego udział w polu kształtu.",
   "curvegen.screen.status_3d_tip": "Bloki mogą odwzorować powierzchnię tylko do pewnego stopnia. To objętość, której bloki nie wypełniają lub którą wypełniają ponad idealny kształt, oraz jej udział w objętości kształtu. Cienkie kształty mają wyższy udział.",
   "curvegen.screen.paint_shortcut_tip": "Maluje kształt blok po bloku na wyborach z karty Bloki.",
+  "curvegen.screen.outline_tip": "Rysuje idealny kształt na blokach, aby pokazać, jak dokładnie go odwzorowują.",
+  "curvegen.screen.surface_handles_hint": "Przeciągaj uchwyty w podglądzie. Najedź na uchwyt, aby zobaczyć jego wiersz i kolumnę.",
   "curvegen.screen.surface_rows_hint": "Wiersze punktów kontrolnych, od %s do %s. Dodanie wiersza nie zmienia powierzchni. Usunięcie zachowuje ją tak dokładnie, jak to możliwe.",
   "curvegen.screen.surface_columns_hint": "Kolumny punktów kontrolnych, od %s do %s. Dodanie kolumny nie zmienia powierzchni. Usunięcie zachowuje ją tak dokładnie, jak to możliwe.",
   "curvegen.screen.status_3d": "%s bloków w %s×%s×%s, niedopasowanie %s bloków³ (%s%%)",

@@ -915,6 +915,8 @@
   "curvegen.screen.status_2d_tip": "Blöcke können einer Kurve nur begrenzt folgen. Das ist die Fläche, die die Blöcke gegenüber der idealen Form verfehlen oder zu viel bedecken, und ihr Anteil an der Fläche der Form.",
   "curvegen.screen.status_3d_tip": "Blöcke können einer Oberfläche nur begrenzt folgen. Das ist das Volumen, das die Blöcke gegenüber der idealen Form verfehlen oder zu viel füllen, und sein Anteil am Volumen der Form. Dünne Formen zeigen einen höheren Anteil.",
   "curvegen.screen.paint_shortcut_tip": "Bemalt die Form Block für Block über die Auswahl im Tab Blöcke.",
+  "curvegen.screen.outline_tip": "Zeichnet die ideale Form über die Blöcke, damit du siehst, wie genau sie ihr folgen.",
+  "curvegen.screen.surface_handles_hint": "Ziehe die Griffe in der Vorschau. Zeige auf einen, um Zeile und Spalte zu sehen.",
   "curvegen.screen.surface_rows_hint": "Zeilen aus Kontrollpunkten, von %s bis %s. Hinzufügen lässt die Fläche unverändert. Entfernen erhält sie so gut wie möglich.",
   "curvegen.screen.surface_columns_hint": "Spalten aus Kontrollpunkten, von %s bis %s. Hinzufügen lässt die Fläche unverändert. Entfernen erhält sie so gut wie möglich.",
   "curvegen.screen.status_3d": "%s Blöcke in %s×%s×%s, Abweichung %s Blöcke³ (%s%%)",

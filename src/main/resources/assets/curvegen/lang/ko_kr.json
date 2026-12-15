@@ -915,6 +915,8 @@
   "curvegen.screen.status_2d_tip": "블록은 곡선을 완벽히 따라갈 수 없습니다. 이상적인 모양보다 블록이 모자라거나 넘치는 면적과 전체 면적에 대한 비율입니다.",
   "curvegen.screen.status_3d_tip": "블록은 곡면을 완벽히 따라갈 수 없습니다. 이상적인 모양보다 블록이 모자라거나 넘치는 부피와 전체 부피에 대한 비율입니다. 얇은 모양일수록 비율이 높게 나옵니다.",
   "curvegen.screen.paint_shortcut_tip": "블록 탭의 선택 위에 모양을 블록 단위로 칠합니다.",
+  "curvegen.screen.outline_tip": "이상적인 모양을 블록 위에 그려 얼마나 잘 따르는지 보여 줍니다.",
+  "curvegen.screen.surface_handles_hint": "미리보기의 핸들을 끌어 옮기세요. 핸들에 커서를 올리면 행과 열이 표시됩니다.",
   "curvegen.screen.surface_rows_hint": "제어점 행 수는 %s~%s입니다. 추가해도 곡면은 바뀌지 않습니다. 제거할 때는 모양을 최대한 유지합니다.",
   "curvegen.screen.surface_columns_hint": "제어점 열 수는 %s~%s입니다. 추가해도 곡면은 바뀌지 않습니다. 제거할 때는 모양을 최대한 유지합니다.",
   "curvegen.screen.status_3d": "블록 %s개, %s×%s×%s, 오차 %s블록³ (%s%%)",
