@@ -344,6 +344,8 @@
   "curvegen.paint.mix_count_one": "1 bloc",
   "curvegen.paint.mix_share": "%1$s : %2$s %%",
   "curvegen.paint.mix_use_tip": "Mélanger les blocs sélectionnés. Tu peux aussi double-cliquer sur une ligne ou appuyer sur Entrée.",
+  "curvegen.paint.mix_search": "Rechercher des motifs et des palettes",
+  "curvegen.paint.mix_no_match": "Rien ne correspond à ta recherche.",
   "curvegen.paint.chooser_in_use": "Déjà utilisé. Choisis-en un autre ou appuie sur Annuler pour revenir.",
   "curvegen.paint.source.gradient": "Dégradé",
   "curvegen.paint.source_gradient_needs": "Dégradé nécessite Chroma Studio 1.2 ou plus récent.",

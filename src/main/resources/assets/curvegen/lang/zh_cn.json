@@ -344,6 +344,8 @@
   "curvegen.paint.mix_count_one": "1 种方块",
   "curvegen.paint.mix_share": "%1$s：%2$s%%",
   "curvegen.paint.mix_use_tip": "混合选中的方块。也可以双击一行或按回车键。",
+  "curvegen.paint.mix_search": "搜索图案和调色板",
+  "curvegen.paint.mix_no_match": "没有符合搜索的内容。",
   "curvegen.paint.chooser_in_use": "已在使用中。请选择其他项，或按取消返回。",
   "curvegen.paint.source.gradient": "渐变",
   "curvegen.paint.source_gradient_needs": "渐变需要 Chroma Studio 1.2 或更新版本。",

@@ -344,6 +344,8 @@
   "curvegen.paint.mix_count_one": "Bloki: 1",
   "curvegen.paint.mix_share": "%1$s: %2$s%%",
   "curvegen.paint.mix_use_tip": "Wymieszaj wybrane bloki. Możesz też dwukrotnie kliknąć wiersz lub nacisnąć Enter.",
+  "curvegen.paint.mix_search": "Szukaj wzorów i palet",
+  "curvegen.paint.mix_no_match": "Nic nie pasuje do wyszukiwania.",
   "curvegen.paint.chooser_in_use": "Jest już w użyciu. Wybierz coś innego albo naciśnij Anuluj, aby wrócić.",
   "curvegen.paint.source.gradient": "Gradient",
   "curvegen.paint.source_gradient_needs": "Gradient wymaga Chroma Studio 1.2 lub nowszego.",

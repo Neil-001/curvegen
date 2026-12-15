@@ -344,6 +344,8 @@
   "curvegen.paint.mix_count_one": "블록 1종",
   "curvegen.paint.mix_share": "%1$s: %2$s%%",
   "curvegen.paint.mix_use_tip": "선택한 블록을 섞습니다. 행을 더블클릭하거나 Enter를 눌러도 됩니다.",
+  "curvegen.paint.mix_search": "패턴과 팔레트 검색",
+  "curvegen.paint.mix_no_match": "검색과 일치하는 항목이 없습니다.",
   "curvegen.paint.chooser_in_use": "이미 사용 중입니다. 다른 것을 고르거나 취소를 눌러 돌아가세요.",
   "curvegen.paint.source.gradient": "그라데이션",
   "curvegen.paint.source_gradient_needs": "그라데이션은 Chroma Studio 1.2 이상이 필요합니다.",

@@ -344,6 +344,8 @@
   "curvegen.paint.mix_count_one": "1種類",
   "curvegen.paint.mix_share": "%1$s：%2$s%%",
   "curvegen.paint.mix_use_tip": "選んだブロックを混ぜます。行をダブルクリックするかEnterキーでも使えます。",
+  "curvegen.paint.mix_search": "パターンとパレットを検索",
+  "curvegen.paint.mix_no_match": "検索に一致するものはありません。",
   "curvegen.paint.chooser_in_use": "すでに使用中です。別のものを選ぶか、キャンセルで戻ってください。",
   "curvegen.paint.source.gradient": "グラデーション",
   "curvegen.paint.source_gradient_needs": "グラデーションにはChroma Studio 1.2以降が必要です。",

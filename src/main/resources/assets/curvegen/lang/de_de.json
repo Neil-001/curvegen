@@ -344,6 +344,8 @@
   "curvegen.paint.mix_count_one": "1 Block",
   "curvegen.paint.mix_share": "%1$s: %2$s %%",
   "curvegen.paint.mix_use_tip": "Die gewählten Blöcke mischen. Du kannst auch eine Zeile doppelklicken oder Enter drücken.",
+  "curvegen.paint.mix_search": "Muster und Paletten suchen",
+  "curvegen.paint.mix_no_match": "Nichts passt zu deiner Suche.",
   "curvegen.paint.chooser_in_use": "Wird schon verwendet. Wähle etwas anderes oder drücke Abbrechen, um zurückzugehen.",
   "curvegen.paint.source.gradient": "Verlauf",
   "curvegen.paint.source_gradient_needs": "Verlauf braucht Chroma Studio 1.2 oder neuer.",
