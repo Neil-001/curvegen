@@ -1001,11 +1001,11 @@ public final class Editor {
                     : (skipped > 0 ? "curvegen.editor.counts_skipped" : "curvegen.editor.counts"),
                     hologram.placing(), skipped, hologram.clearing());
             boolean updating = dirty || job != null;
-            // Place the counts by their updating width so they don't jump under the title during each solve.
-            String widest = info ? Lang.tr("curvegen.editor.counts_updating", what) : Lang.tr("curvegen.editor.updating");
-            if (!info) what = updating ? Lang.tr("curvegen.editor.updating") : "";
-            else if (updating) what = widest;
-            panel.aside(what, widest);
+            // The idle counts decide where they sit, so the card keeps its height during each solve.
+            String idle = what, busy = Lang.tr("curvegen.editor.updating");
+            if (!info) what = updating ? busy : "";
+            else if (updating) what = Lang.tr("curvegen.editor.counts_updating", what);
+            panel.aside(what, info ? idle : busy, busy);
             if (!hologram.isDrawn()) panel.note(Lang.tr("curvegen.editor.outline_only"), HudPanel.NOTICE);
             if (hologram.size() > VERY_LARGE)
                 panel.note(Lang.tr("curvegen.editor.million_blocks", String.format(java.util.Locale.ROOT, "%.1f", hologram.size() / 1e6)), HudPanel.NOTICE);

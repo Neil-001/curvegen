@@ -25,7 +25,7 @@ final class HudPanel {
     private record Line(String text, int colour) {}
 
     private final Font font;
-    private String title, aside, asideRoom;
+    private String title, aside, asideIdle, asideShort;
     private boolean fill;
     private final List<Line> lines = new ArrayList<>(), notes = new ArrayList<>();
     private final List<List<List<Token>>> groups = new ArrayList<>();
@@ -43,12 +43,16 @@ final class HudPanel {
     HudPanel fill() { fill = true; return this; }
 
     /** Sets short muted text for the right end of the title band. It moves under the title when they don't fit together. */
-    HudPanel aside(String text) { return aside(text, text); }
+    HudPanel aside(String text) { return aside(text, text, text); }
 
-    /** Sets the aside, choosing beside or under the title by {@code widest}, so text that grows briefly doesn't move it. */
-    HudPanel aside(String text, String widest) {
+    /**
+     * Sets an aside that grows briefly. {@code idle} decides whether it sits beside or under the title, so the card
+     * keeps its height; beside the title, {@code compact} stands in when {@code text} doesn't fit.
+     */
+    HudPanel aside(String text, String idle, String compact) {
         aside = text.isEmpty() ? null : text;
-        asideRoom = widest;
+        asideIdle = idle;
+        asideShort = compact;
         return this;
     }
 
@@ -184,8 +188,10 @@ final class HudPanel {
         List<FormattedCharSequence> wrappedTitle = title == null ? List.of() : split(title, room);
         List<FormattedCharSequence> above = new ArrayList<>(), below = new ArrayList<>();
         List<Integer> aboveColours = new ArrayList<>(), belowColours = new ArrayList<>();
-        boolean besideTitle = aside != null && wrappedTitle.size() == 1 && font.width(wrappedTitle.getFirst()) + 12 + Math.max(font.width(aside), font.width(asideRoom)) <= room;
-        List<FormattedCharSequence> asideBelow = aside != null && !besideTitle ? split(aside, room) : List.of();
+        int titleW = wrappedTitle.size() == 1 ? font.width(wrappedTitle.getFirst()) + 12 : Integer.MAX_VALUE / 2;
+        boolean besideTitle = aside != null && titleW + font.width(asideIdle) <= room;
+        String shown = besideTitle && titleW + font.width(aside) > room ? asideShort : aside;
+        List<FormattedCharSequence> asideBelow = shown != null && !besideTitle ? split(shown, room) : List.of();
         wrapLines(lines, room, above, aboveColours);
         wrapLines(notes, room, below, belowColours);
 
@@ -197,7 +203,7 @@ final class HudPanel {
         }
 
         int inner = 0;
-        for (FormattedCharSequence s : wrappedTitle) inner = Math.max(inner, font.width(s) + (besideTitle ? 12 + font.width(aside) : 0));
+        for (FormattedCharSequence s : wrappedTitle) inner = Math.max(inner, font.width(s) + (besideTitle ? 12 + font.width(shown) : 0));
         for (FormattedCharSequence s : asideBelow) inner = Math.max(inner, font.width(s));
         for (FormattedCharSequence s : above) inner = Math.max(inner, font.width(s));
         for (FormattedCharSequence s : below) inner = Math.max(inner, font.width(s));
@@ -212,7 +218,7 @@ final class HudPanel {
         if (titleH > 0) {
             dc.fill(x + 1, y + 1, x + w - 1, y + titleH + 3, BAND);
             dc.fill(x + 1, y + titleH + 3, x + w - 1, y + titleH + 4, RULE);
-            if (besideTitle) dc.text(font, aside, x + w - PAD - font.width(aside), cy + 1, MUTED);
+            if (besideTitle) dc.text(font, shown, x + w - PAD - font.width(shown), cy + 1, MUTED);
             for (FormattedCharSequence s : wrappedTitle) { dc.text(font, s, x + PAD, cy + 1, TEXT); cy += ROW; }
             for (FormattedCharSequence s : asideBelow) { dc.text(font, s, x + PAD, cy + 1, MUTED); cy += ROW; }
             cy += 4;
