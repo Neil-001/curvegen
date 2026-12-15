@@ -55,8 +55,8 @@ public class InputScreen extends ControlScreen {
             return tr("curvegen.screen.enter_a_number");
         }
         if (!Double.isFinite(v)) return tr("curvegen.screen.enter_a_number");
-        if (v > max) return tr("curvegen.screen.s_is_more_than_the_maximum", fmt(v));
-        if (v < min) return tr("curvegen.screen.s_is_less_than_the_minimum", fmt(v));
+        if (v > max) return tr("curvegen.screen.s_is_more_than_s", fmt(v), fmt(max));
+        if (v < min) return tr("curvegen.screen.s_is_less_than_s", fmt(v), fmt(min));
         if (whole && v != Math.rint(v)) return tr("curvegen.screen.use_a_whole_number");
         return null;
     }
@@ -84,11 +84,14 @@ public class InputScreen extends ControlScreen {
         return String.format(java.util.Locale.ROOT, "%.4f", v).replaceAll("0+$", "");
     }
 
-    /** The note lines under the field: the range and a problem or key hint for a number, otherwise a problem or the key hint. */
+    /**
+     * The note lines under the field: a problem in place of a number's range, so the buttons stay put while typing,
+     * then the key hint unless it sits beside the buttons.
+     */
     private java.util.List<String> notes(int width) {
         java.util.List<String> lines = new java.util.ArrayList<>();
-        if (number) lines.add(range.text);
         if (problem != null) lines.addAll(TwoLines.of(font, problem, width).lines());
+        else if (number) lines.add(range.text);
         if (!hintBesideButtons()) lines.add(tr(HINT));
         return lines;
     }
@@ -101,7 +104,7 @@ public class InputScreen extends ControlScreen {
     private int h() { return buttonsY() + 28 - y0(); }
     private int w() {
         int text = Math.max(font.width(title), font.width(tr(HINT)));
-        if (number) text = Math.max(text, Math.max(font.width(range.text), Math.max(font.width(tr("curvegen.screen.s_is_more_than_the_maximum", fmt(range.max))), font.width(tr("curvegen.screen.s_is_less_than_the_minimum", fmt(range.min))))));
+        if (number) text = Math.max(text, Math.max(font.width(range.text), Math.max(font.width(tr("curvegen.screen.s_is_more_than_s", fmt(range.max), fmt(range.max))), font.width(tr("curvegen.screen.s_is_less_than_s", fmt(range.min), fmt(range.min))))));
         int buttons = buttonsW();
         return Math.min(width - 12, Math.max(wantW, Math.max(text, buttons) + 16));
     }
@@ -136,10 +139,13 @@ public class InputScreen extends ControlScreen {
                 .bounds(right - cancelW, 0, cancelW, 20).build());
         apply = addRenderableWidget(Button.builder(Component.translatable("curvegen.screen.apply"), _ -> submit())
                 .bounds(right - cancelW - 4 - applyW, 0, applyW, 20).build());
-        setInitialFocus(field);
         problem = check.apply(text);
         field.setTextColor(problem != null ? ERROR : 0xFFE0E0E0);
     }
+
+    /** Vanilla's keyboard opening would move the focus to the first widget, so the field keeps it here. */
+    @Override
+    protected void setInitialFocus() { setInitialFocus(field); }
 
     private void nudge(int dir) {
         write(field, Stepper.step(current(), dir * (range.whole ? 1 : 0.1), range.min, range.max), range.whole);
@@ -218,8 +224,7 @@ public class InputScreen extends ControlScreen {
         java.util.List<String> notes = notes(w - 16);
         for (int i = 0; i < notes.size(); i++) {
             String line = notes.get(i);
-            int first = number ? 1 : 0, errorLines = problem == null ? 0 : TwoLines.of(font, problem, w - 16).lines().size();
-            boolean error = i >= first && i < first + errorLines;
+            boolean error = problem != null && i < TwoLines.of(font, problem, w - 16).lines().size();
             ctx.text(font, font.plainSubstrByWidth(line, w - 16), x + 8, y + TOP + i * LINE, error ? ERROR : HINT_COLOUR, false);
         }
         if (problem != null && TwoLines.of(font, problem, w - 16).cut()) {

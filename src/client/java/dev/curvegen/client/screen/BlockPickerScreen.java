@@ -39,9 +39,11 @@ public class BlockPickerScreen extends ControlScreen {
     private int cursor = -1;
     private EditBox search;
     private Button cancel;
+    /** Whether the grid has scrolled to the current block yet, which happens once when the screen opens. */
+    private boolean located;
 
     static final int BORDER = 0xFF5A6472, PANEL = 0xFF1F252C, TEXT = 0xFFFFFFFF, SECONDARY = 0xFFC8CED6, DIM = 0xFF9AA5B3,
-            CURRENT = 0xFFFFB84D, TILE = 0xFF414A56, TILE_HOVER = 0xFF5C6878, TILE_EDGE = 0xFF56616F, SLOT = 0xFF272E37, PRIMARY = 0xFF8FD694;
+            CURRENT = 0xFFFFB84D, TILE = 0xFF414A56, TILE_HOVER = 0xFF5C6878, TILE_EDGE = 0xFF56616F, SLOT = 0xFF242B33, PRIMARY = 0xFF8FD694;
     private static final int CELL = 22, MARGIN = 6, PAD = 8, HEADER = 50, FOOTER = 30, MIN_W = 360, BAR = 6;
 
     public BlockPickerScreen(Screen parent, Family family, Consumer<Block> onPick) {
@@ -96,7 +98,16 @@ public class BlockPickerScreen extends ControlScreen {
         cancel = addRenderableWidget(Button.builder(Component.translatable("curvegen.screen.cancel"), _ -> onClose())
                 .bounds(right - cancelW, 0, cancelW, 20).build());
         refilter();
+        if (!located) {
+            located = true;
+            int at = shown.indexOf(BlockChoices.CHOICE.get(family));
+            if (at >= 0) scroll = Math.max(0, Math.min(maxScroll(), at / cols() - rows() / 2));
+        }
     }
+
+    /** The search box starts unfocused so its hint shows, even when the screen opens from the keyboard; typing reaches it anyway. */
+    @Override
+    protected void setInitialFocus() { }
 
     private static Component sortName(Sort s) {
         return Component.translatable(s == Sort.NAME ? "curvegen.screen.name" : "curvegen.screen.closest_colour");
@@ -177,7 +188,7 @@ public class BlockPickerScreen extends ControlScreen {
         int focus = hovered >= 0 ? hovered : cursor;
         int fy = footerY(), cancelX = cancel.getX(), avail = cancelX - 8 - (px + PAD), textX = px + PAD + 24;
         String focusName = focus >= 0 ? shown.get(focus).getName().getString() : "";
-        int rightW = focus < 0 ? 0 : Math.min(avail / 2 - 32, Math.max(font.width(focusName), font.width("#000000")));
+        int rightW = focus < 0 ? 0 : Math.min(avail / 2 - 32, Math.max(font.width(focusName), font.width(tr("curvegen.screen.colour_s", "#000000"))));
         int leftW = avail - 24 - (focus < 0 ? 0 : rightW + 24 + 12);
         ctx.fill(px + PAD, fy + 1, px + PAD + 18, fy + 19, TILE);
         ctx.item(new ItemStack(current), px + PAD + 1, fy + 2);
@@ -187,7 +198,7 @@ public class BlockPickerScreen extends ControlScreen {
         ctx.text(font, clip(font, help, leftW), textX, fy + 11, DIM, false);
         if (focus >= 0) {
             Block b = shown.get(focus);
-            String name = focusName, hex = String.format(Locale.ROOT, "#%06X", ColorIndex.of(b));
+            String name = focusName, hex = tr("curvegen.screen.colour_s", String.format(Locale.ROOT, "#%06X", ColorIndex.of(b)));
             int rx = cancelX - 8 - rightW, ix = rx - 24;
             ctx.fill(ix, fy + 1, ix + 18, fy + 19, TILE_HOVER);
             ctx.item(new ItemStack(b), ix + 1, fy + 2);
