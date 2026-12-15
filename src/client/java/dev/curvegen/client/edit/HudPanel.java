@@ -10,38 +10,51 @@ import net.minecraft.util.FormattedCharSequence;
 
 /** The card the editor and capture draw in the top left: a title band, status lines, then rows of key hints. */
 final class HudPanel {
-    static final int TEXT = 0xFFFFFFFF, MUTED = 0xFFC4C9D2, NOTICE = 0xFFFFC857, ERROR = 0xFFFF6B6B, ON = 0xFF7EE08A, OFF = 0xFFA0A6B0;
+    static final int TEXT = 0xFFFFFFFF, MUTED = 0xFFC4C9D2, NOTICE = 0xFFFFC857, ERROR = 0xFFFF6B6B, ON = 0xFF7EE08A, OFF = 0xFF7D838D;
     private static final int BACK = 0xD8101216, BAND = 0xE0222834, EDGE = 0x55FFFFFF, RULE = 0x30FFFFFF,
             CAP = 0xFF3B414D, CAP_EDGE = 0xFF5A6272, CAP_SHADOW = 0xFF15181E;
     private static final int PAD = 5, ROW = 12, GAP = 9;
     /** Stand-ins for key names and values inside a translated hint, so each locale keeps its own word order. */
     static final String FIRST = "", SECOND = "";
 
-    /** One piece of a hint row: a key cap, or text in a colour. */
-    record Token(String text, int colour, boolean key) {}
+    /** One piece of a hint row: a key cap, a colour swatch, or text in a colour. */
+    record Token(String text, int colour, boolean key, boolean swatch) {}
 
     private record Line(String text, int colour) {}
 
     private final Font font;
     private String title, aside;
-    private final List<Line> lines = new ArrayList<>();
+    private boolean fill;
+    private final List<Line> lines = new ArrayList<>(), notes = new ArrayList<>();
     private final List<List<List<Token>>> groups = new ArrayList<>();
-    private final List<int[]> swatches = new ArrayList<>();
-    private final List<String> swatchLabels = new ArrayList<>();
+    private final java.util.Set<Integer> gridRows = new java.util.HashSet<>();
+
+    /** A laid-out row of hints. Rows of a grid share {@code stops}, the x offset of each column; flowing rows have none. */
+    private record Row(List<List<Token>> hints, int[] stops) {}
 
     HudPanel() { font = Minecraft.getInstance().font; }
 
     HudPanel title(String text) { title = text; return this; }
 
+    /** Makes the card as wide as it may be, so it keeps one width while its contents change. */
+    HudPanel fill() { fill = true; return this; }
+
     /** Sets short muted text for the right end of the title band. It moves under the title when they don't fit together. */
     HudPanel aside(String text) { aside = text.isEmpty() ? null : text; return this; }
 
+    /** Adds a line above the key hints. */
     HudPanel line(String text, int colour) { if (!text.isEmpty()) lines.add(new Line(text, colour)); return this; }
 
-    boolean isEmpty() { return title == null && lines.isEmpty() && groups.isEmpty() && swatches.isEmpty(); }
+    /** Adds a line below the key hints, so notes that come and go don't move the keys. */
+    HudPanel note(String text, int colour) { if (!text.isEmpty()) notes.add(new Line(text, colour)); return this; }
+
+    boolean isEmpty() { return title == null && aside == null && lines.isEmpty() && notes.isEmpty() && groups.isEmpty(); }
 
     /** Starts a row of hints. Hints in one row stay together and wrap only when the row is too wide. */
     HudPanel row() { groups.add(new ArrayList<>()); return this; }
+
+    /** Starts a row whose hints line up in columns with the grid rows next to it, when they fit. */
+    HudPanel gridRow() { gridRows.add(groups.size()); return row(); }
 
     /**
      * Adds a hint built from a translation in which {@link #FIRST} and {@link #SECOND} stand for its arguments.
@@ -55,7 +68,7 @@ final class HudPanel {
             int next = a < 0 ? b : b < 0 ? a : Math.min(a, b);
             if (next < 0) next = translated.length();
             String text = translated.substring(at, next).strip();
-            if (!text.isEmpty()) out.add(new Token(text, MUTED, false));
+            if (!text.isEmpty()) out.add(new Token(text, MUTED, false, false));
             if (next < translated.length()) {
                 int index = translated.startsWith(FIRST, next) ? 0 : 1;
                 if (index < args.length) out.add(args[index]);
@@ -63,19 +76,25 @@ final class HudPanel {
             }
             at = next;
         }
+        return add(out);
+    }
+
+    /** Adds a legend entry: a square in the handle's colour, then its name. */
+    HudPanel swatch(int colour, String label) {
+        return add(List.of(new Token("", colour, false, true), new Token(label, MUTED, false, false)));
+    }
+
+    private HudPanel add(List<Token> hint) {
         if (groups.isEmpty()) row();
-        groups.getLast().add(out);
+        groups.getLast().add(hint);
         return this;
     }
 
-    static Token key(String name) { return new Token(name, TEXT, true); }
+    static Token key(String name) { return new Token(name, TEXT, true, false); }
 
-    static Token value(String text, int colour) { return new Token(text, colour, false); }
+    static Token value(String text, int colour) { return new Token(text, colour, false, false); }
 
-    /** Adds a legend entry: small squares in the given colours, then what they mean. */
-    HudPanel swatch(String label, int... colours) { swatches.add(colours); swatchLabels.add(label); return this; }
-
-    private int tokenWidth(Token t) { return t.key ? font.width(t.text) + 6 : font.width(t.text); }
+    private int tokenWidth(Token t) { return t.swatch ? 6 : t.key ? font.width(t.text) + 6 : font.width(t.text); }
 
     private int hintWidth(List<Token> hint) {
         int w = 0;
@@ -83,102 +102,150 @@ final class HudPanel {
         return w;
     }
 
-    private int swatchWidth(int k) { return swatches.get(k).length * 7 + 2 + font.width(swatchLabels.get(k)); }
-
-    /** Splits each group into lines no wider than {@code room}. */
-    private List<List<List<Token>>> wrap(int room) {
-        List<List<List<Token>>> out = new ArrayList<>();
-        for (List<List<Token>> group : groups) {
-            List<List<Token>> line = new ArrayList<>();
-            int w = 0;
-            for (List<Token> hint : group) {
-                int hw = hintWidth(hint);
-                if (!line.isEmpty() && w + GAP + hw > room) { out.add(line); line = new ArrayList<>(); w = 0; }
-                w += (line.isEmpty() ? 0 : GAP) + hw;
-                line.add(hint);
-            }
-            if (!line.isEmpty()) out.add(line);
+    /** Lays out the groups: runs of grid rows share column stops if they fit in {@code room}, and other rows wrap. */
+    private List<Row> layout(int room) {
+        List<Row> out = new ArrayList<>();
+        for (int g = 0; g < groups.size(); ) {
+            int end = g;
+            while (end < groups.size() && gridRows.contains(end)) end++;
+            if (end > g) {
+                int columns = 0;
+                for (int k = g; k < end; k++) columns = Math.max(columns, groups.get(k).size());
+                int[] widths = new int[columns];
+                for (int k = g; k < end; k++)
+                    for (int c = 0; c < groups.get(k).size(); c++) widths[c] = Math.max(widths[c], hintWidth(groups.get(k).get(c)));
+                int[] stops = new int[columns];
+                for (int c = 1; c < columns; c++) stops[c] = stops[c - 1] + widths[c - 1] + GAP;
+                if (stops[columns - 1] + widths[columns - 1] <= room) {
+                    for (int k = g; k < end; k++) out.add(new Row(groups.get(k), stops));
+                    g = end;
+                    continue;
+                }
+                end = g + 1;
+            } else end = g + 1;
+            for (int k = g; k < end; k++) flow(groups.get(k), room, out);
+            g = end;
         }
         return out;
     }
 
-    private int lineWidth(List<List<Token>> line) {
+    private void flow(List<List<Token>> group, int room, List<Row> out) {
+        List<List<Token>> line = new ArrayList<>();
         int w = 0;
-        for (int k = 0; k < line.size(); k++) w += (k > 0 ? GAP : 0) + hintWidth(line.get(k));
+        for (List<Token> hint : group) {
+            int hw = hintWidth(hint);
+            if (hw > room && hint.size() == 1 && !hint.getFirst().key && !hint.getFirst().swatch) {
+                // A long plain-text hint, such as the drag legend, wraps onto rows of its own.
+                if (!line.isEmpty()) { out.add(new Row(line, null)); line = new ArrayList<>(); w = 0; }
+                Token t = hint.getFirst();
+                for (String part : wrap(t.text, room))
+                    out.add(new Row(List.of(List.of(new Token(part, t.colour, false, false))), null));
+                continue;
+            }
+            if (!line.isEmpty() && w + GAP + hw > room) { out.add(new Row(line, null)); line = new ArrayList<>(); w = 0; }
+            w += (line.isEmpty() ? 0 : GAP) + hw;
+            line.add(hint);
+        }
+        if (!line.isEmpty()) out.add(new Row(line, null));
+    }
+
+    private int rowWidth(Row row) {
+        if (row.stops != null) return row.stops[row.hints.size() - 1] + hintWidth(row.hints.getLast());
+        int w = 0;
+        for (int k = 0; k < row.hints.size(); k++) w += (k > 0 ? GAP : 0) + hintWidth(row.hints.get(k));
         return w;
+    }
+
+    private void wrapLines(List<Line> from, int room, List<FormattedCharSequence> text, List<Integer> colours) {
+        for (Line l : from)
+            for (FormattedCharSequence s : split(l.text, room)) { text.add(s); colours.add(l.colour); }
     }
 
     /** Draws the card with its top left at (x, y), at most {@code maxWidth} wide, and returns its bottom edge. */
     int render(GuiGraphicsExtractor dc, int x, int y, int maxWidth) {
         if (isEmpty()) return y;
         int room = maxWidth - 2 * PAD;
-        List<List<List<Token>>> rows = wrap(room);
+        List<Row> rows = layout(room);
         List<FormattedCharSequence> wrappedTitle = title == null ? List.of() : split(title, room);
-        List<FormattedCharSequence> text = new ArrayList<>();
-        List<Integer> colours = new ArrayList<>();
+        List<FormattedCharSequence> above = new ArrayList<>(), below = new ArrayList<>();
+        List<Integer> aboveColours = new ArrayList<>(), belowColours = new ArrayList<>();
         boolean besideTitle = aside != null && wrappedTitle.size() == 1 && font.width(wrappedTitle.getFirst()) + 12 + font.width(aside) <= room;
-        if (aside != null && !besideTitle)
-            for (FormattedCharSequence s : split(aside, room)) { text.add(s); colours.add(MUTED); }
-        for (Line l : lines)
-            for (FormattedCharSequence s : split(l.text, room)) { text.add(s); colours.add(l.colour); }
-        int legend = 0;
-        for (int k = 0; k < swatches.size(); k++) legend += (k > 0 ? GAP : 0) + swatchWidth(k);
+        List<FormattedCharSequence> asideBelow = aside != null && !besideTitle ? split(aside, room) : List.of();
+        wrapLines(lines, room, above, aboveColours);
+        wrapLines(notes, room, below, belowColours);
 
-        int inner = legend;
+        int inner = 0;
         for (FormattedCharSequence s : wrappedTitle) inner = Math.max(inner, font.width(s) + (besideTitle ? 12 + font.width(aside) : 0));
-        for (FormattedCharSequence s : text) inner = Math.max(inner, font.width(s));
-        for (var row : rows) inner = Math.max(inner, lineWidth(row));
-        inner = Math.min(inner, room);
+        for (FormattedCharSequence s : asideBelow) inner = Math.max(inner, font.width(s));
+        for (FormattedCharSequence s : above) inner = Math.max(inner, font.width(s));
+        for (FormattedCharSequence s : below) inner = Math.max(inner, font.width(s));
+        for (Row row : rows) inner = Math.max(inner, rowWidth(row));
+        inner = fill ? room : Math.min(inner, room);
         int w = inner + 2 * PAD;
-        int titleH = wrappedTitle.size() * ROW;
-        boolean keys = !rows.isEmpty() || !swatches.isEmpty();
-        int h = (titleH > 0 ? titleH + 3 : 0) + text.size() * ROW + (keys ? (text.isEmpty() && titleH == 0 ? 0 : 4) + rows.size() * ROW + (swatches.isEmpty() ? 0 : ROW) : 0) + 3;
+        int titleH = (wrappedTitle.size() + asideBelow.size()) * ROW;
+        int body = above.size() * ROW + rows.size() * ROW + (below.isEmpty() ? 0 : (rows.isEmpty() && above.isEmpty() ? 0 : 5) + below.size() * ROW);
+        int h = (titleH > 0 ? titleH + 4 : 0) + (body > 0 ? body + 3 : 0) + 3;
 
         dc.fill(x, y, x + w, y + h, BACK);
         dc.outline(x, y, w, h, EDGE);
         int cy = y + 3;
         if (titleH > 0) {
             dc.fill(x + 1, y + 1, x + w - 1, y + titleH + 3, BAND);
+            dc.fill(x + 1, y + titleH + 3, x + w - 1, y + titleH + 4, RULE);
             if (besideTitle) dc.text(font, aside, x + w - PAD - font.width(aside), cy + 1, MUTED);
             for (FormattedCharSequence s : wrappedTitle) { dc.text(font, s, x + PAD, cy + 1, TEXT); cy += ROW; }
-            cy += 3;
-        }
-        for (int k = 0; k < text.size(); k++) { dc.text(font, text.get(k), x + PAD, cy + 1, colours.get(k)); cy += ROW; }
-        if (keys && (titleH > 0 || !text.isEmpty())) {
-            if (!text.isEmpty()) dc.fill(x + PAD, cy, x + w - PAD, cy + 1, RULE);
+            for (FormattedCharSequence s : asideBelow) { dc.text(font, s, x + PAD, cy + 1, MUTED); cy += ROW; }
             cy += 4;
         }
-        for (var row : rows) {
+        if (body > 0) cy += 3;
+        for (int k = 0; k < above.size(); k++) { dc.text(font, above.get(k), x + PAD, cy + 1, aboveColours.get(k)); cy += ROW; }
+        for (Row row : rows) {
             int cx = x + PAD;
-            for (List<Token> hint : row) {
-                for (Token t : hint) {
-                    if (t.key) {
-                        int tw = tokenWidth(t);
+            for (int c = 0; c < row.hints.size(); c++) {
+                if (row.stops != null) cx = x + PAD + row.stops[c];
+                for (Token t : row.hints.get(c)) {
+                    int tw = tokenWidth(t);
+                    if (t.swatch) {
+                        dc.fill(cx, cy + 1, cx + 6, cy + 8, 0xFF000000);
+                        dc.fill(cx + 1, cy + 2, cx + 5, cy + 7, t.colour);
+                    } else if (t.key) {
                         dc.fill(cx, cy - 1, cx + tw, cy + 11, CAP_SHADOW);
                         dc.fill(cx, cy - 1, cx + tw, cy + 10, CAP_EDGE);
                         dc.fill(cx + 1, cy, cx + tw - 1, cy + 9, CAP);
                         dc.text(font, t.text, cx + 3, cy + 1, t.colour, false);
                     } else dc.text(font, t.text, cx, cy + 1, t.colour);
-                    cx += tokenWidth(t) + 3;
+                    cx += tw + 3;
                 }
                 cx += GAP - 3;
             }
             cy += ROW;
         }
-        if (!swatches.isEmpty()) {
-            int cx = x + PAD;
-            for (int k = 0; k < swatches.size(); k++) {
-                for (int c : swatches.get(k)) {
-                    dc.fill(cx, cy + 1, cx + 6, cy + 8, 0xFF000000);
-                    dc.fill(cx + 1, cy + 2, cx + 5, cy + 7, c);
-                    cx += 7;
-                }
-                cx += 2;
-                dc.text(font, swatchLabels.get(k), cx, cy + 1, MUTED);
-                cx += font.width(swatchLabels.get(k)) + GAP;
+        if (!below.isEmpty() && (!rows.isEmpty() || !above.isEmpty())) {
+            dc.fill(x + PAD, cy + 1, x + w - PAD, cy + 2, RULE);
+            cy += 5;
+        }
+        for (int k = 0; k < below.size(); k++) { dc.text(font, below.get(k), x + PAD, cy + 1, belowColours.get(k)); cy += ROW; }
+        return y + h;
+    }
+
+    /** Breaks plain text at spaces into pieces at most {@code room} wide; or between characters where a word is wider than that. */
+    private List<String> wrap(String text, int room) {
+        List<String> out = new ArrayList<>();
+        StringBuilder line = new StringBuilder();
+        for (String word : text.split(" ")) {
+            if (!line.isEmpty() && font.width(line + " " + word) > room) { out.add(line.toString()); line.setLength(0); }
+            if (!line.isEmpty()) line.append(' ');
+            line.append(word);
+            while (font.width(line.toString()) > room) {
+                // Scripts without spaces, such as Japanese, break between characters instead.
+                String head = font.plainSubstrByWidth(line.toString(), room);
+                if (head.isEmpty()) break;
+                out.add(head);
+                line.delete(0, head.length());
             }
         }
-        return y + h;
+        if (!line.isEmpty()) out.add(line.toString());
+        return out;
     }
 
     private List<FormattedCharSequence> split(String s, int room) { return font.split(Component.literal(s), room); }

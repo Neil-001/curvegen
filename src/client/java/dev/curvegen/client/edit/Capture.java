@@ -183,7 +183,7 @@ public final class Capture {
                 .line(tr("curvegen.capture.reach", REACH), HudPanel.MUTED)
                 .row().hint(tr(firstStep ? "curvegen.capture.key_stop" : "curvegen.capture.key_back", HudPanel.FIRST),
                         HudPanel.key(Editor.key(CurveGenClient.CANCEL)))
-                .render(dc, 4, 4, Math.min(dc.guiWidth() - 8, 360));
+                .fill().render(dc, 4, 4, Math.min(dc.guiWidth() - 8, 260));
         if (firstStep) return;
         BlockPos other = looking(mc);
         if (other == null) return;

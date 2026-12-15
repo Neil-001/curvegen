@@ -10,6 +10,7 @@ import dev.curvegen.client.CurveGenClient;
 import dev.curvegen.client.LitematicExporter;
 import dev.curvegen.client.ModSettings;
 import dev.curvegen.client.PaintBlocks;
+import dev.curvegen.client.PatternStore;
 import dev.curvegen.client.Placement;
 import dev.curvegen.client.screen.RadialScreen;
 import dev.curvegen.core.Pieces;
@@ -845,9 +846,21 @@ public final class Editor {
         }
     }
 
-    private static final int WHITE = 0xE6FFFFFF, CURVE = 0xFFFFD24A, POINT = 0xFF3F7BE0, FACE = 0xFFF2F2F2, EDGE = 0xFF7FD4FF,
+    private static final int WHITE = 0xE6FFFFFF, CURVE = 0xFFFFD24A, POINT = 0xFF3F7BE0, FACE = 0xFFF2F2F2, EDGE = 0xFFF07AD8,
             CORNER = 0xFFFFA646, HOT = 0xFF6BFF8A, GRID = 0x50FFFFFF, POLYGON = 0xAA6EA0FF;
     private static final int HIDDEN_ALPHA = 90;
+    private static final int[] KIND_COLOURS = {POINT, FACE, EDGE, CORNER};
+    private static final String[] KIND_NAMES = {"curvegen.editor.legend.point", "curvegen.editor.legend.face",
+            "curvegen.editor.legend.edge", "curvegen.editor.legend.corner"};
+    /** Bits for the kinds of handle drawn this frame, indexed as {@link #KIND_COLOURS}, so the legend lists only those. */
+    private static int handleKinds;
+
+    private static int handleKind(Handle h) {
+        if (h.isPoint()) return 0;
+        int moving = 0;
+        for (int s : h.sign) if (s != 0) moving++;
+        return Math.min(moving, 3);
+    }
 
     public static void render(SubmitNodeCollector out, PoseStack ms, Vec3 cam) {
         Minecraft mc = Minecraft.getInstance();
@@ -915,6 +928,9 @@ public final class Editor {
         solid.submit(out, ms, camHere, look, spread);
         faint.submit(out, ms, camHere, look, spread);
 
+        int kinds = 0;
+        for (Handle h : handles) kinds |= 1 << handleKind(h);
+        handleKinds = kinds;
         if (!handles.isEmpty()) {
             double base = ModSettings.handleSize;
             for (boolean through : new boolean[]{true, false})
@@ -926,9 +942,7 @@ public final class Editor {
                         boolean hot = h.same(hover);
                         double dist = Math.sqrt((p[0] - eye[0]) * (p[0] - eye[0]) + (p[1] - eye[1]) * (p[1] - eye[1]) + (p[2] - eye[2]) * (p[2] - eye[2]));
                         double r = HandleMath.scaled(base, dist) / 2 * (hot ? 1.35 : 1);
-                        int moving = 0;
-                        if (!h.isPoint()) for (int s : h.sign) if (s != 0) moving++;
-                        int color = hot ? HOT : h.isPoint() ? POINT : moving == 1 ? FACE : moving == 2 ? EDGE : CORNER;
+                        int color = hot ? HOT : KIND_COLOURS[handleKind(h)];
                         if (through) color = ARGB.color(HIDDEN_ALPHA, color);
                         if (drag != null && !h.same(drag.handle)) color = HandleMath.dimmed(color);
                         double x = p[0] - ox, y = p[1] - oy, z = p[2] - oz;
@@ -972,9 +986,9 @@ public final class Editor {
         boolean info = ModSettings.showShapeInfo, hints = ModSettings.showKeyHints;
         HudPanel panel = new HudPanel();
         if (info) panel.title(shape.describe());
-        if (info && !locked) panel.line(Lang.tr("curvegen.editor.unlocked"), HudPanel.NOTICE);
-        if (hologram != null && hologram.error != null) panel.line(Lang.text(hologram.error), HudPanel.ERROR);
-        else if (hologram == null) panel.line(Lang.tr("curvegen.editor.working"), HudPanel.TEXT);
+        if (info && !locked) panel.note(Lang.tr("curvegen.editor.unlocked"), HudPanel.NOTICE);
+        if (hologram != null && hologram.error != null) panel.note(Lang.text(hologram.error), HudPanel.ERROR);
+        else if (hologram == null) panel.note(Lang.tr("curvegen.editor.working"), HudPanel.TEXT);
         else {
             int skipped = hologram.size() - hologram.placing();
             String what = Lang.tr(S.carve
@@ -985,37 +999,42 @@ public final class Editor {
             if (!info) what = updating ? Lang.tr("curvegen.editor.updating") : "";
             else if (updating) what = Lang.tr("curvegen.editor.counts_updating", what);
             panel.aside(what);
-            if (!hologram.isDrawn()) panel.line(Lang.tr("curvegen.editor.outline_only"), HudPanel.NOTICE);
+            if (!hologram.isDrawn()) panel.note(Lang.tr("curvegen.editor.outline_only"), HudPanel.NOTICE);
             if (hologram.size() > VERY_LARGE)
-                panel.line(Lang.tr("curvegen.editor.million_blocks", String.format(java.util.Locale.ROOT, "%.1f", hologram.size() / 1e6)), HudPanel.NOTICE);
+                panel.note(Lang.tr("curvegen.editor.million_blocks", String.format(java.util.Locale.ROOT, "%.1f", hologram.size() / 1e6)), HudPanel.NOTICE);
         }
-        if (!Placement.canPlace(mc)) panel.line(Lang.tr("curvegen.editor.permission_edit"), HudPanel.ERROR);
+        if (info && S.paint.on()) panel.note(paintNote(), HudPanel.MUTED);
+        if (!Placement.canPlace(mc)) panel.note(Lang.tr("curvegen.editor.permission_edit"), HudPanel.ERROR);
 
         if (hints) {
             boolean points = locked && !shape.points().isEmpty();
-            panel.row()
+            panel.gridRow()
                     .hint(hint("curvegen.editor.hint.place"), cap(CurveGenClient.CONFIRM))
                     .hint(hint("curvegen.editor.hint.cancel"), cap(CurveGenClient.CANCEL))
                     .hint(hint("curvegen.editor.hint.menu"), cap(CurveGenClient.RADIAL))
                     .hint(hint(locked ? "curvegen.editor.hint.unlock" : "curvegen.editor.hint.lock"), cap(CurveGenClient.LOCK));
-            panel.row()
-                    .hint(hint("curvegen.editor.hint.move"), cap(CurveGenClient.FORWARD), cap(CurveGenClient.BACK))
-                    .hint(hint("curvegen.editor.hint.resize"), cap(CurveGenClient.BUMP_OUT), cap(CurveGenClient.BUMP_IN))
-                    .hint(hint("curvegen.editor.hint.rotate"), cap(CurveGenClient.ROTATE))
-                    .hint(hint("curvegen.editor.hint.tip"), cap(CurveGenClient.TIP))
+            panel.gridRow()
                     .hint(hint("curvegen.editor.hint.undo"), cap(CurveGenClient.UNDO))
                     .hint(hint("curvegen.editor.hint.redo"), cap(CurveGenClient.REDO))
+                    .hint(hint("curvegen.editor.hint.rotate"), cap(CurveGenClient.ROTATE))
+                    .hint(hint("curvegen.editor.hint.tip"), cap(CurveGenClient.TIP));
+            panel.gridRow()
                     .hint(hint("curvegen.editor.hint.replace"), cap(CurveGenClient.REPLACE), toggle(S.overwrite))
                     .hint(hint("curvegen.editor.hint.carve"), cap(CurveGenClient.CARVE), toggle(S.carve));
-            if (points) panel
+            panel.row().hint(hint("curvegen.editor.hint.move"), cap(CurveGenClient.FORWARD), cap(CurveGenClient.BACK));
+            panel.row().hint(hint("curvegen.editor.hint.resize"), cap(CurveGenClient.BUMP_OUT), cap(CurveGenClient.BUMP_IN));
+            if (points) panel.row()
                     .hint(hint(grid() ? "curvegen.editor.hint.add_row" : "curvegen.editor.hint.add_point"), cap(CurveGenClient.ADD_POINT))
                     .hint(hint(grid() ? "curvegen.editor.hint.remove_row" : "curvegen.editor.hint.remove_point"), cap(CurveGenClient.REMOVE_POINT));
-            if (locked) {
-                panel.swatch(Lang.tr("curvegen.editor.legend.resize"), CORNER, EDGE, FACE);
-                if (points) panel.swatch(Lang.tr("curvegen.editor.legend.reshape"), POINT);
+            if (locked && handleKinds != 0) {
+                panel.row().hint(Lang.tr("curvegen.editor.legend.title"));
+                for (int k = 3; k >= 0; k--)
+                    if ((handleKinds & 1 << k) != 0) panel.swatch(KIND_COLOURS[k], Lang.tr(KIND_NAMES[k]));
+                if ((handleKinds & 0b1110) != 0) panel.row().hint(Lang.tr("curvegen.editor.legend.resize"));
+                if ((handleKinds & 1) != 0) panel.row().hint(Lang.tr("curvegen.editor.legend.reshape"));
             }
         }
-        panel.render(dc, 4, 4, Math.min(dc.guiWidth() - 8, 360));
+        panel.fill().render(dc, 4, 4, Math.min(dc.guiWidth() - 8, 340));
 
         Handle aimed = hover;
         if (hints && locked && aimed != null && aimed.isPoint()) {
@@ -1026,6 +1045,16 @@ public final class Editor {
 
     private static String hint(String key) {
         return Lang.tr(key, HudPanel.FIRST, HudPanel.SECOND);
+    }
+
+    private static String paintNote() {
+        Paint p = S.paint;
+        return switch (p.source) {
+            case PATTERN -> Lang.tr("curvegen.editor.painted.pattern", PatternStore.shownName(p.pattern));
+            case MIX -> Lang.tr("curvegen.editor.painted.mix", PatternStore.shownName(p.mix.name));
+            case GRADIENT -> Lang.tr("curvegen.editor.painted.gradient", p.gradient.name);
+            case OFF -> "";
+        };
     }
 
     private static HudPanel.Token cap(KeyMapping k) { return HudPanel.key(key(k)); }
