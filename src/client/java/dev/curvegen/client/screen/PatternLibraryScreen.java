@@ -271,7 +271,7 @@ public class PatternLibraryScreen extends Screen {
         ctx.text(font, title, listX(), 10, 0xFFFFFFFF);
 
         int x0 = listX(), x1 = rowRight(), edge = x0 + listW();
-        ctx.fill(x0 - 1, TOP - 1, edge + 1, actionY() - 4, PANEL);
+        ctx.fill(x0, TOP - 1, edge, actionY() - 4, PANEL);
         if (rows() == 0) ctx.textWithWordWrap(font, Component.translatable(query.isBlank() ? "curvegen.patterns.none" : "curvegen.patterns.no_match"),
                 x0 + 6, TOP + 6, listW() - 12, MUTED, false);
         Pattern current = S.paint.pattern;

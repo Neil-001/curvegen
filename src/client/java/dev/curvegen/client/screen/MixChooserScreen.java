@@ -114,7 +114,7 @@ public class MixChooserScreen extends Screen {
 
     @Override
     protected void init() {
-        useButton = addButtons(this::addRenderableWidget, font, listX() + listW(), listBottom() + 8, this::use, this::onClose);
+        useButton = addButtons(this::addRenderableWidget, font, listX() + listW() + 2, listBottom() + 8, this::use, this::onClose);
         refreshUse();
         scroll = Math.max(0, Math.min(scroll, rows.size() - visible()));
         int row = selectedRow();
@@ -160,7 +160,7 @@ public class MixChooserScreen extends Screen {
     public void extractRenderState(GuiGraphicsExtractor ctx) {
         int mx = ctx.mouseX(), my = ctx.mouseY();
         super.extractRenderState(ctx);
-        ctx.text(font, title, listX(), top() - 16, 0xFFFFFFFF);
+        ctx.text(font, title, listX() - 2, top() - 16, 0xFFFFFFFF);
         int x0 = listX(), edge = x0 + listW(), x1 = edge - (rows.size() > visible() ? 6 : 0), hover = rowAt(mx, my);
         ctx.fill(x0 - 1, top() - 1, edge + 1, listBottom() + 3, PatternLibraryScreen.PANEL);
         PatternLibraryScreen.frame(ctx, x0 - 2, top() - 2, edge + 2, listBottom() + 4, 0xFF5A6472);
