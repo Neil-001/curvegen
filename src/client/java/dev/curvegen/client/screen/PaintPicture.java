@@ -91,10 +91,7 @@ public final class PaintPicture {
         if (is3d) {
             if (error() != null) note(ctx, font, error(), px0, py0, px1, py1, 0xFFFF8098);
             else if (!picture3.ready()) note(ctx, font, tr("curvegen.screen.working"), px0, py0, px1, py1, 0xFF9AA5B3);
-            else {
-                picture3.draw(ctx, px0, py0, px1, py1);
-                ctx.text(font, tr("curvegen.paint.drag_hint"), px0 + 6, py1 - 14, 0xFF9AA5B3, true);
-            }
+            else picture3.draw(ctx, px0, py0, px1, py1);
         } else if (error() != null) {
             note(ctx, font, error(), px0, py0, px1, py1, 0xFFFF8098);
         } else if (paintedResult == null || texture.id() == null) {

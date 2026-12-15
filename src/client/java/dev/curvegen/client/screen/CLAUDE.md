@@ -19,7 +19,8 @@
 ## Paint and libraries
 
 - Keep the Pattern controls visible and its chooser usable when paint is off. Keep the material option in the same row with a separate value per source. Refresh the displayed default fit once the preview can tell whether the 2D shape is a line.
-- Without Chroma Studio, skip Gradient in the source cycle. A saved Gradient selection stays visible with disabled controls and an explanation. Apply the same rule in the radial menu.
+- Put a reason in the label of a Pattern control that the shape or pattern rules out, as tooltips are easy to miss. Players read the paint status card for what to do next, so it carries a hint line, and it follows the last control so no gap opens above it.
+- Without Chroma Studio, skip Gradient in the source cycle. A saved Gradient selection stays visible with disabled controls and an explanation. It still paints, so the status card keeps its block count under the notice. Apply the same rule in the radial menu.
 - Include the active item in a chooser even if it is absent from its library, including an unsaved pattern used to make a mix. Flag saved gradient blocks that cannot be placed because painting substitutes the closest placeable blocks.
 - Use whole pixels per cell for small thumbnails. Apply a chosen pattern before rebuilding its parent. Release dropped image data when the import dialog closes. Keep the drop error until the next attempt.
 
