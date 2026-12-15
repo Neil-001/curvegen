@@ -25,6 +25,7 @@ public class WedgeOrderScreen extends ControlScreen {
     private final List<Label> labels = new ArrayList<>();
     private final List<Card> cards = new ArrayList<>();
     private final List<int[]> rows = new ArrayList<>();
+    private final List<Button> ups = new ArrayList<>(), downs = new ArrayList<>();
 
     public WedgeOrderScreen(Screen parent) {
         super(Component.translatable("curvegen.screen.radial_menu_wedge_order"));
@@ -38,8 +39,10 @@ public class WedgeOrderScreen extends ControlScreen {
         labels.clear();
         cards.clear();
         rows.clear();
-        row = Math.min(22, (height - 34 - CARD_TOP - HEAD - INSET) / Math.max(start.size(), edit.size()));
-        rowH = Math.min(20, row - 2);
+        ups.clear();
+        downs.clear();
+        row = Math.min(20, (height - 34 - CARD_TOP - HEAD - INSET) / Math.max(start.size(), edit.size()));
+        rowH = Math.min(18, row - 2);
         colW = Math.min(200, (width - 2 * M - GAP) / 2);
         int left = (width - 2 * colW - GAP) / 2, right = left + colW + GAP;
         column(left, 0, tr("curvegen.screen.before_a_shape_is_out"), start);
@@ -67,8 +70,10 @@ public class WedgeOrderScreen extends ControlScreen {
             String name = tr(Radial.name(ids.get(k)));
             labels.add(new Label(x + 6, y + (row - 8) / 2 + 1, String.valueOf(k + 1), 0xFF7F8A98));
             labels.add(new Label(x + 22, y + (row - 8) / 2 + 1, name, 0xFFE4E9EF));
-            Button up = arrow(x + colW - INSET - 2 * ARROW_W - 2, by, "▲", "curvegen.screen.move_s_earlier", name, () -> move(ids, at, -1));
-            Button down = arrow(x + colW - INSET - ARROW_W, by, "▼", "curvegen.screen.move_s_later", name, () -> move(ids, at, 1));
+            Button up = arrow(x + colW - INSET - 2 * ARROW_W - 2, by, "curvegen.screen.move_s_earlier", name, () -> move(ids, at, -1));
+            Button down = arrow(x + colW - INSET - ARROW_W, by, "curvegen.screen.move_s_later", name, () -> move(ids, at, 1));
+            ups.add(up);
+            downs.add(down);
             up.active = k > 0;
             down.active = k < ids.size() - 1;
             up.setTooltip(Tooltip.create(Component.translatable(up.active ? "curvegen.screen.move_this_wedge_earlier" : "curvegen.screen.this_wedge_is_already_first")));
@@ -76,8 +81,9 @@ public class WedgeOrderScreen extends ControlScreen {
         }
     }
 
-    private Button arrow(int x, int y, String glyph, String narration, String name, Runnable action) {
-        return addRenderableWidget(Button.builder(Component.literal(glyph), _ -> action.run()).bounds(x, y, ARROW_W, rowH)
+    /** The font's up and down triangles differ in shape, so the arrows are drawn as mirrored pixel triangles. */
+    private Button arrow(int x, int y, String narration, String name, Runnable action) {
+        return addRenderableWidget(Button.builder(Component.empty(), _ -> action.run()).bounds(x, y, ARROW_W, rowH)
                 .createNarration(_ -> Component.translatable(narration, name)).build());
     }
 
@@ -107,21 +113,31 @@ public class WedgeOrderScreen extends ControlScreen {
         }
         rings(ctx, hovered);
         super.extractRenderState(ctx);
+        for (Button b : ups) triangle(ctx, b, true);
+        for (Button b : downs) triangle(ctx, b, false);
         ctx.centeredText(font, title, width / 2, 9, 0xFFFFFFFF);
-        ctx.centeredText(font, tr("curvegen.screen.the_first_wedge_is_at_the_top_and_the"), width / 2, 21, 0xFF9AA5B3);
+        ctx.centeredText(font, tr("curvegen.screen.the_first_wedge_is_at_the_top_and_the"), width / 2, 21, 0xFFC8CED6);
         for (Label l : labels) ctx.text(font, l.text, l.x, l.y, l.color, false);
     }
 
-    /** Sketches each column's menu in the space under its list, with the hovered row's wedge lit. */
+    private static void triangle(GuiGraphicsExtractor ctx, Button b, boolean up) {
+        int cx = b.getX() + b.getWidth() / 2, top = b.getY() + (b.getHeight() - 4) / 2, color = b.active ? 0xFFFFFFFF : 0xFF8A8F96;
+        for (int i = 0; i < 4; i++) {
+            int y = top + (up ? i : 3 - i);
+            ctx.fill(cx - i - 1, y, cx + i, y + 1, color);
+        }
+    }
+
+    /** Sketches each column's menu on one line under both lists, with the hovered row's wedge lit. */
     private void rings(GuiGraphicsExtractor ctx, int[] hovered) {
-        int bottom = height - 32, r = 44;
-        for (Card c : cards) r = Math.min(r, (bottom - (c.y() + c.h() + 6) - 2 * 14) / 2);
+        int top = 0, bottom = height - 36;
+        for (Card c : cards) top = Math.max(top, c.y() + c.h() + 8);
+        int r = Math.min(44, (bottom - top - 2 * 14) / 2);
         if (r < 22) return;
+        int cy = (top + bottom) / 2;
         for (int col = 0; col < cards.size(); col++) {
             Card c = cards.get(col);
-            int top = c.y() + c.h() + 6;
-            ring(ctx, col == 0 ? start : edit, hovered != null && hovered[5] == col ? hovered[4] : -1,
-                    c.x() + colW / 2, top + 14 + r, r, c.x());
+            ring(ctx, col == 0 ? start : edit, hovered != null && hovered[5] == col ? hovered[4] : -1, c.x() + colW / 2, cy, r, c.x());
         }
     }
 

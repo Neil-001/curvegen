@@ -26,10 +26,10 @@ public class NameDialogScreen extends Screen {
     private final String optionLabel, optionTip;
     private boolean option = true, requireChange, unchanged;
     private EditBox field;
-    private Button confirm;
+    private AccentButton confirm;
     private Check state;
 
-    static final int W = 240, PAD = 10, HEADER = 22;
+    static final int W = 284, PAD = 10, HEADER = 22;
     static final int FRAME = 0xFF5A6472, BODY = 0xFF1F252C, BAND = 0xFF2A323B;
     static final int NOTE = 0xFF9AA5B3, WARN = 0xFFE0C07A, ERROR = 0xFFFF8098;
     private static final int OPTION_H = 26, OPTION_W = 72;
@@ -75,7 +75,7 @@ public class NameDialogScreen extends Screen {
             addRenderableWidget(opt);
         }
         int by = y0() + h() - 20 - PAD, bw = (W - 2 * PAD - 6) / 2;
-        confirm = Button.builder(Component.translatable("curvegen.screen.save"), _ -> submit()).bounds(x, by, bw, 20).build();
+        confirm = new AccentButton(x, by, bw, Component.translatable("curvegen.screen.save"), AccentButton.PRIMARY, this::submit);
         addRenderableWidget(confirm);
         addRenderableWidget(Button.builder(Component.translatable("curvegen.screen.cancel"), _ -> onClose()).bounds(x + bw + 6, by, bw, 20).build());
         refresh();
@@ -105,8 +105,9 @@ public class NameDialogScreen extends Screen {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor ctx) {
-        frame(ctx, parent, font, width, height, x0(), y0(), h(), title, BAND);
-        String note = state == null || state.note() == null ? tr("curvegen.screen.enter_confirms_esc_cancels") : state.note();
+        frame(ctx, parent, font, width, height, x0(), y0(), W, h(), title, BAND);
+        // An unchanged rename keeps the usual hint; the greyed button's tooltip says why it is off.
+        String note = state == null || state.note() == null || unchanged ? tr("curvegen.screen.enter_confirms_esc_cancels") : state.note();
         int color = state == null || state.note() == null || unchanged ? NOTE : state.allowed() ? WARN : ERROR;
         ctx.text(font, font.plainSubstrByWidth(note, W - 2 * PAD), x0() + PAD, fieldY() + 24, color, false);
         if (optionLabel != null)
@@ -115,7 +116,7 @@ public class NameDialogScreen extends Screen {
     }
 
     /** Draws the parent screen dimmed behind a modal panel with a title band, and starts the modal's stratum. */
-    static void frame(GuiGraphicsExtractor ctx, Screen parent, Font font, int width, int height, int x, int y, int h, Component title, int band) {
+    static void frame(GuiGraphicsExtractor ctx, Screen parent, Font font, int width, int height, int x, int y, int w, int h, Component title, int band) {
         if (parent != null) {
             ctx.extractWithoutMouse(() -> {
                 parent.extractBackground(ctx);
@@ -124,11 +125,11 @@ public class NameDialogScreen extends Screen {
             ctx.nextStratum();
         }
         ctx.fill(0, 0, width, height, 0xA0000000);
-        ctx.fill(x - 1, y - 1, x + W + 1, y + h + 1, FRAME);
-        ctx.fill(x, y, x + W, y + h, BODY);
-        ctx.fill(x, y, x + W, y + HEADER, band);
-        ctx.fill(x, y + HEADER, x + W, y + HEADER + 1, FRAME);
-        ctx.text(font, font.plainSubstrByWidth(title.getString(), W - 2 * PAD), x + PAD, y + (HEADER - 8) / 2 + 1, 0xFFFFFFFF, false);
+        ctx.fill(x - 1, y - 1, x + w + 1, y + h + 1, FRAME);
+        ctx.fill(x, y, x + w, y + h, BODY);
+        ctx.fill(x, y, x + w, y + HEADER, band);
+        ctx.fill(x, y + HEADER, x + w, y + HEADER + 1, FRAME);
+        ctx.text(font, font.plainSubstrByWidth(title.getString(), w - 2 * PAD), x + PAD, y + (HEADER - 8) / 2 + 1, 0xFFFFFFFF, false);
     }
 
     @Override
