@@ -256,6 +256,13 @@ public class PatternLibraryScreen extends Screen {
 
     private static String dims(Pattern p) { return p.width + "×" + p.height; }
 
+    /** How many different blocks the pattern places, counted as the mix chooser counts them. */
+    private static String blocks(Pattern p) {
+        int n = 0;
+        for (int k = 0; k < p.paletteSize(); k++) if (!p.cell(k).empty() && p.count(k) > 0) n++;
+        return n == 1 ? tr("curvegen.paint.mix_count_one") : tr("curvegen.paint.mix_count", n);
+    }
+
     /** Whether painting already uses this pattern. With paint off, using the current pattern turns paint on. */
     static boolean inUse(Pattern p) {
         return S.paint.source == Paint.Source.PATTERN && p.sameCells(S.paint.pattern);
@@ -339,7 +346,7 @@ public class PatternLibraryScreen extends Screen {
         int px0 = pvX0(), py0 = 26, px1 = width - M, py1 = actionY() + 20, infoH = 20;
         picture.draw(ctx, font, S.is3d(), px0, py0, px1, py1 - infoH);
         ctx.fill(px0, py1 - infoH, px1, py1, 0xB0000000);
-        String name = PatternStore.shownName(target), size = dims(target);
+        String name = PatternStore.shownName(target), size = dims(target) + "  ·  " + blocks(target);
         int room = px1 - px0 - 12 - font.width(size) - 8;
         String shownName = font.width(name) > room ? font.plainSubstrByWidth(name, Math.max(0, room - font.width("…"))) + "…" : name;
         ctx.text(font, shownName, px0 + 6, py1 - infoH + 6, 0xFFFFFFFF, false);
