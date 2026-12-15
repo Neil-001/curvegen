@@ -25,7 +25,7 @@ final class HudPanel {
     private record Line(String text, int colour) {}
 
     private final Font font;
-    private String title, aside;
+    private String title, aside, asideRoom;
     private boolean fill;
     private final List<Line> lines = new ArrayList<>(), notes = new ArrayList<>();
     private final List<List<List<Token>>> groups = new ArrayList<>();
@@ -43,7 +43,14 @@ final class HudPanel {
     HudPanel fill() { fill = true; return this; }
 
     /** Sets short muted text for the right end of the title band. It moves under the title when they don't fit together. */
-    HudPanel aside(String text) { aside = text.isEmpty() ? null : text; return this; }
+    HudPanel aside(String text) { return aside(text, text); }
+
+    /** Sets the aside, choosing beside or under the title by {@code widest}, so text that grows briefly doesn't move it. */
+    HudPanel aside(String text, String widest) {
+        aside = text.isEmpty() ? null : text;
+        asideRoom = widest;
+        return this;
+    }
 
     /** Adds a line above the key hints. */
     HudPanel line(String text, int colour) { if (!text.isEmpty()) lines.add(new Line(text, colour)); return this; }
@@ -177,7 +184,7 @@ final class HudPanel {
         List<FormattedCharSequence> wrappedTitle = title == null ? List.of() : split(title, room);
         List<FormattedCharSequence> above = new ArrayList<>(), below = new ArrayList<>();
         List<Integer> aboveColours = new ArrayList<>(), belowColours = new ArrayList<>();
-        boolean besideTitle = aside != null && wrappedTitle.size() == 1 && font.width(wrappedTitle.getFirst()) + 12 + font.width(aside) <= room;
+        boolean besideTitle = aside != null && wrappedTitle.size() == 1 && font.width(wrappedTitle.getFirst()) + 12 + Math.max(font.width(aside), font.width(asideRoom)) <= room;
         List<FormattedCharSequence> asideBelow = aside != null && !besideTitle ? split(aside, room) : List.of();
         wrapLines(lines, room, above, aboveColours);
         wrapLines(notes, room, below, belowColours);

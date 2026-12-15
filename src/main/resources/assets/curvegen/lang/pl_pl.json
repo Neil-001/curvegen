@@ -638,7 +638,7 @@
   "curvegen.editor.empty": "Kształt jest pusty.",
   "curvegen.editor.working": "Obliczanie…",
   "curvegen.editor.outline_only": "Duży kształt: podgląd pokazuje tylko obrys.",
-  "curvegen.editor.permission_edit": "Umieszczanie wymaga uprawnień operatora. Nadal możesz edytować i eksportować.",
+  "curvegen.editor.permission_edit": "Umieszczanie wymaga operatora. Edycja i eksport działają.",
   "curvegen.editor.fix_shape": "Najpierw popraw kształt: %s",
   "curvegen.editor.exported": "Wyeksportowano do schematics/%s",
   "curvegen.editor.export_failed": "Eksport nie powiódł się: %s",

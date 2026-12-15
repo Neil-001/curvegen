@@ -638,7 +638,7 @@
   "curvegen.editor.empty": "La forme est vide.",
   "curvegen.editor.working": "Calcul en cours…",
   "curvegen.editor.outline_only": "Grande forme : seul le contour est affiché.",
-  "curvegen.editor.permission_edit": "Il faut les droits d'opérateur pour placer. Vous pouvez toujours modifier et exporter.",
+  "curvegen.editor.permission_edit": "Placer exige les droits d'opérateur. Modifier et exporter restent possibles.",
   "curvegen.editor.fix_shape": "Corrigez d'abord la forme : %s",
   "curvegen.editor.exported": "Exporté vers schematics/%s",
   "curvegen.editor.export_failed": "Échec de l'export : %s",

@@ -638,7 +638,7 @@
   "curvegen.editor.empty": "Фигура пуста.",
   "curvegen.editor.working": "Расчёт…",
   "curvegen.editor.outline_only": "Большая фигура: показан только контур.",
-  "curvegen.editor.permission_edit": "Для размещения нужны права оператора. Редактирование и экспорт доступны.",
+  "curvegen.editor.permission_edit": "Размещение требует прав оператора. Правка и экспорт доступны.",
   "curvegen.editor.fix_shape": "Сначала исправьте фигуру: %s",
   "curvegen.editor.exported": "Экспортировано в schematics/%s",
   "curvegen.editor.export_failed": "Ошибка экспорта: %s",

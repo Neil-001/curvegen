@@ -638,7 +638,7 @@
   "curvegen.editor.empty": "Die Form ist leer.",
   "curvegen.editor.working": "Wird berechnet…",
   "curvegen.editor.outline_only": "Große Form: Nur der Umriss wird angezeigt.",
-  "curvegen.editor.permission_edit": "Zum Platzieren brauchst du Operatorrechte. Bearbeiten und Exportieren geht trotzdem.",
+  "curvegen.editor.permission_edit": "Platzieren braucht Operatorrechte. Bearbeiten und Exportieren geht.",
   "curvegen.editor.fix_shape": "Korrigiere zuerst die Form: %s",
   "curvegen.editor.exported": "Nach schematics/%s exportiert",
   "curvegen.editor.export_failed": "Export fehlgeschlagen: %s",
