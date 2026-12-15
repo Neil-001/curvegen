@@ -369,7 +369,7 @@
   "curvegen.paint.open_chroma": "Abrir Chroma Studio…",
   "curvegen.paint.open_chroma_tip": "Abre la pestaña Degradado de Chroma Studio con este degradado, para cambiarlo o guardar uno nuevo. Al cerrarla vuelves al juego.",
   "curvegen.paint.status_no_gradient": "Elige un degradado con el que pintar.",
-  "curvegen.paint.status_gradient_locked": "Cambiar este degradado requiere Chroma Studio 1.2 o posterior.",
+  "curvegen.paint.status_gradient_locked": "Este degradado no se puede cambiar.",
   "curvegen.paint.status_gradient_saved": "Sigue pintando con sus bloques guardados.",
   "curvegen.paint.preset_no_gradient": "Cargado sin pintar: requiere Chroma Studio 1.2",
   "curvegen.shape.torus.stretched_filled": "Toro %1$s×%2$s×%3$s, tubo %4$s, relleno, estirado desde un anillo de %5$s",

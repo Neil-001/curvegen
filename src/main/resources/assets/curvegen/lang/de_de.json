@@ -369,7 +369,7 @@
   "curvegen.paint.open_chroma": "Chroma Studio öffnen…",
   "curvegen.paint.open_chroma_tip": "Öffnet den Tab Verlauf von Chroma Studio mit diesem Verlauf, um ihn zu ändern oder einen neuen zu speichern. Beim Schließen geht es zurück ins Spiel.",
   "curvegen.paint.status_no_gradient": "Wähle einen Verlauf zum Bemalen.",
-  "curvegen.paint.status_gradient_locked": "Um diesen Verlauf zu ändern, braucht es Chroma Studio 1.2 oder neuer.",
+  "curvegen.paint.status_gradient_locked": "Dieser Verlauf kann nicht geändert werden.",
   "curvegen.paint.status_gradient_saved": "Er bemalt weiter mit seinen gespeicherten Blöcken.",
   "curvegen.paint.preset_no_gradient": "Ohne Bemalung geladen: braucht Chroma Studio 1.2",
   "curvegen.shape.torus.stretched_filled": "Torus %1$s×%2$s×%3$s, Rohr %4$s, gefüllt, aus einem Ring von %5$s gestreckt",

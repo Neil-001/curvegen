@@ -369,7 +369,7 @@
   "curvegen.paint.open_chroma": "Открыть Chroma Studio…",
   "curvegen.paint.open_chroma_tip": "Открывает вкладку «Градиент» в Chroma Studio с этим градиентом, чтобы изменить его или сохранить новый. После закрытия вы вернётесь в игру.",
   "curvegen.paint.status_no_gradient": "Выберите градиент для окраски.",
-  "curvegen.paint.status_gradient_locked": "Чтобы изменить этот градиент, нужен Chroma Studio 1.2 или новее.",
+  "curvegen.paint.status_gradient_locked": "Этот градиент нельзя изменить.",
   "curvegen.paint.status_gradient_saved": "Он по-прежнему красит сохранёнными блоками.",
   "curvegen.paint.preset_no_gradient": "Загружено без окраски: нужен Chroma Studio 1.2",
   "curvegen.shape.torus.stretched_filled": "Тор %1$s×%2$s×%3$s, трубка %4$s, сплошной, растянут из кольца %5$s",
