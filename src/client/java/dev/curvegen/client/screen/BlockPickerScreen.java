@@ -43,7 +43,7 @@ public class BlockPickerScreen extends ControlScreen {
     private boolean located;
 
     static final int BORDER = 0xFF5A6472, PANEL = 0xFF1F252C, TEXT = 0xFFFFFFFF, SECONDARY = 0xFFC8CED6, DIM = 0xFF9AA5B3,
-            CURRENT = 0xFFFFB84D, TILE = 0xFF414A56, TILE_HOVER = 0xFF5C6878, TILE_EDGE = 0xFF56616F, SLOT = 0xFF242B33, PRIMARY = 0xFF8FD694;
+            CURRENT = 0xFFFFB84D, TILE = 0xFF414A56, TILE_HOVER = 0xFF5C6878, TILE_EDGE = 0xFF56616F, SLOT = 0xFF232930, PRIMARY = 0xFF8FD694;
     private static final int CELL = 22, MARGIN = 6, PAD = 8, HEADER = 50, FOOTER = 30, MIN_W = 360, BAR = 6;
 
     public BlockPickerScreen(Screen parent, Family family, Consumer<Block> onPick) {
@@ -149,9 +149,9 @@ public class BlockPickerScreen extends ControlScreen {
         int cols = cols(), gx = gridX(), gy = gridY(), rows = rows();
         Block current = BlockChoices.CHOICE.get(family);
         int hovered = tileAt(mx, my);
-        // Empty slots fill the rest of the grid, so a short result list still reads as part of the same grid.
+        // Empty slots finish the last row of results and add one more, so a short list still reads as a grid.
         if (!shown.isEmpty())
-            for (int n = Math.max(shown.size(), scroll * cols); n < (scroll + rows) * cols; n++) {
+            for (int n = Math.max(shown.size(), scroll * cols), end = Math.min((scroll + rows) * cols, ((shown.size() + cols - 1) / cols + 1) * cols); n < end; n++) {
                 int x = gx + n % cols * CELL, y = gy + (n / cols - scroll) * CELL;
                 ctx.fill(x, y, x + CELL - 2, y + CELL - 2, SLOT);
             }
@@ -194,7 +194,8 @@ public class BlockPickerScreen extends ControlScreen {
         ctx.item(new ItemStack(current), px + PAD + 1, fy + 2);
         ctx.outline(px + PAD, fy + 1, 18, 18, CURRENT);
         ctx.text(font, clip(font, tr("curvegen.screen.current_s", current.getName().getString()), leftW), textX, fy + 1, TEXT);
-        String help = tr(query.isBlank() || cursor >= 0 || shown.isEmpty() ? "curvegen.screen.click_a_block_to_use_it" : "curvegen.screen.press_down_to_browse_the_results");
+        String help = tr(cursor >= 0 ? "curvegen.screen.press_enter_to_use_the_highlighted_block"
+                : query.isBlank() || shown.isEmpty() ? "curvegen.screen.click_a_block_to_use_it" : "curvegen.screen.press_down_to_browse_the_results");
         ctx.text(font, clip(font, help, leftW), textX, fy + 11, DIM, false);
         if (focus >= 0) {
             Block b = shown.get(focus);

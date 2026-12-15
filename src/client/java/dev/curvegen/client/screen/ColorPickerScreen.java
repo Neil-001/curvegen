@@ -146,22 +146,23 @@ public class ColorPickerScreen extends ControlScreen {
         int famW = 0, qualW = 0;
         for (Family f : BlockChoices.FAMILIES) famW = Math.max(famW, font.width(BlockChoices.familyName(f)));
         qualW = font.width(tr("curvegen.screen.s_percent", 100));
-        int chipX = right - qualW - 6 - CHIP, nameX = lx + tile + 6 + famW + 8, nameW = chipX - 6 - nameX;
+        // Each row reads type, then the matched block's icon and name, then its swatch and match.
+        int chipX = right - qualW - 6 - CHIP, iconX = lx + famW + 10, nameX = iconX + tile + 6, nameW = chipX - 6 - nameX;
         // Column headings line up with the type, block and match columns.
         String match = tr("curvegen.screen.match");
         int hy0 = panelY() + 8;
-        ctx.text(font, font.plainSubstrByWidth(tr("curvegen.screen.type"), nameX - lx - 4), lx, hy0, BlockPickerScreen.DIM, false);
-        ctx.text(font, font.plainSubstrByWidth(tr("curvegen.screen.closest_blocks"), Math.min(chipX, right - font.width(match)) - 8 - nameX), nameX, hy0, BlockPickerScreen.SECONDARY, false);
+        ctx.text(font, font.plainSubstrByWidth(tr("curvegen.screen.type"), iconX - lx - 4), lx, hy0, BlockPickerScreen.DIM, false);
+        ctx.text(font, font.plainSubstrByWidth(tr("curvegen.screen.closest_blocks"), Math.min(chipX, right - font.width(match)) - 8 - iconX), iconX, hy0, BlockPickerScreen.DIM, false);
         // "Match" heads both the swatch and the percentage, so it starts over the swatch.
-        ctx.text(font, match, Math.min(chipX, right - font.width(match)), hy0, BlockPickerScreen.SECONDARY, false);
+        ctx.text(font, match, Math.min(chipX, right - font.width(match)), hy0, BlockPickerScreen.DIM, false);
         String clipped = null;
         for (Family f : BlockChoices.FAMILIES) {
             Block b = preview.get(f);
             if (b == null) continue;
             int ty = ly + (pitch - tile) / 2, textY = ly + (pitch - 8) / 2;
-            ctx.fill(lx, ty, lx + tile, ty + tile, BlockPickerScreen.TILE);
-            ctx.item(new ItemStack(b), lx + (tile - 16) / 2, ty + (tile - 16) / 2);
-            ctx.text(font, BlockChoices.familyName(f), lx + tile + 6, textY, BlockPickerScreen.DIM, false);
+            ctx.text(font, BlockChoices.familyName(f), lx, textY, BlockPickerScreen.SECONDARY, false);
+            ctx.fill(iconX, ty, iconX + tile, ty + tile, BlockPickerScreen.TILE);
+            ctx.item(new ItemStack(b), iconX + (tile - 16) / 2, ty + (tile - 16) / 2);
             String name = b.getName().getString(), shown = BlockPickerScreen.clip(font, name, nameW);
             ctx.text(font, shown, nameX, textY, BlockPickerScreen.TEXT, false);
             double d = ColorIndex.distance(ColorIndex.of(b), target);
