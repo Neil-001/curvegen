@@ -118,9 +118,9 @@ public class ColorPickerScreen extends ControlScreen {
         super.extractRenderState(ctx);
         int x0 = sqX(), y0 = sqY(), lx = listX(), right = panelX() + panelW() - PAD;
         // Text cut to fit, here and below, shows in full on hover.
-        String tip = null, titleText = title.getString(), titleShown = BlockPickerScreen.clip(font, titleText, leftW() + GAP - 4);
+        String tip = null, titleText = title.getString(), titleShown = BlockPickerScreen.clip(font, titleText, leftW() + GAP / 2);
         ctx.text(font, titleShown, x0, panelY() + 8, BlockPickerScreen.TEXT);
-        if (!titleShown.equals(titleText) && mx >= x0 && mx < x0 + leftW() + GAP - 4 && my >= panelY() + 6 && my < panelY() + 18) tip = titleText;
+        if (!titleShown.equals(titleText) && mx >= x0 && mx < x0 + leftW() + GAP / 2 && my >= panelY() + 6 && my < panelY() + 18) tip = titleText;
 
         for (int i = 0; i < sq; i++) {
             int topC = 0xFF000000 | hsvToRgb(hue, i / (float) (sq - 1), 1f);

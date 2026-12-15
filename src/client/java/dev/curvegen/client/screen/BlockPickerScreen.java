@@ -68,8 +68,8 @@ public class BlockPickerScreen extends ControlScreen {
         return Math.max(1, Math.min(want, (width - 2 * MARGIN - 2 * PAD + 2 - (bar ? BAR : 0)) / CELL));
     }
     private int maxRows() { return Math.min(fitRows(), Math.max(2, (all.size() + cols() - 1) / cols())); }
-    /** The panel keeps the full family's height while searching, so it stays centred and nothing moves as results change. */
-    private int rows() { return maxRows(); }
+    /** A search shrinks the grid to its results; the panel keeps its top edge, so the search box stays put while typing. */
+    private int rows() { return query.isBlank() ? maxRows() : Math.min(maxRows(), Math.max(2, (shown.size() + cols() - 1) / cols())); }
     private int panelH() { return HEADER + rows() * CELL + FOOTER; }
     private int panelY() { return (height - HEADER - maxRows() * CELL - FOOTER) / 2; }
     private int gridX() { return panelX() + PAD; }
@@ -148,6 +148,7 @@ public class BlockPickerScreen extends ControlScreen {
     @Override
     public void extractRenderState(GuiGraphicsExtractor ctx) {
         int mx = ctx.mouseX(), my = ctx.mouseY();
+        cancel.setY(footerY());
         super.extractRenderState(ctx);
         int px = panelX(), py = panelY(), pw = panelW(), ph = panelH();
 
@@ -158,9 +159,9 @@ public class BlockPickerScreen extends ControlScreen {
         int cols = cols(), gx = gridX(), gy = gridY(), rows = rows();
         Block current = BlockChoices.CHOICE.get(family);
         int hovered = tileAt(mx, my);
-        // Empty slots fill the rest of the grid, so a short result list still reads as part of the same grid.
+        // Empty slots finish the last row, so the results end in a tidy block without a field of empty cells below.
         if (!shown.isEmpty())
-            for (int n = Math.max(shown.size(), scroll * cols); n < (scroll + rows) * cols; n++) {
+            for (int n = shown.size(), end = Math.min((scroll + rows) * cols, (shown.size() + cols - 1) / cols * cols); n < end; n++) {
                 int x = gx + n % cols * CELL, y = gy + (n / cols - scroll) * CELL;
                 ctx.fill(x, y, x + CELL - 2, y + CELL - 2, SLOT);
             }
@@ -177,7 +178,10 @@ public class BlockPickerScreen extends ControlScreen {
                 ctx.outline(x - 1, y - 1, CELL, CELL, CURRENT);
                 ctx.outline(x, y, CELL - 2, CELL - 2, CURRENT);
             }
-            if (n == cursor) ctx.outline(x - 1, y - 1, CELL, CELL, TEXT);
+            if (n == cursor) {
+                ctx.outline(x - 1, y - 1, CELL, CELL, TEXT);
+                ctx.outline(x, y, CELL - 2, CELL - 2, TEXT);
+            }
             else if (n == hovered) ctx.outline(x, y, CELL - 2, CELL - 2, TEXT);
         }
         if (shown.isEmpty()) {
@@ -189,8 +193,8 @@ public class BlockPickerScreen extends ControlScreen {
         if (maxScroll > 0) {
             int sx = px + pw - PAD - 4, h = rows * CELL - 2, bar = Math.max(10, h * rows / (maxScroll + rows));
             int by = gy + (h - bar) * scroll / maxScroll;
-            ctx.fill(sx, gy, sx + 4, gy + h, 0xFF353D47);
-            ctx.fill(sx, by, sx + 4, by + bar, SECONDARY);
+            ctx.fill(sx, gy, sx + 4, gy + h, BORDER);
+            ctx.fill(sx, by, sx + 4, by + bar, TEXT);
         }
 
         // Footer: the current choice on the left, and the tile under the mouse or arrow keys on the right.
