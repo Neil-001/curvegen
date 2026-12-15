@@ -25,6 +25,7 @@ import net.minecraft.network.chat.contents.PlainTextContents;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.permissions.Permissions;
 import net.minecraft.util.ARGB;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Util;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.FallingBlock;
@@ -219,16 +220,19 @@ public final class Placement {
         float alpha = age <= SHOWN_MS ? 1 : 1 - (float) (age - SHOWN_MS) / FADE_MS;
         if (alpha <= 0.05f) return;
         Font font = Minecraft.getInstance().font;
-        String text = message.getString();
-        int room = dc.guiWidth() - 24;
-        if (font.width(text) > room) text = font.plainSubstrByWidth(text, room - font.width("…")) + "…";
+        // Long translations wrap upwards onto a second or third line rather than losing their ending.
+        List<FormattedCharSequence> lines = font.split(Component.literal(message.getString()), dc.guiWidth() - 24);
+        if (lines.size() > 3) lines = lines.subList(0, 3);
+        int w = 0;
+        for (FormattedCharSequence line : lines) w = Math.max(w, font.width(line));
         TextColor own = message.getStyle().getColor();
         int colour = own != null ? own.getValue() : 0xFFFFFF;
-        int w = font.width(text), x = (dc.guiWidth() - w) / 2, y = dc.guiHeight() - 72;
+        int h = lines.size() * 10 + 6, x = (dc.guiWidth() - w) / 2, y = dc.guiHeight() - 62 - lines.size() * 10;
         int a = Math.round(alpha * 255);
-        dc.fill(x - 6, y - 4, x + w + 6, y + 12, ARGB.color(Math.round(alpha * 0xC0), 0x101216));
-        dc.outline(x - 6, y - 4, w + 12, 16, ARGB.color(Math.round(alpha * 0x55), 0xFFFFFF));
-        if (own != null) dc.fill(x - 6, y - 4, x - 4, y + 12, ARGB.color(a, colour));
-        dc.text(font, text, x, y, ARGB.color(a, colour));
+        dc.fill(x - 6, y - 4, x + w + 6, y - 4 + h, ARGB.color(Math.round(alpha * 0xC0), 0x101216));
+        dc.outline(x - 6, y - 4, w + 12, h, ARGB.color(Math.round(alpha * 0x55), 0xFFFFFF));
+        if (own != null) dc.fill(x - 6, y - 4, x - 4, y - 4 + h, ARGB.color(a, colour));
+        for (int k = 0; k < lines.size(); k++)
+            dc.text(font, lines.get(k), x + (w - font.width(lines.get(k))) / 2, y + k * 10, ARGB.color(a, colour));
     }
 }

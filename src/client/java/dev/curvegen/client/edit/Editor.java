@@ -979,7 +979,12 @@ public final class Editor {
     static String key(KeyMapping k) { return k.getTranslatedKeyMessage().getString(); }
 
     public static void renderHud(GuiGraphicsExtractor dc) {
+        renderEditorHud(dc);
+        // After the card, so a message is never hidden behind it.
         Placement.renderMessage(dc);
+    }
+
+    private static void renderEditorHud(GuiGraphicsExtractor dc) {
         Minecraft mc = Minecraft.getInstance();
         if (!active || Capture.isActive() || mc.player == null || mc.gui.screen() != null) return;
         StepHold.renderBar(dc);
@@ -1021,20 +1026,21 @@ public final class Editor {
             panel.gridRow()
                     .hint(hint("curvegen.editor.hint.replace"), cap(CurveGenClient.REPLACE), toggle(S.overwrite))
                     .hint(hint("curvegen.editor.hint.carve"), cap(CurveGenClient.CARVE), toggle(S.carve));
-            panel.row().hint(hint("curvegen.editor.hint.move"), cap(CurveGenClient.FORWARD), cap(CurveGenClient.BACK));
-            panel.row().hint(hint("curvegen.editor.hint.resize"), cap(CurveGenClient.BUMP_OUT), cap(CurveGenClient.BUMP_IN));
-            if (points) panel.row()
+            panel.optionalRow().hint(hint("curvegen.editor.hint.move"), cap(CurveGenClient.FORWARD), cap(CurveGenClient.BACK));
+            panel.optionalRow().hint(hint("curvegen.editor.hint.resize"), cap(CurveGenClient.BUMP_OUT), cap(CurveGenClient.BUMP_IN));
+            if (points) panel.optionalRow()
                     .hint(hint(grid() ? "curvegen.editor.hint.add_row" : "curvegen.editor.hint.add_point"), cap(CurveGenClient.ADD_POINT))
                     .hint(hint(grid() ? "curvegen.editor.hint.remove_row" : "curvegen.editor.hint.remove_point"), cap(CurveGenClient.REMOVE_POINT));
             if (locked && handleKinds != 0) {
-                panel.row().hint(Lang.tr("curvegen.editor.legend.title"));
+                panel.optionalRow().hint(Lang.tr("curvegen.editor.legend.title"));
                 for (int k = 3; k >= 0; k--)
                     if ((handleKinds & 1 << k) != 0) panel.swatch(KIND_COLOURS[k], Lang.tr(KIND_NAMES[k]));
-                if ((handleKinds & 0b1110) != 0) panel.row().hint(Lang.tr("curvegen.editor.legend.resize"));
-                if ((handleKinds & 1) != 0) panel.row().hint(Lang.tr("curvegen.editor.legend.reshape"));
+                if ((handleKinds & 0b1110) != 0) panel.optionalRow().hint(Lang.tr("curvegen.editor.legend.resize"));
+                if ((handleKinds & 1) != 0) panel.optionalRow().hint(Lang.tr("curvegen.editor.legend.reshape"));
             }
         }
-        panel.fill().render(dc, 4, 4, Math.min(dc.guiWidth() - 8, 340));
+        // On short screens the card drops its lower hint rows rather than cover the crosshair and the labels under it.
+        panel.fill().maxBottom(dc.guiHeight() / 2 - 8).render(dc, 4, 4, Math.min(dc.guiWidth() - 8, 340));
 
         Handle aimed = hover;
         if (hints && locked && aimed != null && aimed.isPoint()) {

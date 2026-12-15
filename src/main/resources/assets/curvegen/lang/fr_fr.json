@@ -300,7 +300,7 @@
   "curvegen.capture.title": "Capturer un motif",
   "curvegen.capture.step_first": "Étape 1 sur 2 : clic droit sur un coin de la zone.",
   "curvegen.capture.step_second": "Étape 2 sur 2 : clic droit sur le coin opposé.",
-  "curvegen.capture.reach": "Les coins peuvent être jusqu'à %s blocs.",
+  "curvegen.capture.reach": "Les coins peuvent être jusqu'à %s blocs de distance.",
   "curvegen.capture.key_stop": "%s Annuler",
   "curvegen.capture.key_back": "%s Revenir",
   "curvegen.capture.too_far": "Rien à marquer à moins de %s blocs.",

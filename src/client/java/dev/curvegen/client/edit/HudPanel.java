@@ -27,7 +27,8 @@ final class HudPanel {
     private boolean fill;
     private final List<Line> lines = new ArrayList<>(), notes = new ArrayList<>();
     private final List<List<List<Token>>> groups = new ArrayList<>();
-    private final java.util.Set<Integer> gridRows = new java.util.HashSet<>();
+    private final java.util.Set<Integer> gridRows = new java.util.HashSet<>(), optional = new java.util.HashSet<>();
+    private int maxBottom = Integer.MAX_VALUE;
 
     /** A laid-out row of hints. Rows of a grid share {@code stops}, the x offset of each column; flowing rows have none. */
     private record Row(List<List<Token>> hints, int[] stops) {}
@@ -55,6 +56,12 @@ final class HudPanel {
 
     /** Starts a row whose hints line up in columns with the grid rows next to it, when they fit. */
     HudPanel gridRow() { gridRows.add(groups.size()); return row(); }
+
+    /** Starts a row the card may leave out when it would reach {@link #maxBottom}. Trailing optional rows go first. */
+    HudPanel optionalRow() { optional.add(groups.size()); return row(); }
+
+    /** Sets the lowest y the card should reach, by leaving out optional rows. */
+    HudPanel maxBottom(int bottom) { maxBottom = bottom; return this; }
 
     /**
      * Adds a hint built from a translation in which {@link #FIRST} and {@link #SECOND} stand for its arguments.
@@ -165,7 +172,6 @@ final class HudPanel {
     int render(GuiGraphicsExtractor dc, int x, int y, int maxWidth) {
         if (isEmpty()) return y;
         int room = maxWidth - 2 * PAD;
-        List<Row> rows = layout(room);
         List<FormattedCharSequence> wrappedTitle = title == null ? List.of() : split(title, room);
         List<FormattedCharSequence> above = new ArrayList<>(), below = new ArrayList<>();
         List<Integer> aboveColours = new ArrayList<>(), belowColours = new ArrayList<>();
@@ -173,6 +179,14 @@ final class HudPanel {
         List<FormattedCharSequence> asideBelow = aside != null && !besideTitle ? split(aside, room) : List.of();
         wrapLines(lines, room, above, aboveColours);
         wrapLines(notes, room, below, belowColours);
+
+        int fixedH = (wrappedTitle.size() + asideBelow.size()) * ROW;
+        List<Row> rows = layout(room);
+        while (!groups.isEmpty() && optional.contains(groups.size() - 1)
+                && y + height(fixedH, above.size(), rows.size(), below.size()) > maxBottom) {
+            groups.removeLast();
+            rows = layout(room);
+        }
 
         int inner = 0;
         for (FormattedCharSequence s : wrappedTitle) inner = Math.max(inner, font.width(s) + (besideTitle ? 12 + font.width(aside) : 0));
@@ -184,7 +198,7 @@ final class HudPanel {
         int w = inner + 2 * PAD;
         int titleH = (wrappedTitle.size() + asideBelow.size()) * ROW;
         int body = above.size() * ROW + rows.size() * ROW + (below.isEmpty() ? 0 : (rows.isEmpty() && above.isEmpty() ? 0 : 5) + below.size() * ROW);
-        int h = (titleH > 0 ? titleH + 4 : 0) + (body > 0 ? body + 3 : 0) + 3;
+        int h = height(titleH, above.size(), rows.size(), below.size());
 
         dc.fill(x, y, x + w, y + h, BACK);
         dc.outline(x, y, w, h, EDGE);
@@ -248,13 +262,21 @@ final class HudPanel {
         return out;
     }
 
+    private static int height(int titleH, int above, int rows, int below) {
+        int body = above * ROW + rows * ROW + (below == 0 ? 0 : (rows == 0 && above == 0 ? 0 : 5) + below * ROW);
+        return (titleH > 0 ? titleH + 4 : 0) + (body > 0 ? body + 3 : 0) + 3;
+    }
+
     private List<FormattedCharSequence> split(String s, int room) { return font.split(Component.literal(s), room); }
 
-    /** Draws one line of text centred at x on a dark band, the way the editor labels things over the world. */
+    /** Draws text centred at x on a dark band, the way the editor labels things over the world, wrapping to fit the screen. */
     static void label(GuiGraphicsExtractor dc, Font font, String text, int cx, int y, int colour) {
-        int w = font.width(text), x = cx - w / 2;
-        dc.fill(x - 4, y - 3, x + w + 4, y + 11, BACK);
-        dc.outline(x - 4, y - 3, w + 8, 14, EDGE);
-        dc.text(font, text, x, y, colour);
+        List<FormattedCharSequence> lines = font.split(Component.literal(text), Math.max(40, dc.guiWidth() - 16));
+        int w = 0;
+        for (FormattedCharSequence line : lines) w = Math.max(w, font.width(line));
+        int x = cx - w / 2, h = lines.size() * 10 + 4;
+        dc.fill(x - 4, y - 3, x + w + 4, y - 3 + h, BACK);
+        dc.outline(x - 4, y - 3, w + 8, h, EDGE);
+        for (int k = 0; k < lines.size(); k++) dc.text(font, lines.get(k), cx - font.width(lines.get(k)) / 2, y + k * 10, colour);
     }
 }
