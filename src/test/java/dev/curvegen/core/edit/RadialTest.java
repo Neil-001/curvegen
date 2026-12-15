@@ -310,6 +310,19 @@ class RadialTest {
     }
 
     @Test
+    void aLabelPicksItsOwnWedge() {
+        for (int[] screen : new int[][]{{427, 240}, {640, 360}})
+            for (int n = 1; n <= Radial.MAX_WEDGES; n++) {
+                int[][] at = Radial.layout(n, screen[0], screen[1]).at();
+                for (int k = 0; k < n; k++) {
+                    assertEquals(k, Radial.labelAt(at, at[k][0], at[k][1]));
+                    assertEquals(k, Radial.labelAt(at, at[k][0] + Radial.LABEL_W - 0.5, at[k][1] + Radial.LABEL_H - 0.5));
+                }
+                assertEquals(-1, Radial.labelAt(at, 0, 0));
+            }
+    }
+
+    @Test
     void labelsSitEvenlyOutsideTheRingAndApart() {
         for (int[] screen : new int[][]{{427, 240}, {640, 360}, {960, 540}})
             for (int n = 1; n <= Radial.MAX_WEDGES; n++) {

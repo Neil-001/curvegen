@@ -151,19 +151,15 @@ public class RadialScreen extends Screen {
         if (S.paint.source == Paint.Source.GRADIENT) {
             String name = S.paint.gradient == null ? null : S.paint.gradient.name;
             return new Wedge(tr("curvegen.radial.paint.choose"), name, Chroma.available() ? null : tr("curvegen.paint.needs_chroma"),
-                    named(name, tr("curvegen.paint.gradient_choose_tip")), null, null, Stay.NEVER,
+                    tr("curvegen.paint.gradient_choose_tip"), null, null, Stay.NEVER,
                     () -> minecraft.gui.setScreen(new GradientChooserScreen(null, g -> Editor.edit(null, () -> S.paint.gradient = g))));
         }
         boolean mix = S.paint.source == Paint.Source.MIX;
         String name = mix ? MixChooserScreen.name(S.paint.mix) : PatternStore.shownName(S.paint.pattern);
-        return new Wedge(tr("curvegen.radial.paint.choose"), name, null, named(name, tr(mix ? "curvegen.paint.mix_choose_tip" : "curvegen.paint.choose_tip")), null, null, Stay.NEVER,
+        return new Wedge(tr("curvegen.radial.paint.choose"), name, null, tr(mix ? "curvegen.paint.mix_choose_tip" : "curvegen.paint.choose_tip"), null, null, Stay.NEVER,
                 () -> minecraft.gui.setScreen(mix
                         ? new MixChooserScreen(null, m -> Editor.edit(null, () -> S.paint.mix = m))
                         : new PatternLibraryScreen(null, PatternLibraryScreen::choose, null)));
-    }
-
-    private String named(String name, String tip) {
-        return name != null && font.width(name) > Radial.LABEL_W - 8 ? name + '\n' + tip : tip;
     }
 
     private Wedge blocks(Family f) {
@@ -198,6 +194,9 @@ public class RadialScreen extends Screen {
 
     private int hovered(double mx, double my) {
         boolean round = ModSettings.radialRound;
+        // A label picks its own wedge even where a squeezed layout puts it across a neighbour's angle.
+        int label = Radial.labelAt(layout().at(), mx - width / 2, my - height / 2);
+        if (label >= 0) return label;
         return Radial.wedgeAt(mx - Radial.centre(width, round), my - Radial.centre(height, round), wedges.size(), Radial.RING_IN, stretch(), round);
     }
 
@@ -395,13 +394,19 @@ public class RadialScreen extends Screen {
             case SHAPES_2D -> tr("curvegen.radial.2d"); case SHAPES_3D -> tr("curvegen.radial.3d"); case OPTIONS -> tr("curvegen.radial.options"); case BLOCKS -> tr("curvegen.radial.blocks");
             case PAINT -> tr("curvegen.paint.title");
         };
-        String tip = hot < 0 ? (latched && page != Page.ROOT ? tr("curvegen.radial.back") : null) : wedges.get(hot).off != null ? named(wedges.get(hot).value, wedges.get(hot).off) : wedges.get(hot).tip;
+        Wedge lit = hot >= 0 ? wedges.get(hot) : null;
+        String tip = lit == null ? (latched && page != Page.ROOT ? tr("curvegen.radial.back") : null) : lit.off != null ? lit.off : lit.tip;
         boolean scrolls = wedges.stream().anyMatch(w -> w.scroll != null);
         String hint = tr("curvegen.radial.hint." + (latched ? "click" : "release") + (scrolls ? ".scroll" : ""), title, key);
         String foot = tip != null ? tip : hint;
-        // A label clipped at a word can lose the part that tells it apart, so the footer leads with it in full.
-        String full = hot >= 0 && font.width(wedges.get(hot).label) > Radial.LABEL_W - 8 - (wedges.get(hot).icon != null ? 18 : 0) ? wedges.get(hot).label : null;
-        if (full != null) foot = full + '\n' + foot;
+        // Text clipped at a word can lose the part that tells it apart, so the footer leads with it in full.
+        List<String> head = new ArrayList<>();
+        if (lit != null) {
+            int room = Radial.LABEL_W - 8 - (lit.icon != null ? 18 : 0);
+            if (font.width(lit.label) > room) head.add(lit.label);
+            if (lit.value != null && font.width(lit.value) > room && !foot.startsWith(lit.value + '\n')) head.add(lit.value);
+        }
+        for (String line : head.reversed()) foot = line + '\n' + foot;
         TwoLines two = TwoLines.of(font, foot, width - 12);
         List<String> lines = two.lines();
         int shown = lines.size(), bottom = height - HOTBAR, top = bottom - shown * 10, w = two.width(font), low = 0;
@@ -409,9 +414,9 @@ public class RadialScreen extends Screen {
         // On a short screen a two-line hint would reach the lowest label, so it covers the top of the hotbar instead.
         if (top - 3 < low + 2) { bottom = height - 2; top = bottom - shown * 10; }
         ctx.fill((width - w) / 2 - 4, top - 3, (width + w) / 2 + 4, bottom + 1, PANEL);
-        boolean why = hot >= 0 && wedges.get(hot).off != null, named = shown > 1 && hot >= 0 && (lines.getFirst().equals(wedges.get(hot).value) || lines.getFirst().equals(full));
+        boolean why = lit != null && lit.off != null;
         for (int k = 0; k < shown; k++)
-            ctx.text(font, lines.get(k), (width - font.width(lines.get(k))) / 2, top + k * 10, why && !(named && k == 0) ? VALUE : 0xFFDDE3EA);
+            ctx.text(font, lines.get(k), (width - font.width(lines.get(k))) / 2, top + k * 10, why && !head.contains(lines.get(k)) ? VALUE : 0xFFDDE3EA);
         if (two.cut()) ctx.setTooltipForNextFrame(font.split(Component.literal(foot), 240), mx, my);
     }
 

@@ -155,6 +155,13 @@ public final class Radial {
         return Math.hypot(nx / stretch, ny);
     }
 
+    /** The label under a point relative to the centre, or -1. */
+    public static int labelAt(int[][] at, double x, double y) {
+        for (int k = 0; k < at.length; k++)
+            if (x >= at[k][0] && x < at[k][0] + LABEL_W && y >= at[k][1] && y < at[k][1] + LABEL_H) return k;
+        return -1;
+    }
+
     private static boolean inside(int[][] at, int w, int h) {
         for (int[] a : at) if (a[0] < -w || a[0] + LABEL_W > w || a[1] < -h || a[1] + LABEL_H > h) return false;
         return true;
