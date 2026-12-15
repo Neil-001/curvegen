@@ -9,8 +9,8 @@ public final class Radial {
     public static final List<String> START = List.of("2d", "3d", "presets", "last", "capture"),
             EDIT = List.of("options", "blocks", "paint", "presets", "export", "full", "place", "cancel");
 
-    public static final int LABEL_W = 80, LABEL_H = 22, MAX_WEDGES = 12;
-    public static final int RING = 34, RING_IN = 14, FOOT = 40;
+    public static final int LABEL_W = 80, LABEL_H = 24, MAX_WEDGES = 12, GAP = 4;
+    public static final int RING = 34, RING_IN = 14, FOOT = 40, BASE = 80;
 
     public static String name(String id) {
         return switch (id) {
@@ -78,26 +78,27 @@ public final class Radial {
     }
 
     public static int[] radii(int width, int height) {
-        return new int[]{Math.max(40, Math.min(130, width / 2 - LABEL_W - 4)), Math.max(30, Math.min(80, height / 2 - LABEL_H - FOOT))};
+        return new int[]{Math.max(40, Math.min(150, width / 2 - LABEL_W - 4)), Math.max(30, Math.min(110, height / 2 - LABEL_H - FOOT))};
     }
 
     /**
-     * Narrows the labels' horizontal radius for a menu of {@code n} wedges, down to a circle, while the labels stay clear
-     * of each other and of the ring.
+     * The label radii for a menu of {@code n} wedges, within the screen's {@link #radii}: the smallest circle that keeps the
+     * labels {@link #GAP} apart and clear of the ring, widened into an oval only where the screen is too short for it.
      */
-    public static int fit(int n, int rx, int ry) {
-        for (int x = Math.max(40, ry + LABEL_H / 2 - LABEL_W / 2); x < rx; x++)
-            if (clear(n, x, ry)) return x;
-        return rx;
+    public static int[] fit(int n, int rx, int ry) {
+        for (int r = Math.min(BASE, ry) + LABEL_H / 2; ; r++) {
+            int x = Math.max(40, Math.min(rx, r - LABEL_W / 2)), y = Math.min(ry, r - LABEL_H / 2);
+            if (clear(n, x, y) || x == rx && y == ry) return new int[]{x, y};
+        }
     }
 
     private static boolean clear(int n, int rx, int ry) {
         int[][] at = labels(n, 0, 0, rx, ry);
-        int half = ringHalf(stretch(rx, ry), false);
+        int half = ringHalf(stretch(rx, ry), false) + GAP, high = RING + GAP;
         for (int a = 0; a < n; a++) {
-            if (overlap(at[a][0], at[a][1], LABEL_W, LABEL_H, -half, -RING, 2 * half, 2 * RING)) return false;
+            if (overlap(at[a][0], at[a][1], LABEL_W, LABEL_H, -half, -high, 2 * half, 2 * high)) return false;
             for (int b = a + 1; b < n; b++)
-                if (overlap(at[a][0], at[a][1], LABEL_W, LABEL_H, at[b][0], at[b][1], LABEL_W, LABEL_H)) return false;
+                if (overlap(at[a][0] - GAP, at[a][1] - GAP, LABEL_W + 2 * GAP, LABEL_H + 2 * GAP, at[b][0], at[b][1], LABEL_W, LABEL_H)) return false;
         }
         return true;
     }

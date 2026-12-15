@@ -62,6 +62,8 @@
   "curvegen.radial.unsupported": "Эту фигуру пока нельзя разместить в мире.",
   "curvegen.editor.permission_hint": "Для размещения нужны права оператора.",
   "curvegen.radial.always_on": "Всегда вкл.",
+  "curvegen.radial.block_tip": "%s. Нажмите, чтобы выбрать другой блок, или прокрутите, чтобы включить или выключить этот вид.",
+  "curvegen.radial.block_tip_full": "%s. Нажмите, чтобы выбрать другой блок.",
   "curvegen.option.on": "ВКЛ.",
   "curvegen.option.off": "ВЫКЛ.",
   "curvegen.radial.start": "Создать фигуру",

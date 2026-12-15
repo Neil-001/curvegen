@@ -62,6 +62,8 @@
   "curvegen.radial.unsupported": "この図形はまだワールドに設置できません。",
   "curvegen.editor.permission_hint": "設置には管理者権限が必要です。",
   "curvegen.radial.always_on": "常にオン",
+  "curvegen.radial.block_tip": "%s。クリックで別のブロックを選び、スクロールでこの種類のオン/オフを切り替えます。",
+  "curvegen.radial.block_tip_full": "%s。クリックで別のブロックを選びます。",
   "curvegen.option.on": "オン",
   "curvegen.option.off": "オフ",
   "curvegen.radial.start": "図形を作成",

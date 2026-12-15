@@ -12,6 +12,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -223,8 +224,8 @@ class RadialTest {
                         picks = 31 * picks + Radial.wedgeAt(x, y, n, Radial.RING_IN, stretch, false);
             }
         }
-        assertEquals(-1195108248, pixels);
-        assertEquals(9130968495359282760L, picks);
+        assertEquals(-183004949, pixels);
+        assertEquals(-5764657773536170802L, picks);
     }
 
     @Test
@@ -269,27 +270,33 @@ class RadialTest {
     }
 
     @Test
-    void aMenuNarrowsTowardsACircleWhileItsLabelsStayClear() {
+    void aMenuIsAsRoundAsItsLabelsAllowAndTheyStayApart() {
         for (int[] screen : new int[][]{{427, 240}, {640, 360}, {960, 540}, {1920, 1080}}) {
             int[] r = Radial.radii(screen[0], screen[1]);
             for (int n = 1; n <= Radial.MAX_WEDGES; n++) {
-                int rx = Radial.fit(n, r[0], r[1]), half = Radial.ringHalf(Radial.stretch(rx, r[1]), false);
-                assertTrue(rx <= r[0], screen[0] + " wide, " + n + " wedges: no wider than the screen allows");
-                assertTrue(Radial.stretch(rx, r[1]) >= 1, "never taller than wide");
-                int[][] at = Radial.labels(n, 0, 0, rx, r[1]);
+                int[] f = Radial.fit(n, r[0], r[1]);
+                int gap = Arrays.equals(f, r) ? 0 : Radial.GAP;
+                double stretch = Radial.stretch(f[0], f[1]);
+                int half = Radial.ringHalf(stretch, false);
+                String what = screen[0] + " wide, " + n + " wedges";
+                assertTrue(f[0] <= r[0] && f[1] <= r[1], what + ": within the screen");
+                assertTrue(stretch >= 0.99, what + ": never taller than wide");
+                int[][] at = Radial.labels(n, 0, 0, f[0], f[1]);
                 for (int a = 0; a < n; a++) {
-                    assertFalse(overlap(at[a][0], at[a][1], Radial.LABEL_W, Radial.LABEL_H, -half, -Radial.RING, 2 * half, 2 * Radial.RING),
-                            screen[0] + " wide, " + n + " wedges: label " + a + " is clear of the ring");
+                    assertTrue(at[a][1] + Radial.LABEL_H <= screen[1] / 2 - Radial.FOOT, what + ": label " + a + " is clear of the text at the bottom");
+                    assertFalse(overlap(at[a][0], at[a][1], Radial.LABEL_W, Radial.LABEL_H, -half - gap, -Radial.RING - gap, 2 * (half + gap), 2 * (Radial.RING + gap)),
+                            what + ": label " + a + " is clear of the ring");
                     for (int b = a + 1; b < n; b++)
-                        assertFalse(overlap(at[a][0], at[a][1], Radial.LABEL_W, Radial.LABEL_H, at[b][0], at[b][1], Radial.LABEL_W, Radial.LABEL_H),
-                                screen[0] + " wide, " + n + " wedges: labels " + a + " and " + b + " overlap");
+                        assertFalse(overlap(at[a][0] - gap, at[a][1] - gap, Radial.LABEL_W + 2 * gap, Radial.LABEL_H + 2 * gap, at[b][0], at[b][1], Radial.LABEL_W, Radial.LABEL_H),
+                                what + ": labels " + a + " and " + b + " are apart");
                 }
             }
         }
         int[] r = Radial.radii(640, 360);
-        assertEquals(1, Radial.stretch(Radial.fit(5, r[0], r[1]), r[1]), 0.01, "the start menu is round");
-        assertEquals(1, Radial.stretch(Radial.fit(8, r[0], r[1]), r[1]), 0.01, "and so is the editing menu");
-        assertTrue(Radial.stretch(Radial.fit(10, r[0], r[1]), r[1]) > 1.2, "ten labels need a wider oval");
+        for (int n : new int[]{3, 5, 7, 8, 9})
+            assertEquals(1, Radial.stretch(Radial.fit(n, r[0], r[1])[0], Radial.fit(n, r[0], r[1])[1]), 0.02, n + " wedges make a circle");
+        assertEquals(80, Radial.fit(5, r[0], r[1])[1], "a short menu keeps its labels close");
+        assertTrue(Radial.fit(10, r[0], r[1])[1] > 80, "ten labels need a bigger circle");
     }
 
     @Test

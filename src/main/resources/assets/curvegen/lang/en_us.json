@@ -62,6 +62,8 @@
   "curvegen.radial.unsupported": "This shape can't be put in the world yet.",
   "curvegen.editor.permission_hint": "You'll need operator permissions to place this.",
   "curvegen.radial.always_on": "Always on",
+  "curvegen.radial.block_tip": "%s. Click to pick a different block, or scroll to switch this kind on or off.",
+  "curvegen.radial.block_tip_full": "%s. Click to pick a different block.",
   "curvegen.option.on": "ON",
   "curvegen.option.off": "OFF",
   "curvegen.radial.start": "Start a shape",

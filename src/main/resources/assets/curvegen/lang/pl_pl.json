@@ -62,6 +62,8 @@
   "curvegen.radial.unsupported": "Tego kształtu nie można jeszcze umieścić w świecie.",
   "curvegen.editor.permission_hint": "Do umieszczenia potrzebujesz uprawnień operatora.",
   "curvegen.radial.always_on": "Zawsze wł.",
+  "curvegen.radial.block_tip": "%s. Kliknij, aby wybrać inny blok, lub przewiń, aby włączyć lub wyłączyć ten rodzaj.",
+  "curvegen.radial.block_tip_full": "%s. Kliknij, aby wybrać inny blok.",
   "curvegen.option.on": "WŁ.",
   "curvegen.option.off": "WYŁ.",
   "curvegen.radial.start": "Nowy kształt",

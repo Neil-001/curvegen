@@ -62,6 +62,8 @@
   "curvegen.radial.unsupported": "Cette forme ne peut pas encore être placée dans le monde.",
   "curvegen.editor.permission_hint": "Il vous faudra les droits d'opérateur pour placer ceci.",
   "curvegen.radial.always_on": "Toujours actif",
+  "curvegen.radial.block_tip": "%s. Cliquez pour choisir un autre bloc, ou faites défiler pour activer ou désactiver ce type.",
+  "curvegen.radial.block_tip_full": "%s. Cliquez pour choisir un autre bloc.",
   "curvegen.option.on": "OUI",
   "curvegen.option.off": "NON",
   "curvegen.radial.start": "Créer une forme",

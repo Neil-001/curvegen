@@ -62,6 +62,8 @@
   "curvegen.radial.unsupported": "Esta forma ainda não pode ser colocada no mundo.",
   "curvegen.editor.permission_hint": "Você precisará de permissões de operador para colocar isto.",
   "curvegen.radial.always_on": "Sempre ativo",
+  "curvegen.radial.block_tip": "%s. Clique para escolher outro bloco ou role para ativar ou desativar este tipo.",
+  "curvegen.radial.block_tip_full": "%s. Clique para escolher outro bloco.",
   "curvegen.option.on": "SIM",
   "curvegen.option.off": "NÃO",
   "curvegen.radial.start": "Iniciar forma",

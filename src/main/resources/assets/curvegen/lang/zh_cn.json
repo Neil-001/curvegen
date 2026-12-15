@@ -62,6 +62,8 @@
   "curvegen.radial.unsupported": "此形状暂时无法放入世界。",
   "curvegen.editor.permission_hint": "放置需要管理员权限。",
   "curvegen.radial.always_on": "始终开启",
+  "curvegen.radial.block_tip": "%s。点击选择其他方块，滚动滚轮开启或关闭此类。",
+  "curvegen.radial.block_tip_full": "%s。点击选择其他方块。",
   "curvegen.option.on": "开",
   "curvegen.option.off": "关",
   "curvegen.radial.start": "创建形状",

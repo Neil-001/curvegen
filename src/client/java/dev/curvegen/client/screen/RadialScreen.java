@@ -172,7 +172,8 @@ public class RadialScreen extends Screen {
         if (!S.is3d() && S.floor && (f == Family.SLAB || f == Family.STAIRS))
             off = tr(f == Family.SLAB ? "curvegen.radial.flat_slab" : "curvegen.radial.flat_stairs");
         boolean full = f == Family.FULL;
-        return new Wedge(name, full ? tr("curvegen.radial.always_on") : S.allows(f) ? tr("curvegen.option.on") : tr("curvegen.option.off"), off, block.getName().getString(),
+        return new Wedge(name, full ? tr("curvegen.radial.always_on") : S.allows(f) ? tr("curvegen.option.on") : tr("curvegen.option.off"), off,
+                tr(full ? "curvegen.radial.block_tip_full" : "curvegen.radial.block_tip", block.getName().getString()),
                 new ItemStack(block), full ? null : _ -> Editor.edit(new Group(this, name), () -> S.allow(f, !S.allows(f))), Stay.NEVER,
                 () -> minecraft.gui.setScreen(new BlockPickerScreen(null, f, chosen -> {
                     BlockChoices.CHOICE.put(f, chosen);
@@ -182,7 +183,7 @@ public class RadialScreen extends Screen {
 
     private int[] radii() {
         int[] r = Radial.radii(width, height);
-        return new int[]{Radial.fit(wedges.size(), r[0], r[1]), r[1]};
+        return Radial.fit(wedges.size(), r[0], r[1]);
     }
 
     private double stretch() {
@@ -271,7 +272,7 @@ public class RadialScreen extends Screen {
     }
 
     private byte[] ring;
-    private boolean[] hub;
+    private byte[] zones;
     private int ringFor, ringScale;
     private double ringStretch;
     private boolean ringRound;
@@ -287,16 +288,19 @@ public class RadialScreen extends Screen {
         return VALUE;
     }
 
-    private static boolean[] hub(double stretch, boolean round, int scale) {
+    /** Marks each pixel of the ring's box as outside it, in the hub, or in the disc behind the wedges and their seams. */
+    private static byte[] zones(double stretch, boolean round, int scale) {
         int half = Radial.ringHalf(stretch, round, scale), w = 2 * half, high = Radial.RING * scale;
-        boolean[] out = new boolean[w * 2 * high];
+        byte[] out = new byte[w * 2 * high];
         for (int j = 0; j < 2 * high; j++)
             for (int i = 0; i < w; i++) {
-                double dx = i + 0.5 - half, dy = j + 0.5 - high;
-                out[j * w + i] = Math.hypot(round ? dx : dx / stretch, dy) < (Radial.RING_IN - 1) * scale;
+                double dx = i + 0.5 - half, dy = j + 0.5 - high, r = Math.hypot(round ? dx : dx / stretch, dy);
+                out[j * w + i] = r < (Radial.RING_IN - 1) * scale ? HUB : r <= high ? DISC : 0;
             }
         return out;
     }
+
+    private static final byte HUB = 1, DISC = 2;
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor ctx) {
@@ -304,10 +308,10 @@ public class RadialScreen extends Screen {
         wedges = build();
         int n = wedges.size(), cx = width / 2, cy = height / 2, hot = hovered(mx, my);
         boolean round = ModSettings.radialRound;
-        int scale = Math.max(1, (int) Math.round(minecraft.getWindow().getGuiScale()));
+        int scale = Math.max(1, minecraft.getWindow().getGuiScale());
         int half = Radial.ringHalf(stretch(), round, scale), ringW = 2 * half, high = Radial.RING * scale;
         if (ring == null || ringFor != n || ringStretch != stretch() || ringRound != round || ringScale != scale) {
-            ring = Radial.ring(n, stretch(), round, scale); hub = hub(stretch(), round, scale);
+            ring = Radial.ring(n, stretch(), round, scale); zones = zones(stretch(), round, scale);
             ringFor = n; ringStretch = stretch(); ringRound = round; ringScale = scale;
         }
         var m = ctx.pose();
@@ -317,11 +321,11 @@ public class RadialScreen extends Screen {
         for (int j = 0; j < 2 * high; j++)
             for (int i = 0; i < ringW; ) {
                 byte w = ring[j * ringW + i];
-                boolean in = hub[j * ringW + i];
+                byte zone = zones[j * ringW + i];
                 int end = i + 1;
-                while (end < ringW && ring[j * ringW + end] == w && hub[j * ringW + end] == in) end++;
-                int color = in ? (hot < 0 ? HOT_PANEL : PANEL)
-                        : w < 0 ? 0 : w != hot ? 0xE8283038 : wedges.get(w).off != null ? 0xF0A0A8B4 : 0xF0FFFFFF;
+                while (end < ringW && ring[j * ringW + end] == w && zones[j * ringW + end] == zone) end++;
+                int color = zone == HUB ? (hot < 0 ? 0xFF2C4A78 : 0xFF101317) : zone == 0 ? 0 : w < 0 ? 0xFF0B0E11
+                        : w != hot ? 0xFF2A323C : wedges.get(w).off != null ? 0xFF8A929C : 0xFFFFFFFF;
                 if (color != 0) ctx.fill(i - half, j - high, end - half, j - high + 1, color);
                 i = end;
             }
@@ -330,7 +334,7 @@ public class RadialScreen extends Screen {
         m.pushMatrix();
         m.translate(cx, cy);
         m.scale(2, 2);
-        ctx.text(font, glyph, -font.width(glyph) / 2, -4, hot < 0 ? TEXT : 0xFFC8CED6);
+        ctx.text(font, glyph, -font.width(glyph) / 2, -4, hot < 0 ? TEXT : 0xFFC8CED6, false);
         m.popMatrix();
 
         int[] radii = radii();
@@ -340,17 +344,17 @@ public class RadialScreen extends Screen {
             int x = at[k][0], y = at[k][1];
             boolean on = w.off == null, lit = k == hot;
             ctx.fill(x, y, x + Radial.LABEL_W, y + Radial.LABEL_H, lit && on ? HOT_PANEL : PANEL);
-            if (lit) ctx.outline(x - 1, y - 1, Radial.LABEL_W + 2, Radial.LABEL_H + 2, on ? TEXT : MUTED);
+            if (lit && on) ctx.outline(x - 1, y - 1, Radial.LABEL_W + 2, Radial.LABEL_H + 2, TEXT);
             ctx.outline(x, y, Radial.LABEL_W, Radial.LABEL_H, lit ? (on ? TEXT : MUTED) : EDGE);
             int left = x + 4, room = Radial.LABEL_W - 8;
-            if (w.icon != null) { ctx.item(w.icon, x + 3, y + 3); left += 18; room -= 18; }
+            if (w.icon != null) { ctx.fill(x + 2, y + 3, x + 20, y + 21, 0xFF3A4350); ctx.item(w.icon, x + 3, y + 4); left += 18; room -= 18; }
             String label = fit(w.label, room);
-            int labelColor = on ? w.color : MUTED;
-            if (w.value == null) ctx.text(font, label, w.icon != null ? left : x + (Radial.LABEL_W - font.width(label)) / 2, y + 7, labelColor);
+            int labelColor = !on ? MUTED : lit ? TEXT : w.color;
+            if (w.value == null) ctx.text(font, label, w.icon != null ? left : x + (Radial.LABEL_W - font.width(label)) / 2, y + 8, labelColor);
             else {
                 String value = fit(w.value, room);
-                ctx.text(font, label, w.icon != null ? left : x + (Radial.LABEL_W - font.width(label)) / 2, y + 2, labelColor);
-                ctx.text(font, value, w.icon != null ? left : x + (Radial.LABEL_W - font.width(value)) / 2, y + 12, valueColor(w));
+                ctx.text(font, label, w.icon != null ? left : x + (Radial.LABEL_W - font.width(label)) / 2, y + 3, labelColor);
+                ctx.text(font, value, w.icon != null ? left : x + (Radial.LABEL_W - font.width(value)) / 2, y + 13, valueColor(w));
             }
         }
 
@@ -360,7 +364,7 @@ public class RadialScreen extends Screen {
             case SHAPES_2D -> tr("curvegen.radial.2d"); case SHAPES_3D -> tr("curvegen.radial.3d"); case OPTIONS -> tr("curvegen.radial.options"); case BLOCKS -> tr("curvegen.radial.blocks");
             case PAINT -> tr("curvegen.paint.title");
         };
-        String tip = hot < 0 ? (latched && page != Page.ROOT ? tr("curvegen.radial.back") : null) : wedges.get(hot).off != null ? wedges.get(hot).off : wedges.get(hot).tip;
+        String tip = hot < 0 ? (latched && page != Page.ROOT ? tr("curvegen.radial.back") : null) : wedges.get(hot).off != null ? named(wedges.get(hot).value, wedges.get(hot).off) : wedges.get(hot).tip;
         boolean scrolls = wedges.stream().anyMatch(w -> w.scroll != null);
         String hint = tr("curvegen.radial.hint." + (latched ? "click" : "release") + (scrolls ? ".scroll" : ""), title, key);
         String foot = tip != null ? tip : hint;
@@ -374,7 +378,7 @@ public class RadialScreen extends Screen {
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor ctx) { }
+    public void extractBackground(GuiGraphicsExtractor ctx) { ctx.fill(0, 0, width, height, 0x40000000); }
 
     @Override
     public boolean isPauseScreen() { return false; }

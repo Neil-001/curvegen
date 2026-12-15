@@ -62,6 +62,8 @@
   "curvegen.radial.unsupported": "Diese Form kann noch nicht in der Welt platziert werden.",
   "curvegen.editor.permission_hint": "Zum Platzieren brauchst du Operatorrechte.",
   "curvegen.radial.always_on": "Immer an",
+  "curvegen.radial.block_tip": "%s. Klicken, um einen anderen Block zu wählen, oder scrollen, um diese Art ein- oder auszuschalten.",
+  "curvegen.radial.block_tip_full": "%s. Klicken, um einen anderen Block zu wählen.",
   "curvegen.option.on": "AN",
   "curvegen.option.off": "AUS",
   "curvegen.radial.start": "Form beginnen",
