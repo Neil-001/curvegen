@@ -34,12 +34,12 @@ public class SettingsScreen extends ControlScreen {
     private record Card(int x, int y, int h, String heading) {}
     private final List<Label> labels = new ArrayList<>();
     private final List<Card> cards = new ArrayList<>();
-    /** A number field whose text is unapplied when it isn't a number in range. */
-    private record NumberField(EditBox field, double min, double max) {
+    /** A number field whose text is unapplied when it isn't a number in range, or a whole number where one is needed. */
+    private record NumberField(EditBox field, double min, double max, boolean integer) {
         boolean unapplied() {
             try {
                 double d = Double.parseDouble(field.getValue().trim());
-                return !Double.isFinite(d) || d < min || d > max;
+                return !Double.isFinite(d) || d < min || d > max || integer && d != Math.rint(d);
             } catch (NumberFormatException _) {
                 return true;
             }
@@ -150,7 +150,7 @@ public class SettingsScreen extends ControlScreen {
             } catch (NumberFormatException _) { }
         }, shown, step, min, max, () -> true, integer);
         field.setTooltip(Tooltip.create(Component.literal(tip)));
-        numbers.add(new NumberField(field, min, max));
+        numbers.add(new NumberField(field, min, max, integer));
         label(label, tip);
     }
 

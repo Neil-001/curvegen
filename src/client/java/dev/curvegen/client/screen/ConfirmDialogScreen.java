@@ -24,6 +24,10 @@ public class ConfirmDialogScreen extends Screen {
     private List<FormattedCharSequence> lines = List.of();
     private int w;
     private final long openedAt = Util.getMillis();
+    private AccentButton confirm;
+
+    /** The confirm button can open under the click that opened the dialog, so it stays inactive briefly and a double-click can neither press nor focus it. */
+    private boolean armed() { return Util.getMillis() - openedAt >= 500; }
 
     public ConfirmDialogScreen(Screen parent, Component title, Component message, Component confirmLabel, Runnable onConfirm) {
         super(title);
@@ -46,12 +50,11 @@ public class ConfirmDialogScreen extends Screen {
         w = Math.max(W, Math.min(Math.min(320, width - 12), font.width(message) + 2 * PAD));
         lines = font.split(message, w - 2 * PAD);
         int x = x0() + PAD, by = y0() + h() - 20 - PAD, bw = (w - 2 * PAD - 6) / 2;
-        addRenderableWidget(new AccentButton(x, by, bw, confirmLabel, AccentButton.DANGER, () -> {
-            // The confirm button can open under the click that opened the dialog, so a double-click must not confirm.
-            if (Util.getMillis() - openedAt < 500) return;
+        confirm = addRenderableWidget(new AccentButton(x, by, bw, confirmLabel, AccentButton.DANGER, () -> {
             minecraft.gui.setScreen(parent);
             onConfirm.run();
         }));
+        confirm.active = armed();
         Button cancel = Button.builder(CommonComponents.GUI_CANCEL, _ -> onClose()).bounds(x + bw + 6, by, bw, 20).build();
         addRenderableWidget(cancel);
         setInitialFocus(cancel);
@@ -62,6 +65,7 @@ public class ConfirmDialogScreen extends Screen {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor ctx) {
+        confirm.active = armed();
         int x = x0(), y = y0();
         NameDialogScreen.frame(ctx, parent, font, width, height, x, y, w, h(), title, DANGER_BAND);
         for (int i = 0; i < lines.size(); i++)
