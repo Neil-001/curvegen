@@ -9,7 +9,6 @@ import dev.curvegen.core.paint.Pattern;
 import java.util.function.Consumer;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractButton;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.input.KeyEvent;
@@ -37,7 +36,8 @@ class ImagePatternScreen extends ControlScreen {
         cells = Math.min(maxWidth, Math.min(image.width, 64));
     }
 
-    private int x0() { return (width - W) / 2; }
+    private int w() { return Math.min(W, width - 12); }
+    private int x0() { return (width - w()) / 2; }
     /** The preview's height in the box, which follows the picture's shape. */
     private int previewH() { return Math.max(1, PREVIEW * image.height / Math.max(image.width, image.height)); }
     /** Tall enough for the right column's two-line note, or for a tall picture's preview, above the buttons. */
@@ -46,12 +46,11 @@ class ImagePatternScreen extends ControlScreen {
     /** The labels' row under the title band. */
     private int top() { return y0() + NameDialogScreen.HEADER + 8; }
     private int colX() { return x0() + 20 + PREVIEW; }
-    private int colW() { return W - 30 - PREVIEW; }
+    private int colW() { return w() - 30 - PREVIEW; }
 
     @Override
     protected void init() {
-        // The library stays focused under the modal and would draw its focused widget's tooltip.
-        parent.clearFocus();
+        NameDialogScreen.prepareParent(parent, width, height);
         int x = colX(), y = top() + 10;
         String text = name != null ? name.getValue() : initialName;
         name = new EditBox(font, x, y, colW(), 20, Component.translatable("curvegen.screen.name"));
@@ -67,12 +66,12 @@ class ImagePatternScreen extends ControlScreen {
             try { cells = Integer.parseInt(v.trim()); } catch (NumberFormatException _) { cells = -1; }
             refresh();
         }, () -> cells, 1, 1, maxWidth, () -> true, true);
-        widthField.setTooltip(Tooltip.create(Component.translatable("curvegen.image.width_tip", maxWidth, Pattern.MAX)));
+        fieldTip(widthField, Tooltip.create(Component.translatable("curvegen.image.width_tip", maxWidth, Pattern.MAX)));
 
-        int pad = NameDialogScreen.PAD, by = y0() + h() - 20 - pad, bw = (W - 2 * pad - 6) / 2, bx = x0() + pad;
+        int pad = NameDialogScreen.PAD, by = y0() + h() - 20 - pad, bw = (w() - 2 * pad - 6) / 2, bx = x0() + pad;
         save = new AccentButton(bx, by, bw, Component.translatable("curvegen.screen.save"), AccentButton.PRIMARY, this::submit);
         addRenderableWidget(save);
-        addRenderableWidget(Button.builder(Component.translatable("curvegen.screen.cancel"), _ -> onClose()).bounds(bx + bw + 6, by, bw, 20).build());
+        addRenderableWidget(new AccentButton(bx + bw + 6, by, bw, Component.translatable("curvegen.screen.cancel"), AccentButton.SECONDARY, this::onClose));
         refresh();
     }
 
@@ -117,6 +116,7 @@ class ImagePatternScreen extends ControlScreen {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
+        if (event.repeat() && event.isSelection()) return true;
         if (MixChooserScreen.confirms(this, event)) { submit(); return true; }
         return super.keyPressed(event);
     }
@@ -124,7 +124,7 @@ class ImagePatternScreen extends ControlScreen {
     @Override
     public void extractRenderState(GuiGraphicsExtractor ctx) {
         int x = x0(), y = top(), cx = colX();
-        NameDialogScreen.frame(ctx, parent, font, width, height, x, y0(), W, h(), title, NameDialogScreen.BAND);
+        NameDialogScreen.frame(ctx, parent, font, width, height, x, y0(), w(), h(), title, NameDialogScreen.BAND);
         int px = x + 10, py = y + 10;
         ctx.text(font, tr("curvegen.screen.preview"), px, y, PatternLibraryScreen.MUTED, false);
         int n = Math.max(image.width, image.height), dw = Math.max(1, PREVIEW * image.width / n), dh = previewH();
@@ -153,9 +153,9 @@ class ImagePatternScreen extends ControlScreen {
 
     /** Draws one line, shortened with "…" to fit, and returns the whole text for a tooltip when it was cut and is hovered. */
     private String line(GuiGraphicsExtractor ctx, String text, int x, int y, int w, int colour, int mx, int my) {
-        boolean cut = font.width(text) > w;
-        ctx.text(font, cut ? font.plainSubstrByWidth(text, w - font.width("…")) + "…" : text, x, y, colour, false);
-        return cut && mx >= x && mx < x + w && my >= y - 1 && my < y + 9 ? text : null;
+        String shown = TwoLines.clip(font, text, w);
+        ctx.text(font, shown, x, y, colour, false);
+        return !shown.equals(text) && mx >= x && mx < x + w && my >= y - 1 && my < y + 9 ? text : null;
     }
 
     private static String first(String a, String b) { return a != null ? a : b; }

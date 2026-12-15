@@ -20,7 +20,6 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractButton;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.input.KeyEvent;
@@ -97,10 +96,9 @@ public class MixChooserScreen extends Screen {
     /** Adds a chooser's Use and Cancel buttons, right-aligned to {@code right}, and returns Use. */
     static AbstractButton addButtons(Consumer<AbstractButton> add, Font font, int right, int y, Runnable use, Runnable cancel) {
         int cw = Math.max(60, font.width(tr("curvegen.screen.cancel")) + 20), uw = Math.max(60, font.width(tr("curvegen.screen.use")) + 20);
-        Button cancelButton = Button.builder(Component.translatable("curvegen.screen.cancel"), _ -> cancel.run()).bounds(right - cw, y, cw, 20).build();
         AbstractButton useButton = new AccentButton(right - cw - 4 - uw, y, uw, Component.translatable("curvegen.screen.use"), AccentButton.PRIMARY, use);
         add.accept(useButton);
-        add.accept(cancelButton);
+        add.accept(new AccentButton(right - cw, y, cw, Component.translatable("curvegen.screen.cancel"), AccentButton.SECONDARY, cancel));
         return useButton;
     }
 
@@ -216,7 +214,7 @@ public class MixChooserScreen extends Screen {
             Row row = rows.get(i);
             int y = listTop() + (i - scroll) * ROW;
             if (row.mix == null) {
-                String t = font.plainSubstrByWidth(row.text, x1 - x0 - 10 - (row.heading ? 0 : SWATCH + 6));
+                String t = TwoLines.clip(font, row.text, x1 - x0 - 10 - (row.heading ? 6 : SWATCH + 6));
                 if (row.heading) {
                     ctx.text(font, t, x0 + 4, y + 9, HEADING, false);
                     ctx.fill(x0 + 4 + font.width(t) + 6, y + 13, x1 - 5, y + 14, 0x40FFFFFF);
@@ -232,7 +230,7 @@ public class MixChooserScreen extends Screen {
             String n = name(m), count = m.paletteSize() == 1 ? tr("curvegen.paint.mix_count_one") : tr("curvegen.paint.mix_count", m.paletteSize());
             int sw = font.width(count), room = x1 - x0 - SWATCH - 14 - sw - 8;
             if (m.equals(current)) room = PatternLibraryScreen.drawInUse(ctx, font, x0 + SWATCH + 10, x1 - 5 - sw - 8, y) - (x0 + SWATCH + 10);
-            if (font.width(n) > room) n = font.plainSubstrByWidth(n, room - font.width("…")) + "…";
+            n = TwoLines.clip(font, n, room);
             ctx.text(font, n, x0 + SWATCH + 10, y + 7, PatternLibraryScreen.TEXT, false);
             ctx.text(font, count, x1 - 5 - sw, y + 7, PatternLibraryScreen.MUTED, false);
         }
@@ -243,7 +241,7 @@ public class MixChooserScreen extends Screen {
             ctx.fill(edge - 4, by, edge - 1, by + bar, 0xC0FFFFFF);
         }
         Row over = hover >= 0 ? rows.get(hover) : null;
-        String tip = over == null || over.heading ? null : over.mix == null ? over.text
+        String tip = over == null || over.heading && font.width(over.text) <= x1 - x0 - 16 ? null : over.mix == null ? over.text
                 : over.mix.equals(current) ? tr("curvegen.patterns.in_use") + '\n' + tip(over.mix) : tip(over.mix);
         if (tip != null) ctx.setTooltipForNextFrame(font.split(Component.literal(tip), 220), mx, my);
     }
