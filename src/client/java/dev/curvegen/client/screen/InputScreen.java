@@ -55,8 +55,8 @@ public class InputScreen extends ControlScreen {
             return tr("curvegen.screen.enter_a_number");
         }
         if (!Double.isFinite(v)) return tr("curvegen.screen.enter_a_number");
-        if (v > max) return tr("curvegen.screen.s_is_more_than_s", fmt(v), fmt(max));
-        if (v < min) return tr("curvegen.screen.s_is_less_than_s", fmt(v), fmt(min));
+        if (v > max) return tr("curvegen.screen.the_maximum_is_s", fmt(max));
+        if (v < min) return tr("curvegen.screen.the_minimum_is_s", fmt(min));
         if (whole && v != Math.rint(v)) return tr("curvegen.screen.use_a_whole_number");
         return null;
     }
@@ -96,7 +96,7 @@ public class InputScreen extends ControlScreen {
     private int h() { return buttonsY() + 28 - y0(); }
     private int w() {
         int text = Math.max(font.width(title), font.width(tr(HINT)));
-        if (number) text = Math.max(text, Math.max(font.width(range.text), font.width(tr("curvegen.screen.s_is_more_than_s", fmt(range.max), fmt(range.max)))));
+        if (number) text = Math.max(text, Math.max(font.width(range.text), Math.max(font.width(tr("curvegen.screen.the_maximum_is_s", fmt(range.max))), font.width(tr("curvegen.screen.the_minimum_is_s", fmt(range.min))))));
         int buttons = tw(tr("curvegen.screen.apply")) + tw(tr("curvegen.screen.cancel")) + 2 * 20 + 4;
         return Math.min(width - 12, Math.max(wantW, Math.max(text, buttons) + 16));
     }

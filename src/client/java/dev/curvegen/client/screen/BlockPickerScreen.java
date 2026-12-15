@@ -41,8 +41,8 @@ public class BlockPickerScreen extends ControlScreen {
     private Button cancel;
 
     static final int BORDER = 0xFF5A6472, PANEL = 0xFF1F252C, TEXT = 0xFFFFFFFF, SECONDARY = 0xFFC8CED6, DIM = 0xFF9AA5B3,
-            CURRENT = 0xFFFFB84D, TILE = 0xFF333B46, TILE_HOVER = 0xFF4C5766, PRIMARY = 0xFF8FD694;
-    private static final int CELL = 20, MARGIN = 6, PAD = 8, HEADER = 50, FOOTER = 30;
+            CURRENT = 0xFFFFB84D, TILE = 0xFF414A56, TILE_HOVER = 0xFF5C6878, PRIMARY = 0xFF8FD694;
+    private static final int CELL = 22, MARGIN = 6, PAD = 8, HEADER = 50, FOOTER = 30, MIN_W = 360;
 
     public BlockPickerScreen(Screen parent, Family family, Consumer<Block> onPick) {
         super(Component.translatable("curvegen.screen.choose_s", BlockChoices.familyName(family)));
@@ -55,8 +55,12 @@ public class BlockPickerScreen extends ControlScreen {
     }
 
     // The panel's top stays where the unfiltered list puts it, so the search box stays put while its bottom follows the results.
-    private int panelX() { return MARGIN; }
-    private int panelW() { return width - 2 * MARGIN; }
+    private int panelX() { return (width - panelW()) / 2; }
+    /** Small families get a narrower panel, about four times wider than tall, so their tiles are not strung out in a line. */
+    private int panelW() {
+        int cols = (int) Math.ceil(Math.sqrt(all.size() * 4.0));
+        return Math.min(width - 2 * MARGIN, Math.max(MIN_W, cols * CELL + 2 * PAD + 6));
+    }
     private int cols() { return Math.max(1, (panelW() - 2 * PAD - 6) / CELL); }
     private int maxRows() {
         int fit = Math.max(1, (height - 2 * MARGIN - HEADER - FOOTER) / CELL);
@@ -139,7 +143,7 @@ public class BlockPickerScreen extends ControlScreen {
             int x = gx + c * CELL, y = gy + r * CELL;
             Block b = shown.get(n);
             ctx.fill(x, y, x + CELL - 2, y + CELL - 2, n == hovered || n == cursor ? TILE_HOVER : TILE);
-            ctx.item(new ItemStack(b), x + 1, y + 1);
+            ctx.item(new ItemStack(b), x + (CELL - 18) / 2, y + (CELL - 18) / 2);
             if (b == current) {
                 ctx.outline(x - 1, y - 1, CELL, CELL, CURRENT);
                 ctx.outline(x, y, CELL - 2, CELL - 2, CURRENT);
@@ -170,7 +174,8 @@ public class BlockPickerScreen extends ControlScreen {
         ctx.item(new ItemStack(current), px + PAD + 1, fy + 2);
         ctx.outline(px + PAD, fy + 1, 18, 18, CURRENT);
         ctx.text(font, clip(font, tr("curvegen.screen.current_s", current.getName().getString()), leftW), textX, fy + 1, TEXT);
-        ctx.text(font, clip(font, tr("curvegen.screen.click_a_block_to_use_it"), leftW), textX, fy + 11, DIM, false);
+        String help = tr(query.isBlank() || cursor >= 0 || shown.isEmpty() ? "curvegen.screen.click_a_block_to_use_it" : "curvegen.screen.press_down_to_browse_the_results");
+        ctx.text(font, clip(font, help, leftW), textX, fy + 11, DIM, false);
         if (focus >= 0) {
             Block b = shown.get(focus);
             String name = focusName, hex = String.format(Locale.ROOT, "#%06X", ColorIndex.of(b));
