@@ -44,7 +44,7 @@ public class BlockPickerScreen extends ControlScreen {
 
     static final int BORDER = 0xFF5A6472, PANEL = 0xFF1F252C, TEXT = 0xFFFFFFFF, SECONDARY = 0xFFC8CED6, DIM = 0xFF9AA5B3,
             CURRENT = 0xFFFFB84D, TILE = 0xFF414A56, TILE_HOVER = 0xFF5C6878, TILE_EDGE = 0xFF56616F, SLOT = 0xFF272E37, PRIMARY = 0xFF8FD694;
-    private static final int CELL = 22, MARGIN = 6, PAD = 8, HEADER = 50, FOOTER = 30, MIN_W = 360, BAR = 6;
+    private static final int CELL = 22, MARGIN = 6, PAD = 8, HEADER = 50, FOOTER = 30, MIN_W = 360, BAR = 6, FADE_ROWS = 3;
 
     public BlockPickerScreen(Screen parent, Family family, Consumer<Block> onPick) {
         super(Component.translatable("curvegen.screen.choose_s", BlockChoices.familyName(family)));
@@ -149,12 +149,16 @@ public class BlockPickerScreen extends ControlScreen {
         int cols = cols(), gx = gridX(), gy = gridY(), rows = rows();
         Block current = BlockChoices.CHOICE.get(family);
         int hovered = tileAt(mx, my);
-        // Empty slots fill the rest of the grid, so a short result list still reads as part of the same grid.
-        if (!shown.isEmpty())
+        // Empty slots finish the last row of results and fade out over the rows below, so a short list still reads as a grid.
+        if (!shown.isEmpty()) {
+            int lastRow = (shown.size() - 1) / cols;
             for (int n = Math.max(shown.size(), scroll * cols); n < (scroll + rows) * cols; n++) {
+                int fade = n / cols - lastRow;
+                if (fade >= FADE_ROWS) break;
                 int x = gx + n % cols * CELL, y = gy + (n / cols - scroll) * CELL;
-                ctx.fill(x, y, x + CELL - 2, y + CELL - 2, SLOT);
+                ctx.fill(x, y, x + CELL - 2, y + CELL - 2, mix(SLOT, PANEL, fade / (float) FADE_ROWS));
             }
+        }
         for (int n = scroll * cols; n < shown.size(); n++) {
             int r = n / cols - scroll, c = n % cols;
             if (r >= rows) break;
@@ -180,7 +184,7 @@ public class BlockPickerScreen extends ControlScreen {
         if (maxScroll > 0) {
             int sx = px + pw - PAD - 4, h = rows * CELL - 2, bar = Math.max(10, h * rows / (maxScroll + rows));
             int by = gy + (h - bar) * scroll / maxScroll;
-            ctx.fill(sx, gy, sx + 4, gy + h, 0xFF2C333C);
+            ctx.fill(sx, gy, sx + 4, gy + h, 0xFF353D47);
             ctx.fill(sx, by, sx + 4, by + bar, SECONDARY);
         }
 
@@ -223,6 +227,14 @@ public class BlockPickerScreen extends ControlScreen {
     public void extractBackground(GuiGraphicsExtractor ctx) {
         super.extractBackground(ctx);
         panel(ctx, panelX(), panelY(), panelW(), panelH());
+    }
+
+    /** Blends two opaque colours, from {@code a} at 0 to {@code b} at 1. */
+    private static int mix(int a, int b, float t) {
+        int r = 0xFF000000;
+        for (int shift = 0; shift < 24; shift += 8)
+            r |= Math.round(((a >> shift) & 0xFF) * (1 - t) + ((b >> shift) & 0xFF) * t) << shift;
+        return r;
     }
 
     static void panel(GuiGraphicsExtractor ctx, int x, int y, int w, int h) {
