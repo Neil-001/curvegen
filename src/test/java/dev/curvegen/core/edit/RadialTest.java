@@ -310,6 +310,32 @@ class RadialTest {
     }
 
     @Test
+    void labelsSitEvenlyOutsideTheRingAndApart() {
+        for (int[] screen : new int[][]{{427, 240}, {640, 360}, {960, 540}})
+            for (int n = 1; n <= Radial.MAX_WEDGES; n++) {
+                Radial.Layout l = Radial.layout(n, screen[0], screen[1]);
+                String where = screen[0] + " " + n;
+                assertTrue(l.ring() >= Radial.RING && l.ring() <= Radial.ringMax(n), where);
+                int[][] at = l.at();
+                for (int k = 0; k < n; k++) {
+                    assertTrue(at[k][0] >= -screen[0] / 2 + 4 && at[k][0] + Radial.LABEL_W <= screen[0] / 2 - 4, where);
+                    assertTrue(at[k][1] >= -screen[1] / 2 + Radial.FOOT && at[k][1] + Radial.LABEL_H <= screen[1] / 2 - Radial.FOOT, where);
+                    double nx = Math.max(at[k][0], Math.min(0, at[k][0] + Radial.LABEL_W)), ny = Math.max(at[k][1], Math.min(0, at[k][1] + Radial.LABEL_H));
+                    assertTrue(Math.hypot(nx / l.stretch(), ny) >= l.ring(), where);
+                    if (n > 1) assertEquals(k, Radial.wedgeAt(at[k][0] + Radial.LABEL_W / 2.0, at[k][1] + Radial.LABEL_H / 2.0, n, 0, l.stretch(), false), where);
+                    for (int j = k + 1; j < n && l.stretch() < 2.4; j++)
+                        assertFalse(at[k][0] < at[j][0] + Radial.LABEL_W && at[j][0] < at[k][0] + Radial.LABEL_W
+                                && at[k][1] < at[j][1] + Radial.LABEL_H && at[j][1] < at[k][1] + Radial.LABEL_H, where);
+                }
+            }
+        for (int n = 1; n <= 8; n++) assertEquals(1, Radial.layout(n, 640, 360).stretch(), "" + n);
+        assertTrue(Radial.layout(10, 640, 360).stretch() < 1.25);
+        int[][] four = Radial.around(4, 40, 12, 1);
+        assertEquals(-40 - 12 - Radial.LABEL_H, four[0][1]);
+        assertEquals(40 + 12, four[1][0]);
+    }
+
+    @Test
     void theRingGrowsIntoRoomTheLabelsLeave() {
         for (int[] screen : new int[][]{{427, 240}, {640, 360}, {960, 540}})
             for (int n = 1; n <= Radial.MAX_WEDGES; n++) {

@@ -49,7 +49,7 @@ public class RadialScreen extends Screen {
     }
 
     private static final int TEXT = 0xFFFFFFFF, VALUE = 0xFFFFE08A, FIXED = 0xFFE8A8A0, MUTED = 0xFF8E98A4, PANEL = 0xF0101317,
-            HOT_PANEL = 0xF02C4A78, HOT_WEDGE = 0xFFDCE8FA, HOT_OFF = 0xFFA4ACB6, HOTBAR = 25, EDGE = 0xFF5A6472, PLACE = 0xFF9CE89C, DISCARD = 0xFFFFA0A0;
+            HOT_PANEL = 0xF02C4A78, HOT_WEDGE = 0xFF4F80C8, HOT_OFF = 0xFF4A525C, HOTBAR = 25, EDGE = 0xFF5A6472, PLACE = 0xFF9CE89C, DISCARD = 0xFFFFA0A0;
 
     private record Group(Object menu, String label) {}
 
@@ -181,20 +181,20 @@ public class RadialScreen extends Screen {
                 })));
     }
 
-    private int[] radii() {
-        int[] r = Radial.radii(width, height);
-        return Radial.fit(wedges.size(), r[0], r[1]);
+    private Radial.Layout layout;
+    private int layoutFor, layoutW, layoutH;
+
+    private Radial.Layout layout() {
+        if (layout == null || layoutFor != wedges.size() || layoutW != width || layoutH != height) {
+            layout = Radial.layout(wedges.size(), width, height);
+            layoutFor = wedges.size(); layoutW = width; layoutH = height;
+        }
+        return layout;
     }
 
-    private int ringRadius() {
-        int[] r = radii();
-        return Radial.ringFor(wedges.size(), r[0], r[1]);
-    }
+    private int ringRadius() { return layout().ring(); }
 
-    private double stretch() {
-        int[] r = radii();
-        return Radial.stretch(r[0], r[1]);
-    }
+    private double stretch() { return layout().stretch(); }
 
     private int hovered(double mx, double my) {
         boolean round = ModSettings.radialRound;
@@ -337,18 +337,18 @@ public class RadialScreen extends Screen {
                 if (color != 0) ctx.fill(i - half, j - high, end - half, j - high + 1, color);
                 i = end;
             }
-        int[] radii = radii();
-        int[][] at = Radial.labels(n, cx, cy, radii[0], radii[1]);
+        int[][] at = layout().at();
         for (int k = 0; k < n; k++) {
-            double dx = at[k][0] + Radial.LABEL_W / 2.0 - Radial.centre(width, round), dy = at[k][1] + Radial.LABEL_H / 2.0 - Radial.centre(height, round);
+            double dx = cx + at[k][0] + Radial.LABEL_W / 2.0 - Radial.centre(width, round), dy = cy + at[k][1] + Radial.LABEL_H / 2.0 - Radial.centre(height, round);
             double from = radius / Math.hypot(round ? dx : dx / stretch(), dy), to = 1 - Math.min(Radial.LABEL_W / 2.0 / Math.abs(dx), Radial.LABEL_H / 2.0 / Math.abs(dy));
             int steps = (int) (Math.hypot(dx, dy) * (to - from) * scale);
-            int color = k != hot ? 0xE0283038 : wedges.get(k).off != null ? HOT_OFF : HOT_WEDGE;
-            for (int step = 0; step <= steps; step++) {
-                double t = from + (to - from) * step / Math.max(1, steps);
-                int px = (int) Math.floor(dx * t * scale), py = (int) Math.floor(dy * t * scale);
-                ctx.fill(px - 1, py - 1, px + 1, py + 1, color);
-            }
+            int color = k != hot ? 0xFF9AA4B0 : wedges.get(k).off != null ? 0xFFB8C0CA : 0xFF9CC0F2;
+            for (int pass = 0; pass < 2; pass++)
+                for (int step = 0; step <= steps; step++) {
+                    double t = from + (to - from) * step / Math.max(1, steps);
+                    int px = (int) Math.floor(dx * t * scale), py = (int) Math.floor(dy * t * scale), dot = pass == 0 ? scale : Math.max(1, scale - 1);
+                    ctx.fill(px - dot, py - dot, px + dot, py + dot, pass == 0 ? 0xC00B0E11 : color);
+                }
         }
         m.popMatrix();
         String glyph = page == Page.ROOT ? "×" : "←";
@@ -360,11 +360,11 @@ public class RadialScreen extends Screen {
 
         for (int k = 0; k < n; k++) {
             Wedge w = wedges.get(k);
-            int x = at[k][0], y = at[k][1];
+            int x = cx + at[k][0], y = cy + at[k][1];
             boolean on = w.off == null, lit = k == hot;
-            ctx.fill(x, y, x + Radial.LABEL_W, y + Radial.LABEL_H, lit && on ? HOT_PANEL : PANEL);
+            ctx.fill(x, y, x + Radial.LABEL_W, y + Radial.LABEL_H, lit ? (on ? HOT_PANEL : 0xF02A3038) : PANEL);
             if (lit && on) ctx.outline(x - 1, y - 1, Radial.LABEL_W + 2, Radial.LABEL_H + 2, TEXT);
-            ctx.outline(x, y, Radial.LABEL_W, Radial.LABEL_H, lit ? (on ? TEXT : MUTED) : EDGE);
+            ctx.outline(x, y, Radial.LABEL_W, Radial.LABEL_H, lit ? (on ? TEXT : 0xFFB8C0CA) : EDGE);
             int left = x + 4, room = Radial.LABEL_W - 8;
             if (w.icon != null) { ctx.fill(x + 2, y + 3, x + 20, y + 21, 0xFF4E5866); ctx.item(w.icon, x + 3, y + 4); left += 18; room -= 18; }
             String label = fit(w.label, room);
@@ -373,7 +373,8 @@ public class RadialScreen extends Screen {
             else {
                 String value = fit(w.value, room);
                 ctx.text(font, label, w.icon != null ? left : x + (Radial.LABEL_W - font.width(label)) / 2, y + 3, labelColor);
-                ctx.text(font, value, w.icon != null ? left : x + (Radial.LABEL_W - font.width(value)) / 2, y + 13, valueColor(w));
+                int valueColor = valueColor(w);
+                ctx.text(font, value, w.icon != null ? left : x + (Radial.LABEL_W - font.width(value)) / 2, y + 13, lit && valueColor == PLACE ? 0xFFC8FFC8 : valueColor);
             }
         }
 
@@ -391,8 +392,9 @@ public class RadialScreen extends Screen {
         List<String> lines = two.lines();
         int shown = lines.size(), bottom = height - HOTBAR, top = bottom - shown * 10, w = two.width(font);
         ctx.fill((width - w) / 2 - 4, top - 3, (width + w) / 2 + 4, bottom + 1, PANEL);
+        boolean why = hot >= 0 && wedges.get(hot).off != null, named = why && shown > 1 && lines.getFirst().equals(wedges.get(hot).value);
         for (int k = 0; k < shown; k++)
-            ctx.text(font, lines.get(k), (width - font.width(lines.get(k))) / 2, top + k * 10, hot >= 0 && wedges.get(hot).off != null ? VALUE : 0xFFDDE3EA);
+            ctx.text(font, lines.get(k), (width - font.width(lines.get(k))) / 2, top + k * 10, why && !(named && k == 0) ? VALUE : 0xFFDDE3EA);
         if (two.cut()) ctx.setTooltipForNextFrame(font.split(Component.literal(foot), 240), mx, my);
     }
 

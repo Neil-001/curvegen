@@ -9,7 +9,7 @@ public final class Radial {
     public static final List<String> START = List.of("2d", "3d", "presets", "last", "capture"),
             EDIT = List.of("options", "blocks", "paint", "presets", "export", "full", "place", "cancel");
 
-    public static final int LABEL_W = 80, LABEL_H = 24, MAX_WEDGES = 12, GAP = 8;
+    public static final int LABEL_W = 80, LABEL_H = 24, MAX_WEDGES = 12, GAP = 8, SPOKE = 12;
     public static final int RING = 34, RING_MAX = 48, RING_IN = 14, FOOT = 40;
 
     public static String name(String id) {
@@ -94,6 +94,75 @@ public final class Radial {
             int x = Math.min(rx, r - LABEL_W / 2), y = Math.min(ry, r - LABEL_H / 2);
             if (clear(n, x, y) || x == rx && y == ry) return new int[]{x, y};
         }
+    }
+
+    /** Where a menu of {@code n} wedges puts its labels, relative to the screen's centre, and how large and how stretched its ring is. */
+    public record Layout(int[][] at, int ring, double stretch) {}
+
+    /**
+     * A menu whose label edges all sit the same distance outside the ring along each wedge's middle. It is round where the
+     * screen has room, with the largest ring up to {@link #ringMax} and the smallest gap from {@link #SPOKE} that keeps the
+     * labels apart, and stretched sideways only as far as a short screen needs.
+     */
+    public static Layout layout(int n, int width, int height) {
+        int w = width / 2 - 4, h = height / 2 - FOOT, max = ringMax(n);
+        // Labels only move with the ring and gap's sum: try the largest ring with the smallest gap, then wider gaps.
+        for (int s = 100; s <= 300; s += 4) {
+            for (int out = max + SPOKE; out >= RING + SPOKE; out--) {
+                int[][] at = around(n, out, 0, s / 100.0);
+                if (inside(at, w, h) && apart(at)) return new Layout(at, out - SPOKE, s / 100.0);
+            }
+            for (int out = max + SPOKE + 1; out <= max + 2 * RING_MAX; out++) {
+                int[][] at = around(n, out, 0, s / 100.0);
+                if (inside(at, w, h) && apart(at)) return new Layout(at, max, s / 100.0);
+            }
+        }
+        int[] r = radii(width, height), f = fit(n, r[0], r[1]);
+        return new Layout(labels(n, 0, 0, f[0], f[1]), ringFor(n, f[0], f[1]), stretch(f[0], f[1]));
+    }
+
+    /** The largest ring for {@code n} wedges: menus with more wedges spread their labels further, so their ring fills more of the room. */
+    public static int ringMax(int n) { return Math.clamp(7L * n, RING_MAX, 3 * RING_MAX / 2); }
+
+    /**
+     * Labels, relative to the centre, along the middle of each wedge, with each one's nearest point {@code gap} pixels outside
+     * a ring of radius {@code ring}, stretched sideways by {@code stretch}.
+     */
+    public static int[][] around(int n, int ring, int gap, double stretch) {
+        int[][] out = new int[n][];
+        for (int k = 0; k < n; k++) {
+            if (2 * k > n) {
+                out[k] = new int[]{-out[n - k][0] - LABEL_W, out[n - k][1]};
+                continue;
+            }
+            double a = 2 * Math.PI * k / n, x = Math.abs(Math.sin(a)) < 1e-9 ? 0 : stretch * Math.sin(a), y = -Math.cos(a), len = Math.hypot(x, y);
+            double ux = x / len, uy = y / len, lo = 0, hi = 4 * (2 * RING_MAX + LABEL_W);
+            while (hi - lo > 0.05) {
+                double d = (lo + hi) / 2;
+                if (reach(d * ux, d * uy, stretch) >= ring + gap) hi = d;
+                else lo = d;
+            }
+            out[k] = new int[]{(int) Math.round(hi * ux - LABEL_W / 2.0), (int) Math.round(hi * uy - LABEL_H / 2.0)};
+        }
+        return out;
+    }
+
+    /** How far the nearest point of a label centred here is from the centre, with sideways distance shrunk by {@code stretch}. */
+    private static double reach(double cx, double cy, double stretch) {
+        double nx = Math.max(Math.abs(cx) - LABEL_W / 2.0, 0), ny = Math.max(Math.abs(cy) - LABEL_H / 2.0, 0);
+        return Math.hypot(nx / stretch, ny);
+    }
+
+    private static boolean inside(int[][] at, int w, int h) {
+        for (int[] a : at) if (a[0] < -w || a[0] + LABEL_W > w || a[1] < -h || a[1] + LABEL_H > h) return false;
+        return true;
+    }
+
+    private static boolean apart(int[][] at) {
+        for (int a = 0; a < at.length; a++)
+            for (int b = a + 1; b < at.length; b++)
+                if (overlap(at[a][0] - GAP, at[a][1] - GAP, LABEL_W + 2 * GAP, LABEL_H + 2 * GAP, at[b][0], at[b][1], LABEL_W, LABEL_H)) return false;
+        return true;
     }
 
     /** The ring's radius for labels at these radii: as large as {@link #RING_MAX} while it stays {@link #GAP} clear of them. */
