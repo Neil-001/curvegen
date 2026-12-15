@@ -925,7 +925,7 @@
   "curvegen.screen.status_updating": "%s  更新中…",
   "curvegen.screen.status_2d": "%sパーツ、%s×%s、誤差%sブロック²（%s%%）",
   "curvegen.screen.status_2d_short": "%sパーツ、%s×%s、誤差%s%%",
-  "curvegen.screen.status_2d_compact": "1層あたり%sブロック · ずれ%s%%",
+  "curvegen.screen.status_2d_compact": "この層に%sブロック · ずれ%s%%",
   "curvegen.screen.status_3d_compact": "%sブロック · ずれ%s%%",
   "curvegen.screen.status_above": "上からの表示：%s",
   "curvegen.screen.hover_empty": "%s列、%s行：%s",

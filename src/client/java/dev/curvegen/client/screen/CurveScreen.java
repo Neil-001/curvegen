@@ -152,6 +152,8 @@ public class CurveScreen extends ControlScreen {
     /** The control column is 150 wide at 427 pixels and grows on wider screens so names need less shortening. */
     private int panelW = 150;
     private static final int MODE_GAP = 6;
+    /** Low enough that the largest 2D shapes fit the preview at 427x240. */
+    private static final float MIN_ZOOM = 0.25f;
     private int dividerX, dividerX2;
     /** Whether the paint button fits under the preview. If not, the Blocks tab shows it beside Match instead. */
     private boolean paintInStrip;
@@ -1313,7 +1315,7 @@ public class CurveScreen extends ControlScreen {
         // Zoom onto the blocks once the solve for the current settings arrives, unless the player has moved the view since.
         // Waiting for an idle worker stops an older solve of the same size from taking the zoom.
         Solver3.Result r = solved3 == null || job3 != null || dirty ? null : solved3.result;
-        if (tighten3 && r != null && r.nx() == shape.nx() && r.ny() == shape.ny() && r.nz() == shape.nz()) {
+        if (tighten3 && dragPoint < 0 && r != null && r.nx() == shape.nx() && r.ny() == shape.ny() && r.nz() == shape.nz()) {
             tighten3 = false;
             preview3.tighten(r.grid(), r.nx(), r.ny(), r.nz(), Pieces3.AIR, points3(), cx0(), cy0() + 12, cx1(), py1());
         }
@@ -1387,6 +1389,8 @@ public class CurveScreen extends ControlScreen {
             if (k >= 0) {
                 double[] p = pts.get(k), s = preview3.cam.project(p[0], p[1], p[2]);
                 dragPoint = k;
+                // The grab offset is in screen space, so a pending zoom would make the point jump.
+                tighten3 = false;
                 grab = new double[]{s[0] - mx, s[1] - my, s[2]};
                 if (k < pointScroll || k >= pointScroll + listVisible) { pointScroll = Math.max(0, k - listVisible / 2); relist = true; }
             } else if (doubled) fit3 = true;
@@ -1610,7 +1614,7 @@ public class CurveScreen extends ControlScreen {
         // Keep a margin so end blocks of a wide curve stay clear of the card edge, unless the shape needs the room to fit.
         float cw = cx1() - cx0() - 24, ch = py1() - cy0() - 12 - 16, fit = Math.min(cw / result.nx(), ch / result.ny());
         if (fit < 0.5f) fit = Math.min((cw + 16) / result.nx(), (ch + 6) / result.ny());
-        zoom = Math.max(0.5f, Math.min(64f, fit));
+        zoom = Math.max(MIN_ZOOM, Math.min(64f, fit));
         panX = cx0() + (cx1() - cx0() - result.nx() * zoom) / 2f;
         panY = cy0() + 12 + (py1() - cy0() - 12 - result.ny() * zoom) / 2f;
         autoFit = false;
@@ -1769,11 +1773,15 @@ public class CurveScreen extends ControlScreen {
         if (!Double.isFinite(len)) return;
         double[] t = {0, 1};
         if (!clip(-dx, x1 - cx0(), t) || !clip(dx, cx1() - 1 - x1, t) || !clip(-dy, y1 - (cy0() + 12), t) || !clip(dy, py1() - 1 - y1, t)) return;
-        long first = (long) Math.ceil(t[0] * len / 3), last = (long) Math.floor(t[1] * len / 3);
-        for (long q = first; q <= last; q++) {
-            if ((q / 2) % 2 == 1) continue;
-            double u = len == 0 ? 0 : q * 3 / len;
-            int x = (int) Math.round(x1 + dx * u), y = (int) Math.round(y1 + dy * u);
+        // Step along the clipped part only, which the preview bounds. The dash phase still counts from the segment's start.
+        double start = t[0] * len, clipped = (t[1] - t[0]) * len, off = (3 - start % 3) % 3;
+        double ux = len == 0 ? 0 : dx / len, uy = len == 0 ? 0 : dy / len, sx = x1 + dx * t[0], sy = y1 + dy * t[0];
+        int phase = (int) (Math.ceil(start / 3) % 4);
+        for (int i = 0; ; i++) {
+            double d = off + i * 3;
+            if (d > clipped || i > 4096) break;
+            if (((phase + i) / 2) % 2 == 1) continue;
+            int x = (int) Math.round(sx + ux * d), y = (int) Math.round(sy + uy * d);
             ctx.fill(x, y, x + 1, y + 1, argb);
         }
     }
@@ -1849,7 +1857,7 @@ public class CurveScreen extends ControlScreen {
         }
         if (mx >= cx0() && mx < cx1() && my >= cy0() && my < py1() && result != null) {
             float old = zoom;
-            zoom = Math.max(0.5f, Math.min(96f, zoom * (float) Math.pow(1.15, v)));
+            zoom = Math.max(MIN_ZOOM, Math.min(96f, zoom * (float) Math.pow(1.15, v)));
             panX = (float) (mx - (mx - panX) * zoom / old);
             panY = (float) (my - (my - panY) * zoom / old);
             return true;
