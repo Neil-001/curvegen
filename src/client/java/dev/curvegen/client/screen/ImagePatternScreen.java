@@ -87,10 +87,11 @@ class ImagePatternScreen extends ControlScreen {
         save.setMessage(Component.translatable(taken ? "curvegen.capture.replace" : "curvegen.screen.save"));
     }
 
-    /** Draws a pattern scaled to fill a square box, keeping its shape, centred across and aligned to the top. */
-    private static void drawFitted(GuiGraphicsExtractor ctx, Pattern p, int x, int y, int size) {
-        int n = Math.max(p.width, p.height), dw = size * p.width / n, dh = size * p.height / n;
-        int ox = x + (size - dw) / 2, oy = y;
+    /** Draws a pattern as large as fits in the box, keeping its shape and centring it. */
+    private static void drawFitted(GuiGraphicsExtractor ctx, Pattern p, int x, int y, int w, int h) {
+        double scale = Math.min((double) w / p.width, (double) h / p.height);
+        int dw = Math.max(1, (int) Math.round(p.width * scale)), dh = Math.max(1, (int) Math.round(p.height * scale));
+        int ox = x + (w - dw) / 2, oy = y + (h - dh) / 2;
         int[] colour = new int[p.paletteSize()];
         for (int k = 0; k < colour.length; k++) colour[k] = PatternLibraryScreen.colour(p.cell(k));
         for (int r = 0; r < p.height; r++)
@@ -109,7 +110,7 @@ class ImagePatternScreen extends ControlScreen {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
-        if (event.isConfirmation()) { submit(); return true; }
+        if (MixChooserScreen.confirms(this, event)) { submit(); return true; }
         return super.keyPressed(event);
     }
 
@@ -124,7 +125,7 @@ class ImagePatternScreen extends ControlScreen {
         int fx = px + (PREVIEW - dw) / 2, fy = py;
         ctx.fill(fx - 1, fy - 1, fx + dw + 1, fy + dh + 1, 0x40FFFFFF);
         ctx.fill(fx, fy, fx + dw, fy + dh, PreviewTexture.BG);
-        if (widthOk() && preview != null) drawFitted(ctx, preview, px, py, PREVIEW);
+        if (widthOk() && preview != null) drawFitted(ctx, preview, fx, fy, dw, dh);
         ctx.text(font, tr("curvegen.screen.name"), cx, y + 24, PatternLibraryScreen.MUTED, false);
         int fieldX = widthField.getX();
         ctx.text(font, font.plainSubstrByWidth(tr("curvegen.image.width"), fieldX - cx - 6), cx, y + 66, PatternLibraryScreen.TEXT, false);

@@ -23,7 +23,6 @@ import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
-import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -86,7 +85,13 @@ public class MixChooserScreen extends Screen {
             }
             if (rows.isEmpty()) rows.add(new Row(tr("curvegen.paint.mix_no_match"), false, null, null));
         }
+        // Never act on a hidden row: follow the search to its first match, or select nothing.
+        if (selectedRow() < 0) {
+            selected = null;
+            for (Row row : rows) if (row.mix != null) { selected = row.mix; break; }
+        }
         scroll = Math.max(0, Math.min(scroll, rows.size() - visible()));
+        refreshUse();
     }
 
     /** Adds a chooser's Use and Cancel buttons, right-aligned to {@code right}, and returns Use. */
@@ -147,6 +152,7 @@ public class MixChooserScreen extends Screen {
         search.setValue(query);
         search.setResponder(v -> { query = v; scroll = 0; refilter(); });
         addRenderableWidget(search);
+        setInitialFocus(search);
         useButton = addButtons(this::addRenderableWidget, font, listX() + listW() + 2, listBottom() + 8, this::use, this::onClose);
         refreshUse();
         scroll = Math.max(0, Math.min(scroll, rows.size() - visible()));
@@ -160,9 +166,11 @@ public class MixChooserScreen extends Screen {
     }
 
     private void refreshUse() {
-        boolean inUse = selected.equals(CurveGenClient.SETTINGS.paint.mix);
-        useButton.active = !inUse;
-        useButton.setTooltip(Tooltip.create(Component.translatable(inUse ? "curvegen.paint.chooser_in_use" : "curvegen.paint.mix_use_tip")));
+        if (useButton == null) return;
+        boolean inUse = selected != null && selected.equals(CurveGenClient.SETTINGS.paint.mix);
+        useButton.active = selected != null && !inUse;
+        useButton.setTooltip(Tooltip.create(Component.translatable(selected == null ? "curvegen.paint.mix_no_match"
+                : inUse ? "curvegen.paint.chooser_in_use" : "curvegen.paint.mix_use_tip")));
     }
 
     private void use() {
@@ -184,7 +192,7 @@ public class MixChooserScreen extends Screen {
     }
 
     private int rowAt(double mx, double my) {
-        if (mx < listX() || mx >= listX() + listW() || my < listTop() || my >= listBottom()) return -1;
+        if (mx < listX() || mx >= listX() + listW() - (rows.size() > visible() ? 6 : 0) || my < listTop() || my >= listBottom()) return -1;
         int i = scroll + (int) ((my - listTop()) / ROW);
         return i < rows.size() ? i : -1;
     }
@@ -192,6 +200,8 @@ public class MixChooserScreen extends Screen {
     @Override
     public void extractRenderState(GuiGraphicsExtractor ctx) {
         int mx = ctx.mouseX(), my = ctx.mouseY();
+        // The hint hides while the box has focus, so show it as a suggestion until the player types.
+        search.setSuggestion(query.isEmpty() && search.isFocused() ? tr("curvegen.paint.mix_search") : null);
         super.extractRenderState(ctx);
         ctx.text(font, title, listX() - 2, top() - 16, 0xFFFFFFFF);
         int x0 = listX(), edge = x0 + listW(), x1 = edge - (rows.size() > visible() ? 6 : 0), hover = rowAt(mx, my);
@@ -258,17 +268,8 @@ public class MixChooserScreen extends Screen {
             case InputConstants.KEY_DOWN -> { step(1); return true; }
             default -> { }
         }
-        if (confirms(this, event)) { if (useButton.active) use(); else onClose(); return true; }
+        if (confirms(this, event)) { if (useButton.active) use(); else if (selected != null) onClose(); return true; }
         return super.keyPressed(event);
-    }
-
-    @Override
-    public boolean charTyped(CharacterEvent event) {
-        if (getFocused() != search && event.isAllowedChatCharacter()) {
-            setFocused(search);
-            return search.charTyped(event);
-        }
-        return super.charTyped(event);
     }
 
     @Override

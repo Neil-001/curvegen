@@ -32,10 +32,10 @@ import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.InputWithModifiers;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.level.block.Block;
@@ -55,7 +55,7 @@ public class PatternLibraryScreen extends Screen {
     private Pattern unsaved, selected = S.paint.pattern;
     private int scroll;
     private final PaintPicture picture = new PaintPicture();
-    private Button captureButton, cancelButton, pinButton, renameButton, deleteButton;
+    private Button pinButton, renameButton, deleteButton;
     private AbstractButton useButton;
     private String dropProblem, dropProblemTip;
 
@@ -153,15 +153,16 @@ public class PatternLibraryScreen extends Screen {
         search.setValue(query);
         search.setResponder(v -> { query = v; scroll = 0; refilter(); });
         addRenderableWidget(search);
+        setInitialFocus(search);
 
         int by = barY();
         int cw = Math.max(60, font.width(tr("curvegen.screen.cancel")) + 20), uw = Math.max(60, font.width(tr("curvegen.screen.use")) + 20);
-        cancelButton = addRenderableWidget(Button.builder(Component.translatable("curvegen.screen.cancel"), _ -> onClose()).bounds(width - M - cw, by, cw, 20).build());
+        addRenderableWidget(Button.builder(Component.translatable("curvegen.screen.cancel"), _ -> onClose()).bounds(width - M - cw, by, cw, 20).build());
         useButton = addRenderableWidget(new TintButton(width - M - cw - 4 - uw, by, uw, 20, Component.translatable("curvegen.screen.use"), false, this::use));
         int nw = Math.min(listW(), useButton.getX() - 8 - listX());
         Button capture = Button.builder(Component.translatable("curvegen.patterns.capture"), _ -> capture()).bounds(listX(), by, nw, 20).build();
         capture.setTooltip(Tooltip.create(Component.translatable("curvegen.patterns.capture_tip")));
-        captureButton = addRenderableWidget(capture);
+        addRenderableWidget(capture);
 
         int ay = actionY(), aw = (listW() - 8) / 3;
         pinButton = addRenderableWidget(Button.builder(Component.translatable("curvegen.patterns.pin"), _ -> { Saved s = savedSelected(); if (s != null) { PatternStore.togglePin(s); refilter(); } })
@@ -190,7 +191,7 @@ public class PatternLibraryScreen extends Screen {
     private void refreshActions() {
         if (useButton == null) return;
         Saved s = savedSelected();
-        boolean inUse = selected != null && selected.sameCells(S.paint.pattern);
+        boolean inUse = selected != null && inUse(selected);
         useButton.active = selected != null && !inUse;
         useButton.setTooltip(Tooltip.create(Component.translatable(selected == null ? "curvegen.patterns.select_first" : inUse ? "curvegen.paint.chooser_in_use" : "curvegen.patterns.use_tip")));
         pinButton.setMessage(Component.translatable(s != null && s.pinned ? "curvegen.screen.unpin" : "curvegen.patterns.pin"));
@@ -225,7 +226,7 @@ public class PatternLibraryScreen extends Screen {
     }
 
     private int rowAt(double mx, double my) {
-        if (mx < listX() || mx >= listX() + listW() || my < TOP || my >= listBottom()) return -1;
+        if (mx < listX() || mx >= rowRight() || my < TOP || my >= listBottom()) return -1;
         int i = scroll + (int) ((my - TOP) / ROW);
         return i < rows() ? i : -1;
     }
@@ -250,6 +251,13 @@ public class PatternLibraryScreen extends Screen {
         return s;
     }
 
+    /** Whether painting already uses this pattern. With paint off, using the current pattern turns paint on. */
+    private static String dims(Pattern p) { return p.width + "×" + p.height; }
+
+    static boolean inUse(Pattern p) {
+        return S.paint.source == Paint.Source.PATTERN && p.sameCells(S.paint.pattern);
+    }
+
     static void use(ShapeSettings s, Pattern p) {
         s.paint.pattern = p;
         s.paint.source = Paint.Source.PATTERN;
@@ -268,6 +276,8 @@ public class PatternLibraryScreen extends Screen {
         int hover = rowAt(mx, my);
         Pattern target = hover >= 0 ? patternAt(hover) : selected != null ? selected : S.paint.pattern;
         picture.poll(with(target));
+        // The hint hides while the box has focus, so show it as a suggestion until the player types.
+        search.setSuggestion(query.isEmpty() && search.isFocused() ? tr("curvegen.patterns.search") : null);
         super.extractRenderState(ctx);
         ctx.text(font, title, listX(), 10, 0xFFFFFFFF);
 
@@ -275,19 +285,18 @@ public class PatternLibraryScreen extends Screen {
         ctx.fill(x0, TOP - 1, edge, actionY() - 4, PANEL);
         if (rows() == 0) ctx.textWithWordWrap(font, Component.translatable(query.isBlank() ? "curvegen.patterns.none" : "curvegen.patterns.no_match"),
                 x0 + 6, TOP + 6, listW() - 12, MUTED, false);
-        Pattern current = S.paint.pattern;
         String tip = null;
         for (int i = scroll; i < rows() && i < scroll + visible(); i++) {
             Pattern p = patternAt(i);
             Saved saved = savedAt(i);
             int y = TOP + (i - scroll) * ROW;
-            boolean hov = i == hover, icons = hov && saved != null, inUse = p.sameCells(current);
+            boolean hov = i == hover, icons = hov && saved != null, inUse = inUse(p);
             if (p == selected) ctx.fill(x0, y, x1, y + ROW, SELECTED);
             else if (hov) ctx.fill(x0, y, x1, y + ROW, HOVERED);
             if (inUse) ctx.fill(x0, y, x0 + 2, y + ROW, IN_USE);
             drawSwatch(ctx, p, x0 + 4, y + (ROW - SWATCH) / 2, SWATCH);
             String n = saved != null ? saved.name() : tr("curvegen.patterns.unsaved", PatternStore.shownName(p));
-            String size = p.width + "×" + p.height;
+            String size = dims(p);
             boolean pinned = saved != null && saved.pinned;
             int sizeX = x1 - 5 - font.width(size), pinX = sizeX - 4 - ICON;
             int nameX = x0 + SWATCH + 10, right = icons ? iconX(0) - 4 : (pinned ? pinX : sizeX) - 6;
@@ -327,11 +336,11 @@ public class PatternLibraryScreen extends Screen {
         int px0 = pvX0(), py0 = 26, px1 = width - M, py1 = actionY() + 20, infoH = 20;
         picture.draw(ctx, font, S.is3d(), px0, py0, px1, py1 - infoH);
         ctx.fill(px0, py1 - infoH, px1, py1, 0xB0000000);
-        String name = PatternStore.shownName(target), dims = target.width + "×" + target.height;
-        int room = px1 - px0 - 12 - font.width(dims) - 8;
+        String name = PatternStore.shownName(target), size = dims(target);
+        int room = px1 - px0 - 12 - font.width(size) - 8;
         String shownName = font.width(name) > room ? font.plainSubstrByWidth(name, Math.max(0, room - font.width("…"))) + "…" : name;
         ctx.text(font, shownName, px0 + 6, py1 - infoH + 6, 0xFFFFFFFF, false);
-        ctx.text(font, dims, px0 + 6 + font.width(shownName) + 8, py1 - infoH + 6, MUTED, false);
+        ctx.text(font, size, px0 + 6 + font.width(shownName) + 8, py1 - infoH + 6, MUTED, false);
         if (tip == null && !shownName.equals(name) && mx >= px0 && mx < px1 && my >= py1 - infoH && my < py1) tip = name;
 
         int hx0 = x0 + 4, hx1 = x1 - 4, hy = zoneTop(), hy1 = zoneBottom();
@@ -380,17 +389,8 @@ public class PatternLibraryScreen extends Screen {
             case InputConstants.KEY_DOWN -> { if (rows() > 0) select(Math.min(rows() - 1, row + 1)); return true; }
             default -> { }
         }
-        if (MixChooserScreen.confirms(this, event)) { if (useButton.active) use(); else onClose(); return true; }
+        if (MixChooserScreen.confirms(this, event)) { if (useButton.active) use(); else if (selected != null) onClose(); return true; }
         return super.keyPressed(event);
-    }
-
-    @Override
-    public boolean charTyped(CharacterEvent event) {
-        if (getFocused() != search && event.isAllowedChatCharacter()) {
-            setFocused(search);
-            return search.charTyped(event);
-        }
-        return super.charTyped(event);
     }
 
     @Override
@@ -531,7 +531,7 @@ public class PatternLibraryScreen extends Screen {
 
         @Override
         protected void init() {
-            boolean inUse = saved.pattern.sameCells(S.paint.pattern);
+            boolean inUse = inUse(saved.pattern);
             lines = font.split(Component.translatable(inUse ? "curvegen.patterns.delete_body_in_use" : "curvegen.patterns.delete_body"), W - 20);
             int x = x0() + 10, by = y0() + h() - 28, bw = (W - 30) / 2;
             addRenderableWidget(new TintButton(x, by, bw, 20, Component.translatable("curvegen.screen.delete"), true, () -> {
@@ -549,13 +549,26 @@ public class PatternLibraryScreen extends Screen {
             drawDialog(ctx, parent, width, height, x, y, W, h());
             ctx.text(font, title, x + 10, y + 9, 0xFFFFFFFF);
             drawSwatch(ctx, saved.pattern, x + 10, y + 24, SWATCH);
-            String n = saved.name();
-            if (font.width(n) > W - 40 - SWATCH) n = font.plainSubstrByWidth(n, W - 40 - SWATCH - font.width("…")) + "…";
-            ctx.text(font, n, x + 18 + SWATCH, y + 29, TEXT, false);
-            ctx.text(font, saved.pattern.width + "×" + saved.pattern.height, x + W - 10 - font.width(saved.pattern.width + "×" + saved.pattern.height), y + 29, MUTED, false);
+            String n = saved.name(), dims = dims(saved.pattern);
+            int nx = x + 18 + SWATCH, room = x + W - 10 - font.width(dims) - 8 - nx;
+            boolean cut = font.width(n) > room;
+            if (cut) n = font.plainSubstrByWidth(n, room - font.width("…")) + "…";
+            ctx.text(font, n, nx, y + 29, TEXT, false);
+            ctx.text(font, dims, x + W - 10 - font.width(dims), y + 29, MUTED, false);
+            int mx = ctx.mouseX(), my = ctx.mouseY();
+            if (cut && mx >= nx && mx < nx + room && my >= y + 24 && my < y + 24 + SWATCH)
+                ctx.setTooltipForNextFrame(font.split(Component.literal(saved.name()), 220), mx, my);
             int ly = y + 52;
             for (FormattedCharSequence line : lines) { ctx.text(font, line, x + 10, ly, MUTED, false); ly += 10; }
             for (var child : children()) if (child instanceof Renderable r) r.extractRenderState(ctx);
+        }
+
+        /** Narrates which pattern goes and the warning, as the vanilla confirmation did. */
+        @Override
+        public Component getNarrationMessage() {
+            boolean inUse = inUse(saved.pattern);
+            return CommonComponents.joinForNarration(title, Component.literal(saved.name() + ", " + dims(saved.pattern)),
+                    Component.translatable(inUse ? "curvegen.patterns.delete_body_in_use" : "curvegen.patterns.delete_body"));
         }
 
         @Override

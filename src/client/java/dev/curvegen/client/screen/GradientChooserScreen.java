@@ -102,7 +102,7 @@ public class GradientChooserScreen extends Screen {
     }
 
     private int rowAt(double mx, double my) {
-        if (mx < listX() || mx >= listX() + listW() || my < top() || my >= listBottom()) return -1;
+        if (mx < listX() || mx >= listX() + listW() - (rows.size() > visible() ? 6 : 0) || my < top() || my >= listBottom()) return -1;
         int i = scroll + (int) ((my - top()) / ROW);
         return i < rows.size() ? i : -1;
     }
