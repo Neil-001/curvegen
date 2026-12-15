@@ -317,16 +317,21 @@ class RadialTest {
                 String where = screen[0] + " " + n;
                 assertTrue(l.ring() >= Radial.RING && l.ring() <= Radial.ringMax(n), where);
                 int[][] at = l.at();
+                double lo = Double.MAX_VALUE, hi = 0;
                 for (int k = 0; k < n; k++) {
+                    double gx = Math.max(Math.abs(at[k][0] + Radial.LABEL_W / 2.0) - Radial.LABEL_W / 2.0, 0), gy = Math.max(Math.abs(at[k][1] + Radial.LABEL_H / 2.0) - Radial.LABEL_H / 2.0, 0);
+                    double gap = Math.hypot(gx / l.stretch(), gy) - l.ring();
+                    lo = Math.min(lo, gap);
+                    hi = Math.max(hi, gap);
                     assertTrue(at[k][0] >= -screen[0] / 2 + 4 && at[k][0] + Radial.LABEL_W <= screen[0] / 2 - 4, where);
                     assertTrue(at[k][1] >= -screen[1] / 2 + Radial.FOOT && at[k][1] + Radial.LABEL_H <= screen[1] / 2 - Radial.FOOT, where);
-                    double nx = Math.max(at[k][0], Math.min(0, at[k][0] + Radial.LABEL_W)), ny = Math.max(at[k][1], Math.min(0, at[k][1] + Radial.LABEL_H));
-                    assertTrue(Math.hypot(nx / l.stretch(), ny) >= l.ring(), where);
                     if (n > 1) assertEquals(k, Radial.wedgeAt(at[k][0] + Radial.LABEL_W / 2.0, at[k][1] + Radial.LABEL_H / 2.0, n, 0, l.stretch(), false), where);
-                    for (int j = k + 1; j < n && l.stretch() < 2.4; j++)
+                    for (int j = k + 1; j < n; j++)
                         assertFalse(at[k][0] < at[j][0] + Radial.LABEL_W && at[j][0] < at[k][0] + Radial.LABEL_W
                                 && at[k][1] < at[j][1] + Radial.LABEL_H && at[j][1] < at[k][1] + Radial.LABEL_H, where);
                 }
+                // Every label sits the same distance outside the ring, give or take rounding.
+                assertTrue(lo >= Radial.SPOKE - 1.5 && hi - lo <= 1.5, where + " " + lo + ".." + hi);
             }
         for (int n = 1; n <= 8; n++) assertEquals(1, Radial.layout(n, 640, 360).stretch(), "" + n);
         assertTrue(Radial.layout(10, 640, 360).stretch() < 1.25);

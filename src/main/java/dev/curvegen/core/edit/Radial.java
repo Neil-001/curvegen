@@ -107,16 +107,18 @@ public final class Radial {
     public static Layout layout(int n, int width, int height) {
         int w = width / 2 - 4, h = height / 2 - FOOT, max = ringMax(n);
         // Labels only move with the ring and gap's sum: try the largest ring with the smallest gap, then wider gaps.
-        for (int s = 100; s <= 300; s += 4) {
-            for (int out = max + SPOKE; out >= RING + SPOKE; out--) {
-                int[][] at = around(n, out, 0, s / 100.0);
-                if (inside(at, w, h) && apart(at)) return new Layout(at, out - SPOKE, s / 100.0);
+        // A crowded short screen lets labels sit closer together before it gives up the even gap.
+        for (int apart : new int[]{APART, 2})
+            for (int s = 100; s <= 300; s += 4) {
+                for (int out = max + SPOKE; out >= RING + SPOKE; out--) {
+                    int[][] at = around(n, out, 0, s / 100.0);
+                    if (inside(at, w, h) && apart(at, apart)) return new Layout(at, out - SPOKE, s / 100.0);
+                }
+                for (int out = max + SPOKE + 1; out <= max + 2 * RING_MAX; out++) {
+                    int[][] at = around(n, out, 0, s / 100.0);
+                    if (inside(at, w, h) && apart(at, apart)) return new Layout(at, max, s / 100.0);
+                }
             }
-            for (int out = max + SPOKE + 1; out <= max + 2 * RING_MAX; out++) {
-                int[][] at = around(n, out, 0, s / 100.0);
-                if (inside(at, w, h) && apart(at)) return new Layout(at, max, s / 100.0);
-            }
-        }
         int[] r = radii(width, height), f = fit(n, r[0], r[1]);
         return new Layout(labels(n, 0, 0, f[0], f[1]), ringFor(n, f[0], f[1]), stretch(f[0], f[1]));
     }
@@ -158,10 +160,10 @@ public final class Radial {
         return true;
     }
 
-    private static boolean apart(int[][] at) {
+    private static boolean apart(int[][] at, int gap) {
         for (int a = 0; a < at.length; a++)
             for (int b = a + 1; b < at.length; b++)
-                if (overlap(at[a][0] - APART, at[a][1] - APART, LABEL_W + 2 * APART, LABEL_H + 2 * APART, at[b][0], at[b][1], LABEL_W, LABEL_H)) return false;
+                if (overlap(at[a][0] - gap, at[a][1] - gap, LABEL_W + 2 * gap, LABEL_H + 2 * gap, at[b][0], at[b][1], LABEL_W, LABEL_H)) return false;
         return true;
     }
 

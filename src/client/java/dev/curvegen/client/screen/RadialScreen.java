@@ -251,7 +251,7 @@ public class RadialScreen extends Screen {
         int at = hovered(event.x(), event.y());
         if (CurveGenClient.RADIAL.matchesMouse(event)) {
             keyUp = true;
-            if (at >= 0) choose(at, false); else onClose();
+            if (at >= 0) choose(at, false); else back();
             return true;
         }
         if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && at >= 0) choose(at, false);
@@ -352,14 +352,16 @@ public class RadialScreen extends Screen {
         }
         m.popMatrix();
         double mid = (Radial.RING_IN + radius) / 2.0 + 2;
-        if (2 * Math.PI * mid / n >= 22)
-            for (int k = 0; k < n; k++) {
-                Wedge w = wedges.get(k);
-                if (w.icon == null) continue;
-                double a = 2 * Math.PI * k / n;
-                int ix = (int) Math.round(Radial.centre(width, round) + mid * (round ? 1 : stretch()) * Math.sin(a)), iy = (int) Math.round(Radial.centre(height, round) - mid * Math.cos(a));
-                ctx.item(w.icon, ix - 8, iy - 8);
-            }
+        for (int k = 0; k < n; k++) {
+            Wedge w = wedges.get(k);
+            if (w.icon == null) continue;
+            // Picking measures angles in the stretched layout, so on a round ring the icon follows that direction and checks the slice it really gets.
+            double a = 2 * Math.PI * k / n, spread = Math.PI / n, x = stretch() * Math.sin(a), y = -Math.cos(a), len = round ? Math.hypot(x, y) : 1;
+            double slice = round ? Math.atan2(stretch() * Math.sin(a + spread), Math.cos(a + spread)) - Math.atan2(stretch() * Math.sin(a - spread), Math.cos(a - spread)) : 2 * spread;
+            if (Math.abs(Math.IEEEremainder(slice, 2 * Math.PI)) * mid < 22 && n > 1) continue;
+            int ix = (int) Math.round(Radial.centre(width, round) + mid * x / len), iy = (int) Math.round(Radial.centre(height, round) + mid * y / len);
+            ctx.item(w.icon, ix - 8, iy - 8);
+        }
         String glyph = page == Page.ROOT ? "×" : "←";
         m.pushMatrix();
         m.translate(cx, cy);
