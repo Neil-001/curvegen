@@ -21,6 +21,7 @@ import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
+import org.joml.Vector2i;
 
 public class InputScreen extends ControlScreen {
     private static final int STEP_W = 20, LINE = 10;
@@ -108,12 +109,23 @@ public class InputScreen extends ControlScreen {
     protected void init() {
         String text = field != null ? field.getValue() : initial;
         int x = x0() + PAD, room = w() - 2 * PAD, step = range == null ? 0 : STEP_W + 2;
-        field = new EditBox(font, x + step, y0() + HEADER + 8, room - 2 * step, 20, title);
+        Tooltip help = hint == null ? null : Tooltip.create(Component.literal(hint));
+        field = new EditBox(font, x + step, y0() + HEADER + 8, room - 2 * step, 20, title) {
+            @Override
+            protected void extractTooltipForNextRenderPass(GuiGraphicsExtractor ctx) {
+                // Vanilla places field help on top of the validation message, including while typing after Tab.
+                if (help != null && isHighlighted()) {
+                    ctx.setTooltipForNextFrame(font, help.toCharSequence(minecraft),
+                            (width, _, _, _, w, h) -> new Vector2i((width - w) / 2, Math.max(6, y0() - h - 10)),
+                            ctx.mouseX(), ctx.mouseY(), false);
+                }
+            }
+        };
         field.setMaxLength(256);
         field.setValue(text);
         field.setCursorPosition(0);
         field.setHighlightPos(field.getValue().length());
-        if (hint != null) field.setTooltip(Tooltip.create(Component.literal(hint)));
+        field.setTooltip(help);
         field.setResponder(this::refresh);
         addRenderableWidget(field);
         if (range != null) {

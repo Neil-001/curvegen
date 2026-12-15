@@ -106,6 +106,7 @@ public class NameDialogScreen extends Screen {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
+        if (event.repeat() && event.isSelection()) return true;
         // Enter on a button or the option should press it, not submit the dialog.
         if (event.isConfirmation() && (getFocused() == null || getFocused() == field)) {
             // A field reached by arrow keys isn't editing yet, and Enter starts editing it first.
@@ -156,6 +157,8 @@ public class NameDialogScreen extends Screen {
 
     static void frame(GuiGraphicsExtractor ctx, Screen parent, Font font, int width, int height, int x, int y, int w, int h, Component title, int band, boolean dim) {
         if (parent != null) {
+            // The opening click can refocus its button after the dialog has initialized.
+            if (parent.getFocused() != null) parent.clearFocus();
             ctx.extractWithoutMouse(() -> {
                 parent.extractBackground(ctx);
                 parent.extractRenderState(ctx);
