@@ -12,7 +12,7 @@ import net.minecraft.util.FormattedCharSequence;
 
 /** The card the editor and capture draw in the top left: a title band, status lines, then rows of key hints. */
 final class HudPanel {
-    static final int TEXT = 0xFFFFFFFF, MUTED = 0xFFC4C9D2, NOTICE = 0xFFFFC857, ERROR = 0xFFFF6B6B, ON = 0xFF7EE08A, OFF = 0xFF7D838D;
+    static final int TEXT = 0xFFFFFFFF, MUTED = 0xFFC4C9D2, NOTICE = 0xFFFFC857, ERROR = 0xFFFF6B6B, ON = 0xFF7EE08A;
     private static final int BACK = 0xD8101216, BAND = 0xE0222834, EDGE = 0x55FFFFFF, RULE = 0x30FFFFFF,
             CAP = 0xFF3B414D, CAP_EDGE = 0xFF5A6272, CAP_SHADOW = 0xFF15181E;
     private static final int PAD = 5, ROW = 12, GAP = 9;
@@ -281,7 +281,20 @@ final class HudPanel {
 
     /** Draws text centred at x on a dark band, the way the editor labels things over the world, wrapping to fit the screen. */
     static void label(GuiGraphicsExtractor dc, Font font, String text, int cx, int y, int colour) {
-        List<FormattedCharSequence> lines = font.split(Component.literal(text), Math.max(40, dc.guiWidth() - 16));
+        draw(dc, font, labelLines(dc, font, text), cx, y, colour);
+    }
+
+    /** Draws a label like {@link #label} with its bottom edge at {@code bottom}, growing upwards as it wraps. */
+    static void labelAbove(GuiGraphicsExtractor dc, Font font, String text, int cx, int bottom, int colour) {
+        List<FormattedCharSequence> lines = labelLines(dc, font, text);
+        draw(dc, font, lines, cx, bottom - lines.size() * 10 - 1, colour);
+    }
+
+    private static List<FormattedCharSequence> labelLines(GuiGraphicsExtractor dc, Font font, String text) {
+        return font.split(Component.literal(text), Math.max(40, dc.guiWidth() - 16));
+    }
+
+    private static void draw(GuiGraphicsExtractor dc, Font font, List<FormattedCharSequence> lines, int cx, int y, int colour) {
         int w = 0;
         for (FormattedCharSequence line : lines) w = Math.max(w, font.width(line));
         int x = cx - w / 2, h = lines.size() * 10 + 4;

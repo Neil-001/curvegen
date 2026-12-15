@@ -859,6 +859,15 @@ public final class Editor {
         if (h.isPoint()) return 0;
         int moving = 0;
         for (int s : h.sign) if (s != 0) moving++;
+        if (!(shape instanceof Shape3D)) {
+            // A flat shape's box reads as a rectangle: its two-axis handles are its corners, its one-axis handles its
+            // edges, and the handle on its thin depth axis pushes its face.
+            int[] size = box.size();
+            int depth = 0;
+            for (int a = 1; a < 3; a++) if (size[a] < size[depth]) depth = a;
+            if (moving == 1 && h.sign[depth] != 0) return 1;
+            moving++;
+        }
         return Math.min(moving, 3);
     }
 
@@ -1025,8 +1034,9 @@ public final class Editor {
                     .hint(hint("curvegen.editor.hint.redo"), cap(CurveGenClient.REDO))
                     .hint(hint("curvegen.editor.hint.rotate"), cap(CurveGenClient.ROTATE))
                     .hint(hint("curvegen.editor.hint.tip"), cap(CurveGenClient.TIP));
-            panel.row().hint(hint("curvegen.editor.hint.move"), cap(CurveGenClient.FORWARD), cap(CurveGenClient.BACK));
-            panel.row().hint(hint("curvegen.editor.hint.resize"), cap(CurveGenClient.BUMP_OUT), cap(CurveGenClient.BUMP_IN));
+            // One row, so the pair wraps onto two only in languages whose labels are too long to share it.
+            panel.row().hint(hint("curvegen.editor.hint.move"), cap(CurveGenClient.FORWARD), cap(CurveGenClient.BACK))
+                    .hint(hint("curvegen.editor.hint.resize"), cap(CurveGenClient.BUMP_OUT), cap(CurveGenClient.BUMP_IN));
             if (points) panel.row()
                     .hint(hint(grid() ? "curvegen.editor.hint.add_row" : "curvegen.editor.hint.add_point"), cap(CurveGenClient.ADD_POINT))
                     .hint(hint(grid() ? "curvegen.editor.hint.remove_row" : "curvegen.editor.hint.remove_point"), cap(CurveGenClient.REMOVE_POINT));
@@ -1039,21 +1049,21 @@ public final class Editor {
                 panel.row().hint(Lang.tr("curvegen.editor.legend.title"));
                 for (int k = 3; k >= 0; k--)
                     if ((handleKinds & 1 << k) != 0) panel.swatch(KIND_COLOURS[k], Lang.tr(KIND_NAMES[k]));
-                if ((handleKinds & 0b1110) != 0) panel.row().hint(Lang.tr("curvegen.editor.legend.resize"));
-                if ((handleKinds & 1) != 0) panel.row().hint(Lang.tr("curvegen.editor.legend.reshape"));
+                if (hover != null) panel.swatch(HOT, Lang.tr("curvegen.editor.legend.aimed"));
             }
         }
         // On short screens the card drops its lower hint rows rather than cover the crosshair and the labels under it.
-        // Below 480 wide it takes the whole width so the grid fits in every language; wider screens keep it compact.
+        // It fits its contents, up to the whole width below 480 so the grid fits in every language.
         int width = dc.guiWidth() < 480 ? dc.guiWidth() - 8 : 340;
-        panel.fill().maxBottom(dc.guiHeight() / 2 - 8).render(dc, 4, 4, width);
+        panel.maxBottom(dc.guiHeight() / 2 - 8).render(dc, 4, 4, width);
 
         Handle aimed = hover;
         if (hints && locked && aimed != null) {
-            // Under the crosshair too, because short screens can leave the legend off the card.
-            String tip = Lang.tr(!aimed.isPoint() ? "curvegen.editor.legend.resize"
-                    : grid() ? "curvegen.editor.hint.drag_surface_point" : "curvegen.editor.hint.drag_point");
-            HudPanel.label(dc, mc.font, tip, dc.guiWidth() / 2, dc.guiHeight() / 2 + 20, HudPanel.TEXT);
+            // The card names the handle kinds; how to drag the aimed one shows here, by the crosshair.
+            String tip = !aimed.isPoint() ? Lang.tr("curvegen.editor.hint.drag_handle", Lang.tr(KIND_NAMES[handleKind(aimed)]))
+                    : Lang.tr(grid() ? "curvegen.editor.hint.drag_surface_point" : "curvegen.editor.hint.drag_point");
+            // Above the message band, clear of the aimed handle and the shape around the crosshair.
+            HudPanel.labelAbove(dc, mc.font, tip, dc.guiWidth() / 2, dc.guiHeight() - 80, HudPanel.TEXT);
         }
     }
 
@@ -1074,6 +1084,6 @@ public final class Editor {
     private static HudPanel.Token cap(KeyMapping k) { return HudPanel.key(key(k)); }
 
     private static HudPanel.Token toggle(boolean on) {
-        return on ? HudPanel.value(Lang.tr("curvegen.editor.on"), HudPanel.ON) : HudPanel.value(Lang.tr("curvegen.editor.off"), HudPanel.OFF);
+        return on ? HudPanel.value(Lang.tr("curvegen.editor.on"), HudPanel.ON) : HudPanel.value(Lang.tr("curvegen.editor.off"), HudPanel.MUTED);
     }
 }
