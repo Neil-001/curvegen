@@ -43,8 +43,8 @@ public class BlockPickerScreen extends ControlScreen {
     private boolean moved;
 
     static final int BORDER = 0xFF5A6472, PANEL = 0xFF1F252C, TEXT = 0xFFFFFFFF, SECONDARY = 0xFFC8CED6, DIM = 0xFF9AA5B3,
-            CURRENT = 0xFFFFB84D, TILE = 0xFF414A56, TILE_HOVER = 0xFF5C6878, TILE_EDGE = 0xFF56616F, PRIMARY = 0xFF8FD694;
-    private static final int CELL = 22, MARGIN = 6, PAD = 8, HEADER = 50, FOOTER = 30, MIN_W = 360, BAR = 6;
+            CURRENT = 0xFFFFB84D, TILE = 0xFF414A56, TILE_HOVER = 0xFF5C6878, TILE_EDGE = 0xFF4C5664, PRIMARY = 0xFF8FD694;
+    private static final int CELL = 22, MARGIN = 6, PAD = 8, HEADER = 50, FOOTER = 30, MIN_W = 360, BAR = 6, MAX_COLS = 22;
 
     public BlockPickerScreen(Screen parent, Family family, Consumer<Block> onPick) {
         super(Component.translatable("curvegen.screen.choose_s", BlockChoices.familyName(family)));
@@ -62,9 +62,12 @@ public class BlockPickerScreen extends ControlScreen {
     private int fitRows() { return Math.max(1, (height - 2 * MARGIN - HEADER - FOOTER) / CELL); }
     private boolean scrolls() { return (all.size() + columns(false) - 1) / columns(false) > fitRows(); }
     private int cols() { return columns(scrolls()); }
-    /** Small families get a narrower panel, about four times wider than tall, so their tiles are not strung out in a line. */
+    /**
+     * Small families get a narrower panel, about four times wider than tall, so their tiles are not strung out in a line.
+     * Large ones stop at {@link #MAX_COLS} so a wide screen does not spread the grid edge to edge.
+     */
     private int columns(boolean bar) {
-        int want = Math.max((int) Math.ceil(Math.sqrt(all.size() * 4.0)), (MIN_W - 2 * PAD + 2) / CELL);
+        int want = Math.min(MAX_COLS, Math.max((int) Math.ceil(Math.sqrt(all.size() * 4.0)), (MIN_W - 2 * PAD + 2) / CELL));
         return Math.max(1, Math.min(want, (width - 2 * MARGIN - 2 * PAD + 2 - (bar ? BAR : 0)) / CELL));
     }
     private int maxRows() { return Math.min(fitRows(), Math.max(2, (all.size() + cols() - 1) / cols())); }
@@ -187,7 +190,8 @@ public class BlockPickerScreen extends ControlScreen {
         if (maxScroll > 0) {
             int sx = px + pw - PAD - 4, h = rows * CELL - 2, bar = Math.max(10, h * rows / (maxScroll + rows));
             int by = gy + (h - bar) * scroll / maxScroll;
-            ctx.fill(sx, gy, sx + 4, gy + h, BORDER);
+            ctx.fill(sx, gy, sx + 4, gy + h, 0xFF353D47);
+            ctx.outline(sx - 1, gy - 1, 6, h + 2, BORDER);
             ctx.fill(sx, by, sx + 4, by + bar, SECONDARY);
         }
 
@@ -195,15 +199,17 @@ public class BlockPickerScreen extends ControlScreen {
         int focus = hovered >= 0 ? hovered : cursor;
         int fy = footerY(), cancelX = cancel.getX(), avail = cancelX - 8 - (px + PAD), textX = px + PAD + 24;
         String focusText = focus >= 0 ? tr("curvegen.screen.highlighted_s", shown.get(focus).getName().getString()) : "";
-        int rightW = focus < 0 ? 0 : Math.min(avail / 2 - 32, font.width(focusText));
+        // The way to use the highlighted block sits under its name, so the two read together.
+        String action = tr(hovered >= 0 ? "curvegen.screen.click_to_use_it" : "curvegen.screen.press_enter_to_use_it");
+        int rightW = focus < 0 ? 0 : Math.min(avail / 2 - 32, Math.max(font.width(focusText), font.width(action)));
         int leftW = avail - 24 - (focus < 0 ? 0 : rightW + 24 + 20);
         ctx.fill(px + PAD, fy + 1, px + PAD + 18, fy + 19, TILE);
         ctx.item(new ItemStack(current), px + PAD + 1, fy + 2);
         ctx.outline(px + PAD, fy + 1, 18, 18, CURRENT);
-        ctx.text(font, clip(font, tr("curvegen.screen.current_s", current.getName().getString()), leftW), textX, fy + 1, TEXT);
-        String help = tr(cursor >= 0 ? "curvegen.screen.press_enter_to_use_the_highlighted_block"
-                : query.isBlank() || shown.isEmpty() ? "curvegen.screen.click_a_block_to_use_it" : "curvegen.screen.press_down_to_browse_the_results");
-        ctx.text(font, clip(font, help, leftW), textX, fy + 11, DIM, false);
+        // Once a block is highlighted its own hint takes over, so the general one steps back.
+        ctx.text(font, clip(font, tr("curvegen.screen.current_s", current.getName().getString()), leftW), textX, focus >= 0 ? fy + 6 : fy + 1, TEXT);
+        String help = tr(cursor < 0 && !query.isBlank() && !shown.isEmpty() ? "curvegen.screen.press_down_to_browse_the_results" : "curvegen.screen.click_a_block_to_use_it");
+        if (focus < 0) ctx.text(font, clip(font, help, leftW), textX, fy + 11, DIM, false);
         int rx = cancelX - 14 - rightW;
         if (focus >= 0) {
             Block b = shown.get(focus);
@@ -211,7 +217,8 @@ public class BlockPickerScreen extends ControlScreen {
             ctx.fill(ix, fy + 1, ix + 18, fy + 19, TILE_HOVER);
             ctx.item(new ItemStack(b), ix + 1, fy + 2);
             ctx.outline(ix, fy + 1, 18, 18, TEXT);
-            ctx.text(font, clip(font, focusText, rightW), rx, fy + 6, TEXT);
+            ctx.text(font, clip(font, focusText, rightW), rx, fy + 1, TEXT);
+            ctx.text(font, clip(font, action, rightW), rx, fy + 11, DIM, false);
         }
 
         if (hovered >= 0) {
@@ -220,10 +227,10 @@ public class BlockPickerScreen extends ControlScreen {
         } else if (mx >= textX && mx < textX + leftW && my >= fy && my < fy + 20) {
             // Narrow screens cut the footer text, so its full wording shows on hover.
             String currentText = tr("curvegen.screen.current_s", current.getName().getString());
-            if (font.width(currentText) > leftW || font.width(help) > leftW)
-                ctx.setTooltipForNextFrame(font.split(Component.literal(currentText + '\n' + help), 240), mx, my);
-        } else if (focus >= 0 && font.width(focusText) > rightW && mx >= rx && mx < rx + rightW && my >= fy && my < fy + 20) {
-            ctx.setTooltipForNextFrame(font, Component.literal(focusText), mx, my);
+            if (font.width(currentText) > leftW || focus < 0 && font.width(help) > leftW)
+                ctx.setTooltipForNextFrame(font.split(Component.literal(focus < 0 ? currentText + '\n' + help : currentText), 240), mx, my);
+        } else if (focus >= 0 && (font.width(focusText) > rightW || font.width(action) > rightW) && mx >= rx && mx < rx + rightW && my >= fy && my < fy + 20) {
+            ctx.setTooltipForNextFrame(font.split(Component.literal(focusText + '\n' + action), 240), mx, my);
         }
     }
 
