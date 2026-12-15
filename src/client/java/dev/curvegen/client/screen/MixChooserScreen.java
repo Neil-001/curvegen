@@ -37,6 +37,7 @@ public class MixChooserScreen extends Screen {
     private final List<Row> rows = new ArrayList<>();
     private int scroll;
     private Mix selected;
+    private Button useButton;
 
     public MixChooserScreen(Screen parent, Consumer<Mix> onPick) {
         super(Component.translatable("curvegen.paint.mix_title"));
@@ -113,8 +114,8 @@ public class MixChooserScreen extends Screen {
 
     @Override
     protected void init() {
-        Button use = addButtons(this::addRenderableWidget, font, listX() + listW(), listBottom() + 6, this::use, this::onClose);
-        use.setTooltip(Tooltip.create(Component.translatable("curvegen.paint.mix_use_tip")));
+        useButton = addButtons(this::addRenderableWidget, font, listX() + listW(), listBottom() + 6, this::use, this::onClose);
+        refreshUse();
         scroll = Math.max(0, Math.min(scroll, rows.size() - visible()));
         int row = selectedRow();
         if (row >= scroll + visible()) scroll = row - visible() + 1;
@@ -125,6 +126,12 @@ public class MixChooserScreen extends Screen {
         return -1;
     }
 
+    private void refreshUse() {
+        boolean inUse = selected.equals(CurveGenClient.SETTINGS.paint.mix);
+        useButton.active = !inUse;
+        useButton.setTooltip(Tooltip.create(Component.translatable(inUse ? "curvegen.paint.chooser_in_use" : "curvegen.paint.mix_use_tip")));
+    }
+
     private void use() {
         onPick.accept(selected);
         onClose();
@@ -132,6 +139,7 @@ public class MixChooserScreen extends Screen {
 
     private void select(int row) {
         selected = rows.get(row).mix;
+        refreshUse();
         int top = row > 0 && rows.get(row - 1).heading ? row - 1 : row;
         if (top < scroll) scroll = top;
         else if (row >= scroll + visible()) scroll = row - visible() + 1;
@@ -203,7 +211,7 @@ public class MixChooserScreen extends Screen {
         if (row < 0 || rows.get(row).mix == null || event.button() != InputConstants.MOUSE_BUTTON_LEFT) return false;
         boolean again = rows.get(row).mix.equals(selected);
         select(row);
-        if (doubled && again) use();
+        if (doubled && again) { if (useButton.active) use(); else onClose(); }
         return true;
     }
 
@@ -214,7 +222,7 @@ public class MixChooserScreen extends Screen {
             case InputConstants.KEY_DOWN -> { step(1); return true; }
             default -> { }
         }
-        if (confirms(this, event)) { use(); return true; }
+        if (confirms(this, event)) { if (useButton.active) use(); else onClose(); return true; }
         return super.keyPressed(event);
     }
 

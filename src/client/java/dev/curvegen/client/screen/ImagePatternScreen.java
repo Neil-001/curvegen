@@ -124,7 +124,8 @@ class ImagePatternScreen extends ControlScreen {
             String size = tr("curvegen.image.size", cells, ImagePattern.heightFor(image.width, image.height, cells));
             ctx.text(font, font.plainSubstrByWidth(size, colW()), cx, y + 86, PatternLibraryScreen.MUTED, false);
         }
-        if (note != null) ctx.text(font, font.plainSubstrByWidth(note, colW()), cx, y + 98, noteOk ? 0xFFE0C07A : PatternLibraryScreen.ERROR, false);
+        ctx.text(font, font.plainSubstrByWidth(tr("curvegen.image.source", image.width, image.height), colW()), cx, y + 98, PatternLibraryScreen.MUTED, false);
+        if (note != null) ctx.text(font, font.plainSubstrByWidth(note, colW()), cx, y + 112, noteOk ? 0xFFE0C07A : PatternLibraryScreen.ERROR, false);
         super.extractRenderState(ctx);
     }
 

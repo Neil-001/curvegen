@@ -38,7 +38,7 @@ public class PatternLibraryScreen extends Screen {
     private static final ShapeSettings S = CurveGenClient.SETTINGS;
     private static final int M = 8, ROW = 22, SWATCH = 18, ICON = 12, TOP = 50;
     static final int SELECTED = 0x603F7BE0, HOVERED = 0x20FFFFFF, IN_USE = 0xFF6FA8FF;
-    static final int TEXT = 0xFFE4E9EF, MUTED = 0xFF9AA5B3, ERROR = 0xFFFF6B7F, DIM = 0x80101317, PANEL = 0xA0000000, DANGER = 0xFFD04050;
+    static final int TEXT = 0xFFE4E9EF, MUTED = 0xFF9AA5B3, ERROR = 0xFFFF6B7F, DIM = 0x80101317, PANEL = 0xD0101317, DANGER = 0xFFD04050;
     private final Screen parent;
     private final Consumer<Pattern> onPick;
     private final Supplier<Screen> reopen;
@@ -125,7 +125,9 @@ public class PatternLibraryScreen extends Screen {
     private int barY() { return height - 26; }
     private int actionY() { return barY() - 26; }
     private int listBottom() { return TOP + visible() * ROW; }
-    private int visible() { return Math.max(1, (actionY() - 4 - TOP) / ROW); }
+    private int zoneBottom() { return actionY() - 8; }
+    private int zoneTop() { return zoneBottom() - 26; }
+    private int visible() { return Math.max(1, (zoneTop() - 4 - TOP) / ROW); }
     private int rows() { return shown.size() + (unsaved != null ? 1 : 0); }
     private int pvX0() { return listX() + listW() + 10; }
 
@@ -142,8 +144,7 @@ public class PatternLibraryScreen extends Screen {
         int cw = Math.max(60, font.width(tr("curvegen.screen.cancel")) + 20), uw = Math.max(60, font.width(tr("curvegen.screen.use")) + 20);
         cancelButton = addRenderableWidget(Button.builder(Component.translatable("curvegen.screen.cancel"), _ -> onClose()).bounds(width - M - cw, by, cw, 20).build());
         useButton = addRenderableWidget(Button.builder(Component.translatable("curvegen.screen.use"), _ -> use()).bounds(width - M - cw - 4 - uw, by, uw, 20).build());
-        int nw = Math.min(listW(), font.width(tr("curvegen.patterns.capture")) + 20);
-        if (useButton.getX() - 8 - pvX0() >= 140) nw = listW();
+        int nw = Math.min(listW(), useButton.getX() - 8 - listX());
         Button capture = Button.builder(Component.translatable("curvegen.patterns.capture"), _ -> capture()).bounds(listX(), by, nw, 20).build();
         capture.setTooltip(Tooltip.create(Component.translatable("curvegen.patterns.capture_tip")));
         captureButton = addRenderableWidget(capture);
@@ -175,8 +176,9 @@ public class PatternLibraryScreen extends Screen {
     private void refreshActions() {
         if (useButton == null) return;
         Saved s = savedSelected();
-        useButton.active = selected != null;
-        useButton.setTooltip(Tooltip.create(Component.translatable(selected != null ? "curvegen.patterns.use_tip" : "curvegen.patterns.select_first")));
+        boolean inUse = selected != null && selected.sameCells(S.paint.pattern);
+        useButton.active = selected != null && !inUse;
+        useButton.setTooltip(Tooltip.create(Component.translatable(selected == null ? "curvegen.patterns.select_first" : inUse ? "curvegen.paint.chooser_in_use" : "curvegen.patterns.use_tip")));
         pinButton.setMessage(Component.translatable(s != null && s.pinned ? "curvegen.screen.unpin" : "curvegen.patterns.pin"));
         Tooltip why = Tooltip.create(Component.translatable(selected == null ? "curvegen.patterns.select_first" : "curvegen.patterns.unsaved_actions"));
         for (Button b : List.of(pinButton, renameButton, deleteButton)) { b.active = s != null; b.setTooltip(s != null ? null : why); }
@@ -250,7 +252,7 @@ public class PatternLibraryScreen extends Screen {
         int hover = rowAt(mx, my);
         Pattern target = hover >= 0 ? patternAt(hover) : selected != null ? selected : S.paint.pattern;
         picture.poll(with(target));
-        search.setSuggestion(query.isEmpty() && search.isFocused() ? " " + tr("curvegen.patterns.search") : null);
+        search.setSuggestion(query.isEmpty() && search.isFocused() ? "  " + tr("curvegen.patterns.search") : null);
         super.extractRenderState(ctx);
         ctx.text(font, title, listX(), 10, 0xFFFFFFFF);
 
@@ -315,19 +317,19 @@ public class PatternLibraryScreen extends Screen {
         if (state != null) ctx.text(font, state, px1 - 6 - font.width(state), py1 - infoH + 3, IN_USE, false);
         if (tip == null && !shownName.equals(name) && mx >= px0 && mx < px1 && my >= py1 - infoH && my < py1) tip = name;
 
-        int hx0 = captureButton.getRight() + 8, hx1 = useButton.getX() - 8, hy = barY();
-        if (hx1 - hx0 > 20) {
+        int hx0 = x0 + 4, hx1 = x1 - 4, hy = zoneTop(), hy1 = zoneBottom();
+        {
             boolean can = Chroma.available();
             String hint = dropProblem != null ? dropProblem : tr(can ? "curvegen.patterns.drop_hint" : "curvegen.patterns.drop_needs");
-            TwoLines two = TwoLines.of(font, hint, hx1 - hx0 - 8);
+            TwoLines two = TwoLines.of(font, hint, hx1 - hx0 - 12);
             List<String> lines = two.lines();
-            ctx.fill(hx0, hy, hx1, hy + 20, 0xB0000000);
-            if (can && dropProblem == null) dashedFrame(ctx, hx0, hy, hx1, hy + 20, 0x60FFFFFF);
-            else if (dropProblem != null) frame(ctx, hx0, hy, hx1, hy + 20, 0x80FF6B7F);
-            int colour = dropProblem != null ? ERROR : MUTED;
+            ctx.fill(hx0, hy, hx1, hy1, 0x60000000);
+            if (can && dropProblem == null) dashedFrame(ctx, hx0, hy, hx1, hy1, 0x70FFFFFF);
+            else frame(ctx, hx0, hy, hx1, hy1, dropProblem != null ? 0x90FF6B7F : 0x30FFFFFF);
+            int colour = dropProblem != null ? ERROR : MUTED, ty = hy + (hy1 - hy - 10 * lines.size()) / 2 + 1;
             for (int k = 0; k < lines.size(); k++)
-                ctx.text(font, lines.get(k), hx0 + 4, lines.size() == 1 ? hy + 6 : hy + 1 + 10 * k, colour, false);
-            if (mx >= hx0 && mx < hx1 && my >= hy && my < hy + 20) {
+                ctx.text(font, lines.get(k), (hx0 + hx1 - font.width(lines.get(k))) / 2, ty + 10 * k, colour, false);
+            if (mx >= hx0 && mx < hx1 && my >= hy && my < hy1) {
                 tip = dropProblem != null ? dropProblemTip : tr("curvegen.patterns.drop_hint_tip");
                 if (two.cut() && dropProblem == null) tip = hint + '\n' + '\n' + tip;
             }
@@ -349,7 +351,7 @@ public class PatternLibraryScreen extends Screen {
         }
         boolean again = patternAt(row) == selected;
         select(row);
-        if (doubled && again) use();
+        if (doubled && again) { if (useButton.active) use(); else onClose(); }
         return true;
     }
 
@@ -361,7 +363,7 @@ public class PatternLibraryScreen extends Screen {
             case InputConstants.KEY_DOWN -> { if (rows() > 0) select(Math.min(rows() - 1, row + 1)); return true; }
             default -> { }
         }
-        if (MixChooserScreen.confirms(this, event) && selected != null) { use(); return true; }
+        if (MixChooserScreen.confirms(this, event)) { if (useButton.active) use(); else onClose(); return true; }
         return super.keyPressed(event);
     }
 
@@ -472,7 +474,8 @@ public class PatternLibraryScreen extends Screen {
 
         @Override
         protected void init() {
-            lines = font.split(Component.translatable("curvegen.patterns.delete_body"), W - 20);
+            boolean inUse = saved.pattern.sameCells(S.paint.pattern);
+            lines = font.split(Component.translatable(inUse ? "curvegen.patterns.delete_body_in_use" : "curvegen.patterns.delete_body"), W - 20);
             int x = x0() + 10, by = y0() + h() - 28, bw = (W - 30) / 2;
             deleteButton = addRenderableWidget(Button.builder(Component.translatable("curvegen.screen.delete"), _ -> {
                 PatternStore.delete(saved);

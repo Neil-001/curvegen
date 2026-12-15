@@ -77,9 +77,15 @@ public class GradientChooserScreen extends Screen {
     @Override
     protected void init() {
         useButton = MixChooserScreen.addButtons(this::addRenderableWidget, font, listX() + listW(), listBottom() + 6, this::use, this::onClose);
-        useButton.active = selected != null;
-        useButton.setTooltip(Tooltip.create(Component.translatable(selected != null ? "curvegen.paint.gradient_use_tip" : "curvegen.paint.gradient_none")));
+        refreshUse();
         scroll = Math.max(0, Math.min(scroll, rows.size() - visible()));
+    }
+
+    private void refreshUse() {
+        boolean inUse = selected != null && selected.equals(CurveGenClient.SETTINGS.paint.gradient);
+        useButton.active = selected != null && !inUse;
+        useButton.setTooltip(Tooltip.create(Component.translatable(selected == null ? "curvegen.paint.gradient_none"
+                : inUse ? "curvegen.paint.chooser_in_use" : "curvegen.paint.gradient_use_tip")));
     }
 
     private void use() {
@@ -90,6 +96,7 @@ public class GradientChooserScreen extends Screen {
 
     private void select(int row) {
         selected = rows.get(row);
+        refreshUse();
         if (row < scroll) scroll = row;
         else if (row >= scroll + visible()) scroll = row - visible() + 1;
     }
@@ -150,7 +157,7 @@ public class GradientChooserScreen extends Screen {
         if (row < 0 || event.button() != InputConstants.MOUSE_BUTTON_LEFT) return false;
         boolean again = rows.get(row).equals(selected);
         select(row);
-        if (doubled && again) use();
+        if (doubled && again) { if (useButton.active) use(); else onClose(); }
         return true;
     }
 
@@ -162,7 +169,7 @@ public class GradientChooserScreen extends Screen {
             case InputConstants.KEY_DOWN -> { if (!rows.isEmpty()) select(Math.min(rows.size() - 1, row + 1)); return true; }
             default -> { }
         }
-        if (MixChooserScreen.confirms(this, event) && selected != null) { use(); return true; }
+        if (MixChooserScreen.confirms(this, event)) { if (useButton.active) use(); else onClose(); return true; }
         return super.keyPressed(event);
     }
 
