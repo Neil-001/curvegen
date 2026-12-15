@@ -4,11 +4,12 @@ import static dev.curvegen.client.screen.NameDialogScreen.HEADER;
 import static dev.curvegen.client.screen.NameDialogScreen.PAD;
 import static dev.curvegen.client.screen.NameDialogScreen.W;
 
+import java.time.Duration;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.Renderable;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
@@ -16,61 +17,87 @@ import net.minecraft.util.Util;
 
 /** A modal over its parent that asks before a destructive action. Cancel has the initial focus. */
 public class ConfirmDialogScreen extends Screen {
-    private static final int DANGER_BAND = 0xFF4A2A30, LINE = 10;
-
-    private final Screen parent;
-    private final Component message, confirmLabel;
-    private final Runnable onConfirm;
-    private List<FormattedCharSequence> lines = List.of();
-    private int w;
-    private final long openedAt = Util.getMillis();
-    private AccentButton confirm;
-
-    /** The confirm button can open under the click that opened the dialog, so it stays inactive briefly and a double-click can neither press nor focus it. */
-    private boolean armed() { return Util.getMillis() - openedAt >= 500; }
-
-    public ConfirmDialogScreen(Screen parent, Component title, Component message, Component confirmLabel, Runnable onConfirm) {
-        super(title);
-        this.parent = parent; this.message = message; this.confirmLabel = confirmLabel; this.onConfirm = onConfirm;
+    @FunctionalInterface
+    interface Row {
+        void draw(GuiGraphicsExtractor ctx, int x, int y, int width);
     }
 
-    private int h() { return HEADER + 10 + lines.size() * LINE + 10 + 20 + PAD; }
-    private int x0() { return (width - w) / 2; }
-    private int y0() { return (height - h()) / 2; }
+    private static final int DANGER_BAND = 0xFF4A2A30, LINE = 10;
+    private final Screen parent;
+    private final Component message, confirmLabel, identity;
+    private final Runnable onConfirm;
+    private final Row row;
+    private final long openedAt = Util.getMillis();
+    private final Tooltip waitTip = Tooltip.create(Component.translatable("curvegen.screen.delete_wait"));
+    private List<FormattedCharSequence> lines;
+    private int w;
+    private AccentButton confirm, cancel;
 
-    /** Keeps the explicit initial focus; vanilla would otherwise tab past it after keyboard input. */
+    public ConfirmDialogScreen(Screen parent, Component title, Component message, Component confirmLabel, Runnable onConfirm) {
+        this(parent, title, message, confirmLabel, onConfirm, null, null);
+    }
+
+    ConfirmDialogScreen(Screen parent, Component title, Component message, Component confirmLabel, Runnable onConfirm, Component identity, Row row) {
+        super(title);
+        this.parent = parent; this.message = message; this.confirmLabel = confirmLabel; this.onConfirm = onConfirm;
+        this.identity = identity; this.row = row;
+    }
+
+    private int rowHeight() { return row == null ? 0 : 18 + 8; }
+    private int h() { return HEADER + PAD + rowHeight() + lines.size() * LINE + 10 + 20 + PAD; }
+
     @Override
-    protected void setInitialFocus() { }
+    protected void setInitialFocus() { setInitialFocus(cancel); }
 
     @Override
     protected void init() {
-        // The parent stays focused under the modal and would draw its focused widget's tooltip.
         if (parent != null) parent.clearFocus();
-        // Widen up to 320 so a short message stays on one line rather than breaking inside a name.
-        w = Math.max(W, Math.min(Math.min(320, width - 12), font.width(message) + 2 * PAD));
+        w = Math.min(width - 12, Math.clamp(font.width(message) + 2 * PAD, W, 320));
         lines = font.split(message, w - 2 * PAD);
-        int x = x0() + PAD, by = y0() + h() - 20 - PAD, bw = (w - 2 * PAD - 6) / 2;
-        confirm = addRenderableWidget(new AccentButton(x, by, bw, confirmLabel, AccentButton.DANGER, () -> {
-            minecraft.gui.setScreen(parent);
-            onConfirm.run();
-        }));
-        confirm.active = armed();
-        Button cancel = Button.builder(CommonComponents.GUI_CANCEL, _ -> onClose()).bounds(x + bw + 6, by, bw, 20).build();
-        addRenderableWidget(cancel);
-        setInitialFocus(cancel);
+        int x = (width - w) / 2 + PAD, by = (height - h()) / 2 + h() - 20 - PAD, bw = (w - 2 * PAD - 6) / 2;
+        confirm = addRenderableWidget(new AccentButton(x, by, bw, confirmLabel, AccentButton.DANGER, this::submit));
+        confirm.setTooltipDelay(Duration.ZERO);
+        updateArming();
+        cancel = addRenderableWidget(new AccentButton(x + bw + 6, by, bw, Component.translatable("curvegen.screen.cancel"),
+                AccentButton.SECONDARY, this::onClose));
+    }
+
+    private boolean armed() { return Util.getMillis() - openedAt >= 500; }
+
+    private void updateArming() {
+        boolean ready = armed();
+        if (ready == confirm.active) return;
+        confirm.active = ready;
+        confirm.setTooltip(ready ? null : waitTip);
+    }
+
+    private void submit() {
+        if (!confirm.active || !armed() || minecraft.gui.screen() != this) return;
+        minecraft.gui.setScreen(parent);
+        onConfirm.run();
     }
 
     @Override
-    public Component getNarrationMessage() { return CommonComponents.joinForNarration(title, message); }
+    public boolean keyPressed(KeyEvent event) {
+        if (event.repeat() && event.isSelection()) return true;
+        return super.keyPressed(event);
+    }
+
+    @Override
+    public Component getNarrationMessage() {
+        return identity == null ? CommonComponents.joinForNarration(title, message) : CommonComponents.joinForNarration(title, identity, message);
+    }
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor ctx) {
-        confirm.active = armed();
-        int x = x0(), y = y0();
+        updateArming();
+        int x = (width - w) / 2, y = (height - h()) / 2;
         NameDialogScreen.frame(ctx, parent, font, width, height, x, y, w, h(), title, DANGER_BAND);
+        int top = y + HEADER + PAD;
+        if (row != null) row.draw(ctx, x + PAD, top, w - 2 * PAD);
         for (int i = 0; i < lines.size(); i++)
-            ctx.text(font, lines.get(i), x + PAD, y + HEADER + 10 + i * LINE, 0xFFE4E9EF, false);
-        for (var d : children()) if (d instanceof Renderable r) r.extractRenderState(ctx);
+            ctx.text(font, lines.get(i), x + PAD, top + rowHeight() + i * LINE, 0xFFE4E9EF, false);
+        super.extractRenderState(ctx);
     }
 
     @Override
@@ -78,4 +105,7 @@ public class ConfirmDialogScreen extends Screen {
 
     @Override
     public void onClose() { minecraft.gui.setScreen(parent); }
+
+    @Override
+    public boolean isPauseScreen() { return parent != null && parent.isPauseScreen(); }
 }

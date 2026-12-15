@@ -2,15 +2,15 @@ package dev.curvegen.client.screen;
 
 import static dev.curvegen.client.Lang.tr;
 
+import dev.curvegen.client.Lang;
+import java.util.List;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
@@ -24,7 +24,7 @@ public class NameDialogScreen extends Screen {
     private final Function<String, Check> check;
     private final BiConsumer<String, Boolean> onConfirm;
     private final String optionLabel, optionTip;
-    private boolean option = true, requireChange, unchanged;
+    private boolean option = true, requireChange;
     private EditBox field;
     private AccentButton confirm;
     private Check state;
@@ -51,48 +51,47 @@ public class NameDialogScreen extends Screen {
         return this;
     }
 
-    private int h() { return HEADER + 74 + (optionLabel != null ? OPTION_H : 0); }
-    private int x0() { return (width - W) / 2; }
+    private int h() { return HEADER + 84 + (optionLabel != null ? OPTION_H : 0); }
+    private int w() { return Math.min(width - 12, W); }
+    private int x0() { return (width - w()) / 2; }
     private int y0() { return (height - h()) / 2; }
     private int fieldY() { return y0() + HEADER + 8; }
 
-    /** Keeps the explicit initial focus; vanilla would otherwise tab past it after keyboard input. */
     @Override
-    protected void setInitialFocus() { }
+    protected void setInitialFocus() { setInitialFocus(field); }
 
     @Override
     protected void init() {
-        // The parent stays focused under the modal and would draw its focused widget's tooltip.
         if (parent != null) parent.clearFocus();
         int x = x0() + PAD, y = fieldY();
         String text = field != null ? field.getValue() : initial;
-        field = new EditBox(font, x, y, W - 2 * PAD, 20, title);
+        field = new EditBox(font, x, y, w() - 2 * PAD, 20, title);
         field.setMaxLength(80);
         field.setValue(text);
         field.setCursorPosition(0);
         field.setHighlightPos(text.length());
         field.setResponder(_ -> refresh());
         addRenderableWidget(field);
-        setInitialFocus(field);
         if (optionLabel != null) {
-            String optTip = optionTip;
-            CycleButton<Boolean> opt = CycleButton.onOffBuilder(option).displayOnlyValue()
-                    .withTooltip(_ -> optTip == null ? null : Tooltip.create(Component.literal(optTip)))
-                    .create(x0() + W - PAD - OPTION_W, y + 36, OPTION_W, 20, Component.literal(optionLabel), (_, v) -> option = v);
+            Tooltip tip = optionTip == null ? null : Tooltip.create(Component.literal(optionTip));
+            CycleButton<Boolean> opt = CycleButton.builder(Lang::optionStatus, option).withValues(List.of(true, false)).displayOnlyValue()
+                    .withTooltip(_ -> tip)
+                    .create(x0() + w() - PAD - OPTION_W, y + 46, OPTION_W, 20, Component.literal(optionLabel), (_, v) -> option = v);
             addRenderableWidget(opt);
         }
-        int by = y0() + h() - 20 - PAD, bw = (W - 2 * PAD - 6) / 2;
+        int by = y0() + h() - 20 - PAD, bw = (w() - 2 * PAD - 6) / 2;
         confirm = new AccentButton(x, by, bw, Component.translatable("curvegen.screen.save"), AccentButton.PRIMARY, this::submit);
         addRenderableWidget(confirm);
-        addRenderableWidget(Button.builder(Component.translatable("curvegen.screen.cancel"), _ -> onClose()).bounds(x + bw + 6, by, bw, 20).build());
+        addRenderableWidget(new AccentButton(x + bw + 6, by, bw, Component.translatable("curvegen.screen.cancel"),
+                AccentButton.SECONDARY, this::onClose));
         refresh();
     }
 
     private void refresh() {
         String name = field.getValue().trim();
         state = check.apply(name);
-        unchanged = requireChange && name.equals(initial.trim());
-        if (unchanged) state = new Check(false, state.confirmLabel(), tr("curvegen.screen.type_a_different_name_to_rename"));
+        if (requireChange && name.equals(initial.trim()))
+            state = new Check(false, state.confirmLabel(), tr("curvegen.screen.type_a_different_name_to_rename"));
         confirm.active = state.allowed();
         confirm.setMessage(Component.literal(state.confirmLabel()));
         // The note line can clip in longer languages, so the button always carries the full note.
@@ -119,32 +118,56 @@ public class NameDialogScreen extends Screen {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor ctx) {
-        frame(ctx, parent, font, width, height, x0(), y0(), W, h(), title, BAND);
-        // An unchanged rename keeps the usual hint; the greyed button's tooltip says why it is off.
-        boolean hint = state == null || state.note() == null || unchanged;
-        String note = hint ? tr("curvegen.screen.enter_confirms_esc_cancels") : state.note();
-        int color = hint ? NOTE : state.allowed() ? WARN : ERROR;
-        ctx.text(font, font.plainSubstrByWidth(note, W - 2 * PAD), x0() + PAD, fieldY() + 24, color, false);
-        if (optionLabel != null)
-            ctx.text(font, font.plainSubstrByWidth(optionLabel, W - 3 * PAD - OPTION_W), x0() + PAD, fieldY() + 42, 0xFFC8CED6, false);
-        for (var d : children()) if (d instanceof Renderable r) r.extractRenderState(ctx);
+        frame(ctx, parent, font, width, height, x0(), y0(), w(), h(), title, BAND);
+        int x = x0() + PAD, y = fieldY() + 24, room = w() - 2 * PAD;
+        if (state.note() != null) {
+            TwoLines note = TwoLines.of(font, state.note(), room);
+            for (String line : note.lines()) {
+                ctx.text(font, line, x, y, state.allowed() ? WARN : ERROR, false);
+                y += 10;
+            }
+            if (note.cut() && ctx.mouseX() >= x && ctx.mouseX() < x + room && ctx.mouseY() >= y - 20 && ctx.mouseY() < y)
+                ctx.setTooltipForNextFrame(font, Component.literal(state.note()), ctx.mouseX(), ctx.mouseY());
+        }
+        if (y < fieldY() + 44)
+            ctx.text(font, tr(state.allowed() ? "curvegen.screen.enter_confirms_esc_cancels" : "curvegen.screen.escape_to_cancel"), x, y, NOTE, false);
+        if (optionLabel != null) {
+            int labelW = room - PAD - OPTION_W;
+            String label = TwoLines.clip(font, optionLabel, labelW);
+            ctx.text(font, label, x, fieldY() + 52, 0xFFC8CED6, false);
+            if (!label.equals(optionLabel) && ctx.mouseX() >= x && ctx.mouseX() < x + labelW
+                    && ctx.mouseY() >= fieldY() + 46 && ctx.mouseY() < fieldY() + 66)
+                ctx.setTooltipForNextFrame(font, Component.literal(optionLabel), ctx.mouseX(), ctx.mouseY());
+        }
+        super.extractRenderState(ctx);
     }
 
     /** Draws the parent screen dimmed behind a modal panel with a title band, and starts the modal's stratum. */
     static void frame(GuiGraphicsExtractor ctx, Screen parent, Font font, int width, int height, int x, int y, int w, int h, Component title, int band) {
+        frame(ctx, parent, font, width, height, x, y, w, h, title, band, true);
+    }
+
+    static void frame(GuiGraphicsExtractor ctx, Screen parent, Font font, int width, int height, int x, int y, int w, int h, Component title, int band, boolean dim) {
         if (parent != null) {
             ctx.extractWithoutMouse(() -> {
                 parent.extractBackground(ctx);
                 parent.extractRenderState(ctx);
             });
-            ctx.nextStratum();
         }
-        ctx.fill(0, 0, width, height, 0xA0000000);
-        ctx.fill(x - 1, y - 1, x + w + 1, y + h + 1, FRAME);
-        ctx.fill(x, y, x + w, y + h, BODY);
+        ctx.nextStratum();
+        if (dim) ctx.fill(0, 0, width, height, 0xA0000000);
+        panel(ctx, x, y, w, h);
         ctx.fill(x, y, x + w, y + HEADER, band);
         ctx.fill(x, y + HEADER, x + w, y + HEADER + 1, FRAME);
-        ctx.text(font, font.plainSubstrByWidth(title.getString(), w - 2 * PAD), x + PAD, y + (HEADER - 8) / 2 + 1, 0xFFFFFFFF, false);
+        String text = title.getString(), shown = TwoLines.clip(font, text, w - 2 * PAD);
+        ctx.text(font, shown, x + PAD, y + (HEADER - 8) / 2 + 1, 0xFFFFFFFF, false);
+        if (!shown.equals(text) && ctx.mouseX() >= x && ctx.mouseX() < x + w && ctx.mouseY() >= y && ctx.mouseY() < y + HEADER)
+            ctx.setTooltipForNextFrame(font, title, ctx.mouseX(), ctx.mouseY());
+    }
+
+    static void panel(GuiGraphicsExtractor ctx, int x, int y, int w, int h) {
+        ctx.fill(x - 1, y - 1, x + w + 1, y + h + 1, FRAME);
+        ctx.fill(x, y, x + w, y + h, BODY);
     }
 
     @Override

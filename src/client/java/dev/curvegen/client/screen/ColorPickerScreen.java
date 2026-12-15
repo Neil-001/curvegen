@@ -10,7 +10,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.function.IntConsumer;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
@@ -28,7 +27,7 @@ public class ColorPickerScreen extends ControlScreen {
     private Drag dragging = Drag.NONE;
     private EditBox hex;
     private boolean updatingHex, badHex;
-    private Button use;
+    private AccentButton use;
     private final Tooltip badHexTip = Tooltip.create(Component.translatable("curvegen.screen.use_6_hex_digits"));
     private final Map<Family, Block> preview = new EnumMap<>(Family.class);
     /** The side of the saturation and value square, which grows into spare height when the list leaves room. */
@@ -72,20 +71,28 @@ public class ColorPickerScreen extends ControlScreen {
             if (updatingHex) return;
             String h = v.startsWith("#") ? v.substring(1) : v;
             badHex = h.length() != 6 || !h.chars().allMatch(c -> Character.digit(c, 16) >= 0);
-            hex.setTextColor(badHex ? POOR : 0xFFE0E0E0);
+            validateHex();
             if (badHex) return;
             float[] hsv = rgbToHsv(Integer.parseInt(h, 16));
             hue = hsv[0]; sat = hsv[1]; val = hsv[2];
             refreshPreview();
         });
         addRenderableWidget(hex);
-        syncHex();
         int right = panelX() + panelW() - PAD, by = panelY() + panelH() - FOOTER + 5;
-        int cancelW = tw(tr("curvegen.screen.cancel")) + 24, useW = tw(tr("curvegen.screen.use_these_blocks")) + 24;
-        addRenderableWidget(Button.builder(Component.translatable("curvegen.screen.cancel"), _ -> onClose()).bounds(right - cancelW, by, cancelW, 20).build());
-        use = addRenderableWidget(Button.builder(Component.translatable("curvegen.screen.use_these_blocks"), _ -> { onApply.accept(rgb()); onClose(); })
-                .bounds(right - cancelW - 4 - useW, by, useW, 20).build());
+        int cancelW = Math.max(60, tw(tr("curvegen.screen.cancel")) + 20);
+        int useW = Math.max(60, tw(tr("curvegen.screen.use_these_blocks")) + 20);
+        use = addRenderableWidget(new AccentButton(right - cancelW - 4 - useW, by, useW, Component.translatable("curvegen.screen.use_these_blocks"),
+                AccentButton.PRIMARY, () -> { onApply.accept(rgb()); onClose(); }));
+        addRenderableWidget(new AccentButton(right - cancelW, by, cancelW, Component.translatable("curvegen.screen.cancel"),
+                AccentButton.SECONDARY, this::onClose));
+        syncHex();
         refreshPreview();
+    }
+
+    private void validateHex() {
+        hex.setTextColor(badHex ? POOR : 0xFFE0E0E0);
+        use.active = !badHex;
+        use.setTooltip(badHex ? badHexTip : null);
     }
 
     private int rgb() { return hsvToRgb(hue, sat, val); }
@@ -93,8 +100,8 @@ public class ColorPickerScreen extends ControlScreen {
     private void syncHex() {
         updatingHex = true;
         hex.setValue(String.format(Locale.ROOT, "#%06X", rgb()));
-        hex.setTextColor(0xFFE0E0E0);
         badHex = false;
+        validateHex();
         updatingHex = false;
     }
 
@@ -106,19 +113,16 @@ public class ColorPickerScreen extends ControlScreen {
     @Override
     public void extractBackground(GuiGraphicsExtractor ctx) {
         super.extractBackground(ctx);
-        BlockPickerScreen.panel(ctx, panelX(), panelY(), panelW(), panelH());
+        NameDialogScreen.panel(ctx, panelX(), panelY(), panelW(), panelH());
     }
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor ctx) {
         int mx = ctx.mouseX(), my = ctx.mouseY();
-        // An unreadable hex value cannot be used; the button says why.
-        use.active = !badHex;
-        use.setTooltip(badHex ? badHexTip : null);
         super.extractRenderState(ctx);
         int x0 = sqX(), y0 = sqY(), lx = listX(), right = panelX() + panelW() - PAD;
         // Text cut to fit, here and below, shows in full on hover.
-        String tip = null, titleText = title.getString(), titleShown = BlockPickerScreen.clip(font, titleText, leftW() + GAP / 2);
+        String tip = null, titleText = title.getString(), titleShown = TwoLines.clip(font, titleText, leftW() + GAP / 2);
         ctx.text(font, titleShown, x0, panelY() + 8, BlockPickerScreen.TEXT);
         if (!titleShown.equals(titleText) && mx >= x0 && mx < x0 + leftW() + GAP / 2 && my >= panelY() + 6 && my < panelY() + 18) tip = titleText;
 
@@ -139,7 +143,7 @@ public class ColorPickerScreen extends ControlScreen {
         int sy = y0 + sq + 8;
         ctx.fill(x0 - 1, sy - 1, x0 + 21, sy + 21, BlockPickerScreen.BORDER);
         ctx.fill(x0, sy, x0 + 20, sy + 20, 0xFF000000 | rgb());
-        String hint = tr(badHex ? "curvegen.screen.use_6_hex_digits" : "curvegen.screen.drag_or_type_a_colour"), hintShown = BlockPickerScreen.clip(font, hint, leftW());
+        String hint = tr(badHex ? "curvegen.screen.use_6_hex_digits" : "curvegen.screen.drag_or_type_a_colour"), hintShown = TwoLines.clip(font, hint, leftW());
         ctx.text(font, hintShown, x0, sy + 26, badHex ? POOR : BlockPickerScreen.DIM, false);
         if (!hintShown.equals(hint) && mx >= x0 && mx < x0 + leftW() && my >= sy + 24 && my < sy + 36) tip = hint;
         // The note under the help line explains the list, on one or two lines, with the full text in a tooltip when cut.
@@ -149,7 +153,6 @@ public class ColorPickerScreen extends ControlScreen {
         TwoLines note = TwoLines.of(font, noteText, full <= noteW ? noteW : Math.min(noteW, full / 2 + 24));
         java.util.List<String> lines = note.lines();
         for (int i = 0; i < lines.size(); i++) ctx.text(font, lines.get(i), x0, ny + 10 * i, BlockPickerScreen.DIM, false);
-        BlockPickerScreen.primary(ctx, use);
         // Beside the buttons, a small split swatch explains the ones in the list.
         int fy = panelY() + panelH() - FOOTER + 5, legendW = use.getX() - 8 - x0 - 18;
         String legendText = tr("curvegen.screen.swatch_legend");
@@ -172,7 +175,7 @@ public class ColorPickerScreen extends ControlScreen {
         int hy0 = panelY() + 8;
         String typeText = tr("curvegen.screen.type"), blocksText = tr("curvegen.screen.closest_blocks");
         int typeW = iconX - lx - 4, blocksW = right - font.width(match) - 8 - iconX;
-        String typeShown = BlockPickerScreen.clip(font, typeText, typeW), blocksShown = BlockPickerScreen.clip(font, blocksText, blocksW);
+        String typeShown = TwoLines.clip(font, typeText, typeW), blocksShown = TwoLines.clip(font, blocksText, blocksW);
         ctx.text(font, typeShown, lx, hy0, BlockPickerScreen.DIM, false);
         ctx.text(font, blocksShown, iconX, hy0, BlockPickerScreen.DIM, false);
         if (my >= hy0 - 2 && my < hy0 + 10) {
@@ -188,7 +191,7 @@ public class ColorPickerScreen extends ControlScreen {
             ctx.text(font, BlockChoices.familyName(f), lx, textY, BlockPickerScreen.SECONDARY, false);
             ctx.fill(iconX, ty, iconX + tile, ty + tile, BlockPickerScreen.TILE);
             ctx.item(new ItemStack(b), iconX + (tile - 16) / 2, ty + (tile - 16) / 2);
-            String name = b.getName().getString(), shown = BlockPickerScreen.clip(font, name, nameW);
+            String name = b.getName().getString(), shown = TwoLines.clip(font, name, nameW);
             ctx.text(font, shown, nameX, textY, BlockPickerScreen.TEXT, false);
             double d = ColorIndex.distance(ColorIndex.of(b), target);
             int chipH = Math.min(CHIP_H, pitch - 4), cy = ly + (pitch - chipH) / 2;

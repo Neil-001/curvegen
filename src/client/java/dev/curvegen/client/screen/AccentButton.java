@@ -7,10 +7,12 @@ import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.input.InputWithModifiers;
 import net.minecraft.network.chat.Component;
 
-/** A dialog's main choice: a solid fill with white text, and a white outline when hovered or focused. */
+/** A solid action button with a white outline on hover or focus. */
 final class AccentButton extends AbstractButton {
-    /** Blue for confirming and red for destructive choices. */
-    static final int[] PRIMARY = {0xFF2F5E9E, 0xFF3F72BE, 0xFF22446F, 0xFF0E1A2B}, DANGER = {0xFF942E38, 0xFFB23A45, 0xFF6E1F27, 0xFF2A0F13};
+    static final int[] PRIMARY = {0xFF2F5E9E, 0xFF3F72BE, 0xFF22446F, 0xFF0E1A2B};
+    static final int[] SECONDARY = {0xFF3A424D, 0xFF505C6B, 0xFF293039, 0xFF14171B};
+    static final int[] DANGER = {0xFF942E38, 0xFFB23A45, 0xFF6E1F27, 0xFF2A0F13};
+    static final int[] PLACE = {0xFF28643F, 0xFF347E50, 0xFF1C482D, 0xFF102619};
     private final int[] colors;
     private final Runnable action;
 

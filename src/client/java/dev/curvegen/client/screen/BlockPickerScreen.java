@@ -11,7 +11,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
@@ -20,6 +19,7 @@ import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
@@ -38,12 +38,12 @@ public class BlockPickerScreen extends ControlScreen {
     /** Index in {@link #shown} of the tile the arrow keys move, or -1 while the search box has the keys. */
     private int cursor = -1;
     private EditBox search;
-    private Button cancel;
+    private AccentButton cancel;
     /** Whether the player has moved the grid; until then each layout centres it on the current block. */
     private boolean moved;
 
-    static final int BORDER = 0xFF5A6472, PANEL = 0xFF1F252C, TEXT = 0xFFFFFFFF, SECONDARY = 0xFFC8CED6, DIM = 0xFF9AA5B3,
-            CURRENT = 0xFFFFB84D, TILE = 0xFF414A56, TILE_HOVER = 0xFF5C6878, TILE_EDGE = 0xFF4C5664, PRIMARY = 0xFF8FD694;
+    static final int BORDER = NameDialogScreen.FRAME, TEXT = 0xFFFFFFFF, SECONDARY = 0xFFC8CED6, DIM = 0xFF9AA5B3,
+            CURRENT = 0xFFFFB84D, TILE = 0xFF414A56, TILE_HOVER = 0xFF5C6878, TILE_EDGE = 0xFF4C5664;
     private static final int CELL = 22, MARGIN = 6, PAD = 8, HEADER = 50, FOOTER = 30, MIN_W = 360, BAR = 6, MAX_COLS = 22;
 
     public BlockPickerScreen(Screen parent, Family family, Consumer<Block> onPick) {
@@ -85,7 +85,7 @@ public class BlockPickerScreen extends ControlScreen {
         int x = panelX() + PAD, y = panelY() + 22, right = panelX() + panelW() - PAD;
         Component sortLabel = Component.translatable("curvegen.screen.sort");
         int sortW = 0;
-        for (Sort s : Sort.values()) sortW = Math.max(sortW, tw(sortLabel.getString() + ": " + sortName(s).getString()) + 20);
+        for (Sort s : Sort.values()) sortW = Math.max(sortW, font.width(CommonComponents.optionNameValue(sortLabel, sortName(s))) + 20);
         sortW = Math.min(sortW, (right - x) / 2);
         search = new EditBox(font, x, y, right - x - sortW - 6, 20, Component.translatable("curvegen.screen.search_blocks"));
         search.setMaxLength(64);
@@ -94,12 +94,11 @@ public class BlockPickerScreen extends ControlScreen {
         addRenderableWidget(search);
         search.setHint(Component.translatable("curvegen.screen.search_blocks").withColor(DIM & 0xFFFFFF));
         CycleButton<Sort> sorter = cycler(List.of(Sort.values()), sort, BlockPickerScreen::sortName, right - sortW, y, sortW,
-                sortLabel.getString(), v -> { sort = v; cursor = -1; refilter(); });
-        sorter.setTooltip(Tooltip.create(Component.translatable("curvegen.screen.sort_tip")));
+                sortLabel.getString(), Tooltip.create(Component.translatable("curvegen.screen.sort_tip")), v -> { sort = v; cursor = -1; refilter(); });
         addRenderableWidget(sorter);
-        int cancelW = tw(tr("curvegen.screen.cancel")) + 24;
-        cancel = addRenderableWidget(Button.builder(Component.translatable("curvegen.screen.cancel"), _ -> onClose())
-                .bounds(right - cancelW, footerY(), cancelW, 20).build());
+        int cancelW = Math.max(60, tw(tr("curvegen.screen.cancel")) + 20);
+        cancel = addRenderableWidget(new AccentButton(right - cancelW, footerY(), cancelW, Component.translatable("curvegen.screen.cancel"),
+                AccentButton.SECONDARY, this::onClose));
         refilter();
         // A resize changes the columns, so the grid finds the current block or the highlighted tile again.
         int at = cursor >= 0 ? cursor : moved ? -1 : shown.indexOf(BlockChoices.CHOICE.get(family));
@@ -155,9 +154,13 @@ public class BlockPickerScreen extends ControlScreen {
         super.extractRenderState(ctx);
         int px = panelX(), py = panelY(), pw = panelW(), ph = panelH();
 
-        ctx.text(font, BlockChoices.familyName(family), px + PAD, py + 8, TEXT);
         String count = query.isBlank() ? tr("curvegen.screen.s_blocks", all.size()) : tr("curvegen.screen.s_of_s_blocks", shown.size(), all.size());
-        ctx.text(font, count, px + pw - PAD - font.width(count), py + 8, SECONDARY, false);
+        int countX = px + pw - PAD - font.width(count);
+        ctx.text(font, count, countX, py + 8, SECONDARY, false);
+        String name = BlockChoices.familyName(family), shownName = TwoLines.clip(font, name, countX - 8 - px - PAD);
+        ctx.text(font, shownName, px + PAD, py + 8, TEXT);
+        if (!name.equals(shownName) && mx >= px + PAD && mx < countX - 8 && my >= py + 6 && my < py + 18)
+            ctx.setTooltipForNextFrame(font, Component.literal(name), mx, my);
 
         int cols = cols(), gx = gridX(), gy = gridY(), rows = rows();
         Block current = BlockChoices.CHOICE.get(family);
@@ -207,9 +210,9 @@ public class BlockPickerScreen extends ControlScreen {
         ctx.item(new ItemStack(current), px + PAD + 1, fy + 2);
         ctx.outline(px + PAD, fy + 1, 18, 18, CURRENT);
         // Once a block is highlighted its own hint takes over, so the general one steps back.
-        ctx.text(font, clip(font, tr("curvegen.screen.current_s", current.getName().getString()), leftW), textX, focus >= 0 ? fy + 6 : fy + 1, TEXT);
+        ctx.text(font, TwoLines.clip(font, tr("curvegen.screen.current_s", current.getName().getString()), leftW), textX, focus >= 0 ? fy + 6 : fy + 1, TEXT);
         String help = tr(cursor < 0 && !query.isBlank() && !shown.isEmpty() ? "curvegen.screen.press_down_to_browse_the_results" : "curvegen.screen.click_a_block_to_use_it");
-        if (focus < 0) ctx.text(font, clip(font, help, leftW), textX, fy + 11, DIM, false);
+        if (focus < 0) ctx.text(font, TwoLines.clip(font, help, leftW), textX, fy + 11, DIM, false);
         int rx = cancelX - 14 - rightW;
         if (focus >= 0) {
             Block b = shown.get(focus);
@@ -217,8 +220,8 @@ public class BlockPickerScreen extends ControlScreen {
             ctx.fill(ix, fy + 1, ix + 18, fy + 19, TILE_HOVER);
             ctx.item(new ItemStack(b), ix + 1, fy + 2);
             ctx.outline(ix, fy + 1, 18, 18, TEXT);
-            ctx.text(font, clip(font, focusText, rightW), rx, fy + 1, TEXT);
-            ctx.text(font, clip(font, action, rightW), rx, fy + 11, DIM, false);
+            ctx.text(font, TwoLines.clip(font, focusText, rightW), rx, fy + 1, TEXT);
+            ctx.text(font, TwoLines.clip(font, action, rightW), rx, fy + 11, DIM, false);
         }
 
         if (hovered >= 0) {
@@ -239,23 +242,7 @@ public class BlockPickerScreen extends ControlScreen {
     @Override
     public void extractBackground(GuiGraphicsExtractor ctx) {
         super.extractBackground(ctx);
-        panel(ctx, panelX(), panelY(), panelW(), panelH());
-    }
-
-    static void panel(GuiGraphicsExtractor ctx, int x, int y, int w, int h) {
-        ctx.fill(x - 1, y - 1, x + w + 1, y + h + 1, BORDER);
-        ctx.fill(x, y, x + w, y + h, PANEL);
-    }
-
-    /** Shortens text to a width, ending it with an ellipsis when cut. */
-    static String clip(net.minecraft.client.gui.Font font, String text, int width) {
-        if (font.width(text) <= width) return text;
-        return font.plainSubstrByWidth(text, width - font.width("…")).stripTrailing() + "…";
-    }
-
-    /** Marks the button that confirms a dialog with a green frame while it can be pressed. */
-    static void primary(GuiGraphicsExtractor ctx, Button b) {
-        if (b.active) ctx.outline(b.getX(), b.getY(), b.getWidth(), b.getHeight(), PRIMARY);
+        NameDialogScreen.panel(ctx, panelX(), panelY(), panelW(), panelH());
     }
 
     @Override
