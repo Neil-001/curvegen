@@ -207,10 +207,10 @@ public class CurveScreen extends ControlScreen {
         for (;;) {
             int tabsW = modeText + pad + 2 + 2 * modeGap;
             for (String n : names) tabsW += tw(n) + pad + 2;
-            int icons = outlineIcon && !paintInStrip ? cogW + gap : 0;
+            int icons = paintInStrip ? 0 : cogW + gap;
             if (M + tabsW + gap + (outlineIcon ? cogW : curveText + pad) + gap + icons + cogW + M <= width) break;
             // A tight header first turns the Outline toggle into an icon beside the cog, so the tabs keep their padding.
-            // Then Paint, if the strip has no room for it, joins as an icon too.
+            // Paint, when the strip has no room for it, is always a palette icon there.
             // Long translations then shrink the padding and the gaps around the dividers.
             if (pad > 6 || pad > 4 && outlineIcon) { pad -= 2; if (gap > 2) gap--; }
             else if (!outlineIcon) { outlineIcon = true; pad = 12; gap = 4; }
@@ -256,8 +256,9 @@ public class CurveScreen extends ControlScreen {
         AbstractWidget outline = outlineInStrip
                 ? toggle(showCurve, cx0() + 2 + viewUsed + 4, stripY(), stripCurveW, tr("curvegen.screen.curve"), v -> { showCurve = v; textureDirty = true; })
                 : outlineIcon ? new OutlineIcon(cogX - (paintInStrip ? 1 : 2) * (gap + cogW), 6, cogW, 20, showCurve, v -> { showCurve = v; textureDirty = true; })
-                : toggle(showCurve, cogX - gap - curveW, 6, curveW, tr("curvegen.screen.curve"), v -> { showCurve = v; textureDirty = true; });
-        outline.setTooltip(Tooltip.create(Component.translatable("curvegen.screen.outline_tip")));
+                : toggle(showCurve, cogX - gap - curveW - (paintInStrip ? 0 : gap + cogW), 6, curveW, tr("curvegen.screen.curve"), v -> { showCurve = v; textureDirty = true; });
+        if (outline instanceof OutlineIcon icon) reverse.put(icon, icon::flip);
+        else outline.setTooltip(Tooltip.create(Component.translatable("curvegen.screen.outline_tip")));
         addRenderableWidget(outline);
         if (outlineInStrip) strip.add(outline);
         if (paintInStrip) {
@@ -265,9 +266,11 @@ public class CurveScreen extends ControlScreen {
                     _ -> minecraft.gui.setScreen(new PaintScreen(this))).bounds(outlineInStrip ? cx0() + 2 + viewUsed + 4 + stripCurveW + 4 : cx1() - 2 - paintText - p, stripY(), paintText + p, 20).build();
             paint.setTooltip(Tooltip.create(Component.translatable("curvegen.screen.paint_shortcut_tip")));
             strip.add(addRenderableWidget(paint));
-        } else if (outlineIcon) {
-            PaintIcon paint = new PaintIcon(cogX - gap - cogW, 6, cogW, 20, paintLabel(S.paint.source), () -> minecraft.gui.setScreen(new PaintScreen(this)));
-            paint.setTooltip(Tooltip.create(Component.translatable("curvegen.screen.paint_shortcut_tip")));
+        } else {
+            // An icon has no visible label, so its tooltip leads with the name and state.
+            Component name = paintLabel(S.paint.source);
+            PaintIcon paint = new PaintIcon(cogX - gap - cogW, 6, cogW, 20, name, () -> minecraft.gui.setScreen(new PaintScreen(this)));
+            paint.setTooltip(Tooltip.create(CommonComponents.joinLines(name, Component.translatable("curvegen.screen.paint_shortcut_tip"))));
             addRenderableWidget(paint);
         }
         if (paintInStrip) {
@@ -1466,16 +1469,23 @@ public class CurveScreen extends ControlScreen {
             super(x, y, w, h, name(on));
             this.on = on;
             this.set = set;
+            tip();
+        }
+
+        /** Leads with the name and state, which the icon itself doesn't show. */
+        private void tip() { setTooltip(Tooltip.create(CommonComponents.joinLines(name(on), Component.translatable("curvegen.screen.outline_tip")))); }
+
+        void flip() {
+            on = !on;
+            setMessage(name(on));
+            tip();
+            set.accept(on);
         }
 
         private static Component name(boolean on) { return CommonComponents.optionNameValue(Component.translatable("curvegen.screen.curve"), CommonComponents.optionStatus(on)); }
 
         @Override
-        public void onPress(InputWithModifiers input) {
-            on = !on;
-            setMessage(name(on));
-            set.accept(on);
-        }
+        public void onPress(InputWithModifiers input) { flip(); }
 
         @Override
         protected void extractContents(GuiGraphicsExtractor ctx) {
