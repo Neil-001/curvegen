@@ -117,6 +117,10 @@ public class SettingsScreen extends ControlScreen {
     private void row(String label, String tip, AbstractWidget control) {
         control.setTooltip(Tooltip.create(Component.literal(tip)));
         addRenderableWidget(control);
+        label(label, tip);
+    }
+
+    private void label(String label, String tip) {
         labels.add(new Label(rowX + INSET, rowY, colW - 3 * INSET - CTRL, label, tip));
         rowY += ROW;
     }
@@ -131,8 +135,7 @@ public class SettingsScreen extends ControlScreen {
                 if (Double.isFinite(d)) set.accept(Math.max(min, Math.min(max, integer ? Math.rint(d) : d)) / scale);
             } catch (NumberFormatException _) { }
         }, shown, step, min, max, () -> true, integer).setTooltip(Tooltip.create(Component.literal(tip)));
-        labels.add(new Label(rowX + INSET, rowY, colW - 3 * INSET - CTRL, label, tip));
-        rowY += ROW;
+        label(label, tip);
     }
 
     private void toggle(String label, String tip, boolean initial, Consumer<Boolean> onChange) {
@@ -189,7 +192,7 @@ public class SettingsScreen extends ControlScreen {
             boolean clipped = font.width(text) > l.w;
             if (clipped) text = font.plainSubstrByWidth(text, l.w - font.width("…")) + "…";
             ctx.text(font, text, l.x, l.y + 6, LABEL, false);
-            if (mx >= l.x && mx < l.x + l.w && my >= l.y && my < l.y + 20)             {
+            if (mx >= l.x && mx < l.x + l.w && my >= l.y && my < l.y + 20) {
                 List<FormattedCharSequence> tip = new ArrayList<>();
                 if (clipped) tip.addAll(font.split(Component.literal(l.text), 200));
                 tip.addAll(font.split(Component.literal(l.tip), 200));

@@ -325,11 +325,11 @@ public class PresetsScreen extends Screen {
             CurveScreen.Solved3 r3 = s3 == null ? null : s3.solved();
             int infoH = INFO;
             if (is3d()) {
-                if (r3 == null) ctx.text(font, tr("curvegen.screen.working"), px0 + 8, py0 + 8, 0xFF9AA5B3, false);
+                if (r3 == null) ctx.text(font, tr("curvegen.screen.working"), px0 + 8, py0 + 8, MUTED, false);
                 else if (r3.error() != null) ctx.textWithWordWrap(font, Component.literal(Lang.text(r3.error())), px0 + 8, py0 + 8, px1 - px0 - 16, 0xFFFF8098, false);
                 else draw3(ctx, target, s3, px0, py0, px1, py1 - infoH);
             }
-            else if (r == null) ctx.text(font, tr("curvegen.screen.working"), px0 + 8, py0 + 8, 0xFF9AA5B3, false);
+            else if (r == null) ctx.text(font, tr("curvegen.screen.working"), px0 + 8, py0 + 8, MUTED, false);
             else if (r.target().error != null)
                 ctx.textWithWordWrap(font, Component.literal(Lang.text(r.target().error)), px0 + 8, py0 + 8, px1 - px0 - 16, 0xFFFF8098, false);
             else {

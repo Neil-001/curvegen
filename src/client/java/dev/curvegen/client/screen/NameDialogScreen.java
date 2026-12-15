@@ -107,8 +107,9 @@ public class NameDialogScreen extends Screen {
     public void extractRenderState(GuiGraphicsExtractor ctx) {
         frame(ctx, parent, font, width, height, x0(), y0(), W, h(), title, BAND);
         // An unchanged rename keeps the usual hint; the greyed button's tooltip says why it is off.
-        String note = state == null || state.note() == null || unchanged ? tr("curvegen.screen.enter_confirms_esc_cancels") : state.note();
-        int color = state == null || state.note() == null || unchanged ? NOTE : state.allowed() ? WARN : ERROR;
+        boolean hint = state == null || state.note() == null || unchanged;
+        String note = hint ? tr("curvegen.screen.enter_confirms_esc_cancels") : state.note();
+        int color = hint ? NOTE : state.allowed() ? WARN : ERROR;
         ctx.text(font, font.plainSubstrByWidth(note, W - 2 * PAD), x0() + PAD, fieldY() + 24, color, false);
         if (optionLabel != null)
             ctx.text(font, font.plainSubstrByWidth(optionLabel, W - 3 * PAD - OPTION_W), x0() + PAD, fieldY() + 42, 0xFFC8CED6, false);

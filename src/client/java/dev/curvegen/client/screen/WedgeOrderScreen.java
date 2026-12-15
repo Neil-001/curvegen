@@ -22,9 +22,13 @@ public class WedgeOrderScreen extends ControlScreen {
     private List<String> start, edit;
     private record Label(int x, int y, String text, int color) {}
     private record Card(int x, int y, int h) {}
+    /** A list row's hover area, its position in the list and which column it is in. */
+    private record Row(int x0, int y0, int x1, int y1, int index, int col) {
+        boolean contains(int mx, int my) { return mx >= x0 && mx < x1 && my >= y0 && my < y1; }
+    }
     private final List<Label> labels = new ArrayList<>();
     private final List<Card> cards = new ArrayList<>();
-    private final List<int[]> rows = new ArrayList<>();
+    private final List<Row> rows = new ArrayList<>();
     private final List<Button> ups = new ArrayList<>(), downs = new ArrayList<>();
 
     public WedgeOrderScreen(Screen parent) {
@@ -66,7 +70,7 @@ public class WedgeOrderScreen extends ControlScreen {
         labels.add(new Label(x + 6, CARD_TOP + 4, heading, 0xFFFFFFFF));
         for (int k = 0; k < ids.size(); k++) {
             int y = top + k * row, at = k, by = y + (row - rowH) / 2;
-            rows.add(new int[] {x + 1, y, x + colW - 1, y + row, k, col});
+            rows.add(new Row(x + 1, y, x + colW - 1, y + row, k, col));
             String name = tr(Radial.name(ids.get(k)));
             labels.add(new Label(x + 6, y + (row - 8) / 2 + 1, String.valueOf(k + 1), 0xFF7F8A98));
             labels.add(new Label(x + 22, y + (row - 8) / 2 + 1, name, 0xFFE4E9EF));
@@ -105,11 +109,11 @@ public class WedgeOrderScreen extends ControlScreen {
             ctx.outline(c.x, c.y, colW, c.h, EDGE);
             ctx.fill(c.x + 1, c.y + HEAD - 2, c.x + colW - 1, c.y + HEAD - 1, EDGE);
         }
-        int[] hovered = null;
-        for (int[] r : rows) {
-            boolean over = mx >= r[0] && mx < r[2] && my >= r[1] && my < r[3];
+        Row hovered = null;
+        for (Row r : rows) {
+            boolean over = r.contains(mx, my);
             if (over) hovered = r;
-            if (over || r[4] % 2 == 1) ctx.fill(r[0], r[1], r[2], r[3], over ? HOVER : STRIPE);
+            if (over || r.index % 2 == 1) ctx.fill(r.x0, r.y0, r.x1, r.y1, over ? HOVER : STRIPE);
         }
         rings(ctx, hovered);
         super.extractRenderState(ctx);
@@ -129,15 +133,15 @@ public class WedgeOrderScreen extends ControlScreen {
     }
 
     /** Sketches each column's menu on one line under both lists, with the hovered row's wedge lit. */
-    private void rings(GuiGraphicsExtractor ctx, int[] hovered) {
+    private void rings(GuiGraphicsExtractor ctx, Row hovered) {
         int top = 0, bottom = height - 36;
-        for (Card c : cards) top = Math.max(top, c.y() + c.h() + 8);
+        for (Card c : cards) top = Math.max(top, c.y + c.h + 8);
         int r = Math.min(44, (bottom - top - 2 * 14) / 2);
         if (r < 22) return;
         int cy = (top + bottom) / 2;
         for (int col = 0; col < cards.size(); col++) {
             Card c = cards.get(col);
-            ring(ctx, col == 0 ? start : edit, hovered != null && hovered[5] == col ? hovered[4] : -1, c.x() + colW / 2, cy, r, c.x());
+            ring(ctx, col == 0 ? start : edit, hovered != null && hovered.col == col ? hovered.index : -1, c.x + colW / 2, cy, r, c.x);
         }
     }
 

@@ -21,6 +21,7 @@ public class ConfirmDialogScreen extends Screen {
     private final Component message, confirmLabel;
     private final Runnable onConfirm;
     private List<FormattedCharSequence> lines = List.of();
+    private int w;
 
     public ConfirmDialogScreen(Screen parent, Component title, Component message, Component confirmLabel, Runnable onConfirm) {
         super(title);
@@ -28,7 +29,6 @@ public class ConfirmDialogScreen extends Screen {
     }
 
     private int h() { return HEADER + 10 + lines.size() * LINE + 10 + 20 + PAD; }
-    private int w;
     private int x0() { return (width - w) / 2; }
     private int y0() { return (height - h()) / 2; }
 
