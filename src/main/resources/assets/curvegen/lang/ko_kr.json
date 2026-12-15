@@ -293,7 +293,7 @@
   "curvegen.patterns.delete_title": "패턴 삭제",
   "curvegen.patterns.delete_body": "되돌릴 수 없습니다.",
   "curvegen.patterns.delete_body_in_use": "다른 패턴을 고를 때까지 계속 사용됩니다. 되돌릴 수 없습니다.",
-  "curvegen.patterns.drop_hint": "이미지를 여기에 놓으면 패턴을 만듭니다",
+  "curvegen.patterns.drop_hint": "이미지를 여기에 놓으면 패턴을 만듭니다.",
   "curvegen.patterns.drop_hint_tip": "그림 파일(PNG, JPEG, GIF, BMP)을 이 화면으로 끌어 놓으세요. 각 블록은 그림에서 해당 부분의 색을 가지며, 칠할 때 블록으로 맞춰집니다. 투명한 부분은 빈 칸이 됩니다.",
   "curvegen.patterns.drop_needs": "이미지로 패턴을 만들려면 Chroma Studio 1.2 이상이 필요합니다.",
   "curvegen.patterns.drop_one": "이미지는 한 번에 하나씩 놓으세요.",

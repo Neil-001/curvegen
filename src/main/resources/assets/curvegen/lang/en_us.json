@@ -293,7 +293,7 @@
   "curvegen.patterns.delete_title": "Delete pattern",
   "curvegen.patterns.delete_body": "This can't be undone.",
   "curvegen.patterns.delete_body_in_use": "It stays in use until you choose another pattern. This can't be undone.",
-  "curvegen.patterns.drop_hint": "Drop an image here to make a pattern",
+  "curvegen.patterns.drop_hint": "Drop an image here to make a pattern.",
   "curvegen.patterns.drop_hint_tip": "Drag a picture file onto this screen: PNG, JPEG, GIF or BMP. Each block takes the colour of its part of the picture, matched to a block when painting. Clear parts become empty spots.",
   "curvegen.patterns.drop_needs": "Making a pattern from an image needs Chroma Studio 1.2 or newer.",
   "curvegen.patterns.drop_one": "Drop one image at a time.",

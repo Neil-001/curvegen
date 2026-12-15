@@ -293,7 +293,7 @@
   "curvegen.patterns.delete_title": "Supprimer le motif",
   "curvegen.patterns.delete_body": "Cette action est irréversible.",
   "curvegen.patterns.delete_body_in_use": "Il reste utilisé jusqu'à ce que tu choisisses un autre motif. Cette action est irréversible.",
-  "curvegen.patterns.drop_hint": "Déposez une image ici pour créer un motif",
+  "curvegen.patterns.drop_hint": "Déposez une image ici pour créer un motif.",
   "curvegen.patterns.drop_hint_tip": "Faites glisser un fichier image sur cet écran : PNG, JPEG, GIF ou BMP. Chaque bloc prend la couleur de sa partie de l'image, associée à un bloc lors de la peinture. Les parties transparentes deviennent des cases vides.",
   "curvegen.patterns.drop_needs": "Créer un motif à partir d'une image nécessite Chroma Studio 1.2 ou plus récent.",
   "curvegen.patterns.drop_one": "Déposez une seule image à la fois.",

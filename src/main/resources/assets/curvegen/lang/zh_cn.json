@@ -293,7 +293,7 @@
   "curvegen.patterns.delete_title": "删除图案",
   "curvegen.patterns.delete_body": "此操作无法撤销。",
   "curvegen.patterns.delete_body_in_use": "在你选择其他图案之前，它会继续使用。此操作无法撤销。",
-  "curvegen.patterns.drop_hint": "将图片拖到这里来制作图案",
+  "curvegen.patterns.drop_hint": "将图片拖到这里来制作图案。",
   "curvegen.patterns.drop_hint_tip": "把图片文件拖到此界面上：PNG、JPEG、GIF 或 BMP。每个方块取图片中对应部分的颜色，涂色时匹配为方块。透明部分会成为空位。",
   "curvegen.patterns.drop_needs": "用图片制作图案需要 Chroma Studio 1.2 或更高版本。",
   "curvegen.patterns.drop_one": "请一次只拖入一张图片。",

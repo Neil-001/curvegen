@@ -293,7 +293,7 @@
   "curvegen.patterns.delete_title": "Eliminar patrón",
   "curvegen.patterns.delete_body": "No se puede deshacer.",
   "curvegen.patterns.delete_body_in_use": "Seguirá en uso hasta que elijas otro patrón. No se puede deshacer.",
-  "curvegen.patterns.drop_hint": "Suelta una imagen aquí para crear un patrón",
+  "curvegen.patterns.drop_hint": "Suelta una imagen aquí para crear un patrón.",
   "curvegen.patterns.drop_hint_tip": "Arrastra un archivo de imagen a esta pantalla: PNG, JPEG, GIF o BMP. Cada bloque toma el color de su parte de la imagen, que se empareja con un bloque al pintar. Las partes transparentes quedan como huecos vacíos.",
   "curvegen.patterns.drop_needs": "Crear un patrón a partir de una imagen requiere Chroma Studio 1.2 o posterior.",
   "curvegen.patterns.drop_one": "Suelta las imágenes de una en una.",

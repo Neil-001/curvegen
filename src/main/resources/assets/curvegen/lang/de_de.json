@@ -293,7 +293,7 @@
   "curvegen.patterns.delete_title": "Muster löschen",
   "curvegen.patterns.delete_body": "Das kann nicht rückgängig gemacht werden.",
   "curvegen.patterns.delete_body_in_use": "Es bleibt in Verwendung, bis du ein anderes Muster wählst. Das kann nicht rückgängig gemacht werden.",
-  "curvegen.patterns.drop_hint": "Bild hierher ziehen, um ein Muster zu machen",
+  "curvegen.patterns.drop_hint": "Bild hierher ziehen, um ein Muster zu machen.",
   "curvegen.patterns.drop_hint_tip": "Ziehe eine Bilddatei auf diesen Bildschirm: PNG, JPEG, GIF oder BMP. Jeder Block nimmt die Farbe seines Bildteils an, die beim Bemalen einem Block zugeordnet wird. Durchsichtige Teile werden leere Stellen.",
   "curvegen.patterns.drop_needs": "Muster aus Bildern brauchen Chroma Studio 1.2 oder neuer.",
   "curvegen.patterns.drop_one": "Bitte nur ein Bild auf einmal ablegen.",

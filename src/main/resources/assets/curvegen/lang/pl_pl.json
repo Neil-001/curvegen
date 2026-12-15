@@ -293,7 +293,7 @@
   "curvegen.patterns.delete_title": "Usuń wzór",
   "curvegen.patterns.delete_body": "Tego nie można cofnąć.",
   "curvegen.patterns.delete_body_in_use": "Pozostanie w użyciu, dopóki nie wybierzesz innego wzoru. Tego nie można cofnąć.",
-  "curvegen.patterns.drop_hint": "Upuść tu obraz, aby zrobić wzór",
+  "curvegen.patterns.drop_hint": "Upuść tu obraz, aby zrobić wzór.",
   "curvegen.patterns.drop_hint_tip": "Przeciągnij plik obrazu na ten ekran: PNG, JPEG, GIF lub BMP. Każdy blok bierze kolor swojej części obrazu, dopasowany do bloku przy malowaniu. Przezroczyste części stają się pustymi miejscami.",
   "curvegen.patterns.drop_needs": "Tworzenie wzoru z obrazu wymaga Chroma Studio 1.2 lub nowszego.",
   "curvegen.patterns.drop_one": "Upuszczaj obrazy po jednym.",

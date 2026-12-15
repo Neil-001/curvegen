@@ -293,7 +293,7 @@
   "curvegen.patterns.delete_title": "Excluir padrão",
   "curvegen.patterns.delete_body": "Isso não pode ser desfeito.",
   "curvegen.patterns.delete_body_in_use": "Ele continua em uso até você escolher outro padrão. Isso não pode ser desfeito.",
-  "curvegen.patterns.drop_hint": "Solte uma imagem aqui para criar um padrão",
+  "curvegen.patterns.drop_hint": "Solte uma imagem aqui para criar um padrão.",
   "curvegen.patterns.drop_hint_tip": "Arraste um arquivo de imagem para esta tela: PNG, JPEG, GIF ou BMP. Cada bloco recebe a cor da sua parte da imagem, combinada com um bloco ao pintar. Partes transparentes viram espaços vazios.",
   "curvegen.patterns.drop_needs": "Padrões a partir de imagens precisam do Chroma Studio 1.2 ou mais recente.",
   "curvegen.patterns.drop_one": "Solte uma imagem de cada vez.",
