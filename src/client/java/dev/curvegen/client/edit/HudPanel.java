@@ -27,7 +27,7 @@ final class HudPanel {
     private boolean fill;
     private final List<Line> lines = new ArrayList<>(), notes = new ArrayList<>();
     private final List<List<List<Token>>> groups = new ArrayList<>();
-    private final java.util.Set<Integer> gridRows = new java.util.HashSet<>(), optional = new java.util.HashSet<>();
+    private final java.util.Set<Integer> gridRows = new java.util.HashSet<>();
     private int maxBottom = Integer.MAX_VALUE;
 
     /** A laid-out row of hints. Rows of a grid share {@code stops}, the x offset of each column; flowing rows have none. */
@@ -57,10 +57,10 @@ final class HudPanel {
     /** Starts a row whose hints line up in columns with the grid rows next to it, when they fit. */
     HudPanel gridRow() { gridRows.add(groups.size()); return row(); }
 
-    /** Starts a row the card may leave out when it would reach {@link #maxBottom}. Trailing optional rows go first. */
-    HudPanel optionalRow() { optional.add(groups.size()); return row(); }
-
-    /** Sets the lowest y the card should reach, by leaving out optional rows. */
+    /**
+     * Sets the lowest y the card should reach. Hint rows are left out from the last one up until it fits, so add the
+     * most needed rows first. The title and notes always show.
+     */
     HudPanel maxBottom(int bottom) { maxBottom = bottom; return this; }
 
     /**
@@ -180,10 +180,9 @@ final class HudPanel {
         wrapLines(lines, room, above, aboveColours);
         wrapLines(notes, room, below, belowColours);
 
-        int fixedH = (wrappedTitle.size() + asideBelow.size()) * ROW;
+        int titleH = (wrappedTitle.size() + asideBelow.size()) * ROW;
         List<Row> rows = layout(room);
-        while (!groups.isEmpty() && optional.contains(groups.size() - 1)
-                && y + height(fixedH, above.size(), rows.size(), below.size()) > maxBottom) {
+        while (!groups.isEmpty() && y + height(titleH, above.size(), rows.size(), below.size()) > maxBottom) {
             groups.removeLast();
             rows = layout(room);
         }
@@ -196,8 +195,6 @@ final class HudPanel {
         for (Row row : rows) inner = Math.max(inner, rowWidth(row));
         inner = fill ? room : Math.min(inner, room);
         int w = inner + 2 * PAD;
-        int titleH = (wrappedTitle.size() + asideBelow.size()) * ROW;
-        int body = above.size() * ROW + rows.size() * ROW + (below.isEmpty() ? 0 : (rows.isEmpty() && above.isEmpty() ? 0 : 5) + below.size() * ROW);
         int h = height(titleH, above.size(), rows.size(), below.size());
 
         dc.fill(x, y, x + w, y + h, BACK);
@@ -211,7 +208,7 @@ final class HudPanel {
             for (FormattedCharSequence s : asideBelow) { dc.text(font, s, x + PAD, cy + 1, MUTED); cy += ROW; }
             cy += 4;
         }
-        if (body > 0) cy += 3;
+        if (!above.isEmpty() || !rows.isEmpty() || !below.isEmpty()) cy += 3;
         for (int k = 0; k < above.size(); k++) { dc.text(font, above.get(k), x + PAD, cy + 1, aboveColours.get(k)); cy += ROW; }
         for (Row row : rows) {
             int cx = x + PAD;

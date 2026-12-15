@@ -173,6 +173,12 @@ public final class Capture {
     }
 
     public static void renderHud(GuiGraphicsExtractor dc) {
+        renderCaptureHud(dc);
+        // Last, so the size labels never cover an error such as an area that is too big.
+        if (isActive()) Placement.renderMessage(dc);
+    }
+
+    private static void renderCaptureHud(GuiGraphicsExtractor dc) {
         Minecraft mc = Minecraft.getInstance();
         if ((step != Step.FIRST && step != Step.SECOND) || mc.player == null || mc.gui.screen() != null) return;
         var font = mc.font;
