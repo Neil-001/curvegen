@@ -94,19 +94,22 @@ public class InputScreen extends ControlScreen {
         java.util.List<String> lines = new java.util.ArrayList<>();
         if (problem != null) lines.addAll(TwoLines.of(font, problem, width).lines());
         else if (number) lines.add(range.text);
-        if (!hintBesideButtons()) lines.add(tr(HINT));
+        if (!hintBesideButtons()) lines.add(hint());
         return lines;
     }
+    /** Enter does nothing while the value has a problem, so the hint then offers only Escape. */
+    private String hint() { return tr(problem == null ? HINT : "curvegen.screen.escape_to_cancel"); }
     /** A text box's key hint shares the button row when it fits; a number box stays narrow, so its hint has a line. */
     private boolean hintBesideButtons() {
-        return !number && font.width(tr(HINT)) + 8 + buttonsW() <= w() - 16;
+        return !number && font.width(hint()) + 8 + buttonsW() <= w() - 16;
     }
     private int buttonsW() { return tw(tr("curvegen.screen.apply")) + tw(tr("curvegen.screen.cancel")) + 2 * 20 + 4; }
     private int buttonsY() { return y0() + TOP + LINE * notes(w() - 16).size() + 2; }
     private int h() { return buttonsY() + 28 - y0(); }
     private int w() {
         int text = Math.max(font.width(title), font.width(tr(HINT)));
-        if (number) text = Math.max(text, Math.max(font.width(range.text), Math.max(font.width(tr("curvegen.screen.s_is_more_than_s", fmt(range.max), fmt(range.max))), font.width(tr("curvegen.screen.s_is_less_than_s", fmt(range.min), fmt(range.min))))));
+        // Room for a typed value a digit longer than the limit, so a typical error keeps a margin.
+        if (number) text = Math.max(text, Math.max(font.width(range.text), Math.max(font.width(tr("curvegen.screen.s_is_more_than_s", fmt(range.max) + "0", fmt(range.max))), font.width(tr("curvegen.screen.s_is_less_than_s", fmt(range.min) + "0", fmt(range.min))))));
         int buttons = buttonsW();
         return Math.min(width - 12, Math.max(wantW, Math.max(text, buttons) + 16));
     }
@@ -239,7 +242,7 @@ public class InputScreen extends ControlScreen {
         selection(ctx);
         BlockPickerScreen.primary(ctx, apply);
         if (problem != null) ctx.outline(field.getX() - 1, field.getY() - 1, field.getWidth() + 2, field.getHeight() + 2, ERROR);
-        if (hintBesideButtons()) ctx.text(font, tr(HINT), x + 8, by + 6, HINT_COLOUR, false);
+        if (hintBesideButtons()) ctx.text(font, hint(), x + 8, by + 6, HINT_COLOUR, false);
         java.util.List<String> notes = notes(w - 16);
         for (int i = 0; i < notes.size(); i++) {
             String line = notes.get(i);

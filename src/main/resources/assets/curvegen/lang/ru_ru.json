@@ -833,6 +833,7 @@
   "curvegen.screen.are_you_sure": "Вы уверены?",
   "curvegen.screen.delete_preset": "Удалить пресет",
   "curvegen.screen.enter_to_apply_escape_to_cancel": "Enter для применения, Escape для отмены.",
+  "curvegen.screen.escape_to_cancel": "Escape для отмены.",
   "curvegen.screen.apply": "Применить",
   "curvegen.screen.enter_a_number": "Введите число.",
   "curvegen.screen.use_a_whole_number": "Нужно целое число.",

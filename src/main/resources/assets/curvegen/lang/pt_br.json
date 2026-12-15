@@ -833,6 +833,7 @@
   "curvegen.screen.are_you_sure": "Tem certeza?",
   "curvegen.screen.delete_preset": "Excluir predefinição",
   "curvegen.screen.enter_to_apply_escape_to_cancel": "Enter para aplicar, Escape para cancelar.",
+  "curvegen.screen.escape_to_cancel": "Escape para cancelar.",
   "curvegen.screen.apply": "Aplicar",
   "curvegen.screen.enter_a_number": "Digite um número.",
   "curvegen.screen.use_a_whole_number": "Use um número inteiro.",

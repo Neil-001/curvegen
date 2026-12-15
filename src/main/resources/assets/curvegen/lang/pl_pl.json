@@ -833,6 +833,7 @@
   "curvegen.screen.are_you_sure": "Na pewno?",
   "curvegen.screen.delete_preset": "Usuń szablon",
   "curvegen.screen.enter_to_apply_escape_to_cancel": "Enter zatwierdza, Escape anuluje.",
+  "curvegen.screen.escape_to_cancel": "Escape anuluje.",
   "curvegen.screen.apply": "Zastosuj",
   "curvegen.screen.enter_a_number": "Wpisz liczbę.",
   "curvegen.screen.use_a_whole_number": "Użyj liczby całkowitej.",

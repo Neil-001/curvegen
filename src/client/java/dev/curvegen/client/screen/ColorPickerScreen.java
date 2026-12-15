@@ -39,7 +39,7 @@ public class ColorPickerScreen extends ControlScreen {
     /** Match grades by CIELAB distance: the largest distance for each grade, its key and its colour. */
     private static final double[] GRADE_MAX = {3, 12, 25, Double.MAX_VALUE};
     private static final String[] GRADE_KEY = {"curvegen.screen.exact_match", "curvegen.screen.close_match", "curvegen.screen.fair_match", "curvegen.screen.poor_match"};
-    private static final int[] GRADE_COLOUR = {0xFF5FE07A, 0xFFA8D8AE, 0xFFFFB84D, POOR};
+    private static final int[] GRADE_COLOUR = {0xFF5FE07A, 0xFF9BE072, 0xFFFFB84D, POOR};
 
     public ColorPickerScreen(Screen parent, int rgb, IntConsumer onApply) {
         super(Component.translatable("curvegen.screen.match_blocks_to_a_colour"));
@@ -62,8 +62,8 @@ public class ColorPickerScreen extends ControlScreen {
 
     @Override
     protected void init() {
-        // Room for the hex row and its help line under the square, while the list keeps at least 270 pixels.
-        sq = Math.max(120, Math.min(160, Math.min(pitch() * BlockChoices.FAMILIES.length - 40, panelW() - 2 * PAD - GAP - 8 - HUE_W - 270)));
+        // Room for the hex row and its help line under the square, while the list keeps at least 270 pixels when it can.
+        sq = Math.max(100, Math.min(160, Math.min(pitch() * BlockChoices.FAMILIES.length - 40, panelW() - 2 * PAD - GAP - 8 - HUE_W - 270)));
         int fieldX = sqX() + 26;
         hex = new EditBox(font, fieldX, sqY() + sq + 8, sqX() + leftW() - fieldX, 20, Component.translatable("curvegen.screen.hex_colour"));
         hex.setTooltip(Tooltip.create(Component.translatable("curvegen.screen.hex_colour_tip")));
@@ -181,7 +181,7 @@ public class ColorPickerScreen extends ControlScreen {
             while (d > GRADE_MAX[g]) g++;
             // Similarity is 100 minus the CIELAB distance, so an identical colour reads 100%.
             String q = tr("curvegen.screen.s_percent", (int) Math.round(Math.max(0, 100 - d)));
-            ctx.text(font, q, right - font.width(q), textY, GRADE_COLOUR[g], false);
+            ctx.text(font, q, right - font.width(q), textY, gradeColour(g, d), false);
             if (mx >= right - qualW && mx < right && my >= ly && my < ly + pitch) clipped = tr(GRADE_KEY[g]);
             else if (mx >= chipX && mx < chipX + CHIP && my >= ly && my < ly + pitch) clipped = tr("curvegen.screen.target_and_block_colours");
             else if (!shown.equals(name) && mx >= nameX && mx < nameX + nameW && my >= ly && my < ly + pitch) clipped = name;
@@ -222,6 +222,13 @@ public class ColorPickerScreen extends ControlScreen {
         }
         syncHex();
         refreshPreview();
+    }
+
+    /** Close matches shade from the exact green towards yellow, so good matches can be told apart at a glance. */
+    private static int gradeColour(int g, double d) {
+        if (g != 1) return GRADE_COLOUR[g];
+        float t = (float) ((d - GRADE_MAX[0]) / (GRADE_MAX[1] - GRADE_MAX[0]));
+        return 0xFF000000 | Math.round(0x5F + t * (0xD8 - 0x5F)) << 16 | 0xE0 << 8 | Math.round(0x7A + t * (0x6A - 0x7A));
     }
 
     private static boolean inRect(double x, double y, int rx, int ry, int w, int h) { return x >= rx && x < rx + w && y >= ry && y < ry + h; }

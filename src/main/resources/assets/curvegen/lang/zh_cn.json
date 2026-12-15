@@ -833,6 +833,7 @@
   "curvegen.screen.are_you_sure": "确定吗？",
   "curvegen.screen.delete_preset": "删除预设",
   "curvegen.screen.enter_to_apply_escape_to_cancel": "Enter 应用，Escape 取消。",
+  "curvegen.screen.escape_to_cancel": "Escape 取消。",
   "curvegen.screen.apply": "应用",
   "curvegen.screen.enter_a_number": "请输入数字。",
   "curvegen.screen.use_a_whole_number": "请输入整数。",

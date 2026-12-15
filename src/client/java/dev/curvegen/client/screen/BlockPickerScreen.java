@@ -39,8 +39,8 @@ public class BlockPickerScreen extends ControlScreen {
     private int cursor = -1;
     private EditBox search;
     private Button cancel;
-    /** Whether the grid has scrolled to the current block yet, which happens once when the screen opens. */
-    private boolean located;
+    /** Whether the player has moved the grid; until then each layout centres it on the current block. */
+    private boolean moved;
 
     static final int BORDER = 0xFF5A6472, PANEL = 0xFF1F252C, TEXT = 0xFFFFFFFF, SECONDARY = 0xFFC8CED6, DIM = 0xFF9AA5B3,
             CURRENT = 0xFFFFB84D, TILE = 0xFF414A56, TILE_HOVER = 0xFF5C6878, TILE_EDGE = 0xFF56616F, SLOT = 0xFF272E37, PRIMARY = 0xFF8FD694;
@@ -87,7 +87,7 @@ public class BlockPickerScreen extends ControlScreen {
         search = new EditBox(font, x, y, right - x - sortW - 6, 20, Component.translatable("curvegen.screen.search_blocks"));
         search.setMaxLength(64);
         search.setValue(query);
-        search.setResponder(v -> { query = v; scroll = 0; cursor = -1; refilter(); });
+        search.setResponder(v -> { query = v; scroll = 0; cursor = -1; moved = true; refilter(); });
         addRenderableWidget(search);
         search.setHint(Component.translatable("curvegen.screen.search_blocks").withColor(DIM & 0xFFFFFF));
         CycleButton<Sort> sorter = cycler(List.of(Sort.values()), sort, BlockPickerScreen::sortName, right - sortW, y, sortW,
@@ -98,11 +98,9 @@ public class BlockPickerScreen extends ControlScreen {
         cancel = addRenderableWidget(Button.builder(Component.translatable("curvegen.screen.cancel"), _ -> onClose())
                 .bounds(right - cancelW, footerY(), cancelW, 20).build());
         refilter();
-        if (!located) {
-            located = true;
-            int at = shown.indexOf(BlockChoices.CHOICE.get(family));
-            if (at >= 0) scroll = Math.max(0, Math.min(maxScroll(), at / cols() - rows() / 2));
-        }
+        // A resize changes the columns, so the grid finds the current block or the highlighted tile again.
+        int at = cursor >= 0 ? cursor : moved ? -1 : shown.indexOf(BlockChoices.CHOICE.get(family));
+        if (at >= 0) scroll = Math.max(0, Math.min(maxScroll(), at / cols() - rows() / 2));
     }
 
     /**
@@ -265,6 +263,7 @@ public class BlockPickerScreen extends ControlScreen {
     @Override
     public boolean mouseScrolled(double mx, double my, double h, double v) {
         scroll = Math.max(0, Math.min(maxScroll(), scroll - (int) Math.signum(v)));
+        moved = true;
         return true;
     }
 
@@ -281,6 +280,7 @@ public class BlockPickerScreen extends ControlScreen {
         int cols = cols();
         if (event.isConfirmation()) { pick(cursor); return true; }
         if (event.isEscape()) return super.keyPressed(event);
+        if (event.key() == com.mojang.blaze3d.platform.InputConstants.KEY_BACKSPACE) { toSearch(); return search.keyPressed(event); }
         if (event.isLeft()) moveCursor(Math.max(0, cursor - 1));
         else if (event.isRight()) moveCursor(Math.min(shown.size() - 1, cursor + 1));
         else if (event.isDown()) moveCursor(Math.min(shown.size() - 1, cursor + cols));
@@ -306,6 +306,7 @@ public class BlockPickerScreen extends ControlScreen {
     private void moveCursor(int n) {
         if (cursor < 0) setFocused(null);
         cursor = n;
+        moved = true;
         int row = n / cols();
         if (row < scroll) scroll = row;
         else if (row >= scroll + rows()) scroll = row - rows() + 1;

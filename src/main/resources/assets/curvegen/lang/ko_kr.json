@@ -833,6 +833,7 @@
   "curvegen.screen.are_you_sure": "정말 진행할까요?",
   "curvegen.screen.delete_preset": "프리셋 삭제",
   "curvegen.screen.enter_to_apply_escape_to_cancel": "Enter 적용, Escape 취소.",
+  "curvegen.screen.escape_to_cancel": "Escape 취소.",
   "curvegen.screen.apply": "적용",
   "curvegen.screen.enter_a_number": "숫자를 입력하세요.",
   "curvegen.screen.use_a_whole_number": "정수를 입력하세요.",

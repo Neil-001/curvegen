@@ -833,6 +833,7 @@
   "curvegen.screen.are_you_sure": "Are you sure?",
   "curvegen.screen.delete_preset": "Delete preset",
   "curvegen.screen.enter_to_apply_escape_to_cancel": "Enter to apply, Escape to cancel.",
+  "curvegen.screen.escape_to_cancel": "Escape to cancel.",
   "curvegen.screen.apply": "Apply",
   "curvegen.screen.enter_a_number": "Enter a number.",
   "curvegen.screen.use_a_whole_number": "Use a whole number.",
