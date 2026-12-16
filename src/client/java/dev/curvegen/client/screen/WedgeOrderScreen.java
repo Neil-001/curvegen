@@ -18,14 +18,12 @@ public class WedgeOrderScreen extends ControlScreen {
     private static final int M = 6, GAP = 8, HEAD = 16, INSET = 4, ARROW_W = 20;
     private static final int CARD = 0xF015181D, EDGE = 0xFF3A424D, STRIPE = 0x14FFFFFF, HOVER = 0x28FFFFFF;
     private int row, rowH, colW, cardTop;
-    /** The subtitle wraps in longer languages and pushes the lists down. */
     private List<FormattedCharSequence> subtitle = List.of();
 
     private final Screen parent;
     private List<String> start, edit;
     private record Label(int x, int y, String text, int color) {}
     private record Card(int x, int y, int h) {}
-    /** A list row's hover area, its position in the list and which column it is in. */
     private record Row(int x0, int y0, int x1, int y1, int index, int col) {
         boolean contains(int mx, int my) { return mx >= x0 && mx < x1 && my >= y0 && my < y1; }
     }
@@ -128,7 +126,6 @@ public class WedgeOrderScreen extends ControlScreen {
         for (Label l : labels) ctx.text(font, l.text, l.x, l.y, l.color, false);
     }
 
-    /** Sketches each column's menu on one line under both lists, with the hovered row's wedge lit. */
     private void rings(GuiGraphicsExtractor ctx, Row hovered) {
         int top = 0, bottom = height - 36;
         for (Card c : cards) top = Math.max(top, c.y + c.h + 8);

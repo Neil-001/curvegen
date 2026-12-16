@@ -11,16 +11,13 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.util.FormattedCharSequence;
 
-/** The card the editor and capture draw in the top left: a title band, status lines, then rows of key hints. */
 final class HudPanel {
     static final int TEXT = 0xFFFFFFFF, MUTED = 0xFFC4C9D2, NOTICE = 0xFFFFC857, ERROR = 0xFFFF6B6B, ON = 0xFF7EE08A;
     private static final int BACK = 0xD8101216, BAND = 0xE0222834, EDGE = 0x55FFFFFF, RULE = 0x30FFFFFF,
             CAP = 0xFF3B414D, CAP_EDGE = 0xFF5A6272, CAP_SHADOW = 0xFF15181E;
     private static final int PAD = 5, ROW = 12, GAP = 9;
-    /** Stand-ins for key names and values inside a translated hint, so each locale keeps its own word order. */
     static final String FIRST = "", SECOND = "";
 
-    /** One piece of a hint row: a key cap, a colour swatch, or text in a colour. */
     record Token(String text, int colour, boolean key, boolean swatch) {}
 
     private record Line(String text, int colour) {}
@@ -33,21 +30,14 @@ final class HudPanel {
     private final Set<Integer> gridRows = new HashSet<>();
     private int maxBottom = Integer.MAX_VALUE;
 
-    /** A laid-out row of hints. Rows of a grid share {@code stops}, the x offset of each column; flowing rows have none. */
     private record Row(List<List<Token>> hints, int[] stops) {}
 
     HudPanel() { font = Minecraft.getInstance().font; }
 
     HudPanel title(String text) { title = text; return this; }
 
-    /** Makes the card as wide as it may be, so it keeps one width while its contents change. */
     HudPanel fill() { fill = true; return this; }
 
-    /**
-     * Sets short muted text for the right end of the title band. {@code idle} decides whether it sits beside or under
-     * the title, so the card keeps its height while the text grows; beside the title, {@code compact} stands in when
-     * {@code text} doesn't fit.
-     */
     HudPanel aside(String text, String idle, String compact) {
         aside = text.isEmpty() ? null : text;
         asideIdle = idle;
@@ -55,30 +45,18 @@ final class HudPanel {
         return this;
     }
 
-    /** Adds a line above the key hints. */
     HudPanel line(String text, int colour) { if (!text.isEmpty()) lines.add(new Line(text, colour)); return this; }
 
-    /** Adds a line below the key hints, so notes that come and go don't move the keys. */
     HudPanel note(String text, int colour) { if (!text.isEmpty()) notes.add(new Line(text, colour)); return this; }
 
     boolean isEmpty() { return title == null && aside == null && lines.isEmpty() && notes.isEmpty() && groups.isEmpty(); }
 
-    /** Starts a row of hints. Hints in one row stay together and wrap only when the row is too wide. */
     HudPanel row() { groups.add(new ArrayList<>()); return this; }
 
-    /** Starts a row whose hints line up in columns with the grid rows next to it, when they fit. */
     HudPanel gridRow() { gridRows.add(groups.size()); return row(); }
 
-    /**
-     * Sets the lowest y the card should reach. Hint rows are left out from the last one up until it fits, so add the
-     * most needed rows first. Put critical notes first in case the notes alone overflow.
-     */
     HudPanel maxBottom(int bottom) { maxBottom = bottom; return this; }
 
-    /**
-     * Adds a hint built from a translation in which {@link #FIRST} and {@link #SECOND} stand for its arguments.
-     * Arguments marked as keys draw as key caps; the others draw as text in their own colour.
-     */
     HudPanel hint(String translated, Token... args) {
         List<Token> out = new ArrayList<>();
         int at = 0;
@@ -98,7 +76,6 @@ final class HudPanel {
         return add(out);
     }
 
-    /** Adds a legend entry: a square in the handle's colour, then its name. */
     HudPanel swatch(int colour, String label) {
         return add(List.of(new Token("", colour, false, true), new Token(label, MUTED, false, false)));
     }
@@ -121,7 +98,6 @@ final class HudPanel {
         return w;
     }
 
-    /** Lays out the groups: runs of grid rows share column stops if they fit in {@code room}, and other rows wrap. */
     private List<Row> layout(int room) {
         List<Row> out = new ArrayList<>();
         for (int g = 0; g < groups.size(); ) {
@@ -196,7 +172,6 @@ final class HudPanel {
         return out;
     }
 
-    /** Draws the card with its top left at (x, y), at most {@code maxWidth} wide, and returns its bottom edge. */
     int render(GuiGraphicsExtractor dc, int x, int y, int maxWidth) {
         if (isEmpty()) return y;
         int room = maxWidth - 2 * PAD;
@@ -276,7 +251,6 @@ final class HudPanel {
         return y + h;
     }
 
-    /** Breaks plain text at spaces into pieces at most {@code room} wide; or between characters where a word is wider than that. */
     private List<String> wrap(String text, int room) {
         List<String> out = new ArrayList<>();
         StringBuilder line = new StringBuilder();
@@ -285,7 +259,6 @@ final class HudPanel {
             if (!line.isEmpty()) line.append(' ');
             line.append(word);
             while (font.width(line.toString()) > room) {
-                // Scripts without spaces, such as Japanese, break between characters instead.
                 String head = font.plainSubstrByWidth(line.toString(), room);
                 if (head.isEmpty()) break;
                 out.add(head);
@@ -307,10 +280,6 @@ final class HudPanel {
         label(dc, font, text, cx, bottom, colour, true);
     }
 
-    /**
-     * Draws wrapped text centred at {@code cx} on a dark band between the hold bar and {@code bottom}, against
-     * {@code bottom} when {@code above} and against the bar otherwise. Draws nothing if the band doesn't fit.
-     */
     static void label(GuiGraphicsExtractor dc, Font font, String text, int cx, int bottom, int colour, boolean above) {
         List<FormattedCharSequence> lines = font.split(Component.literal(text), Math.max(40, dc.guiWidth() - 16));
         int h = lines.size() * 10 + 4, min = StepHold.barBottom(dc) + 2;

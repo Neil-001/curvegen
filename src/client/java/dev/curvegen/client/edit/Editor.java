@@ -852,7 +852,6 @@ public final class Editor {
     private static final int[] KIND_COLOURS = {POINT, FACE, EDGE, CORNER};
     private static final String[] KIND_NAMES = {"curvegen.editor.legend.point", "curvegen.editor.legend.face",
             "curvegen.editor.legend.edge", "curvegen.editor.legend.corner"};
-    /** Bits for the kinds of handle drawn this frame, indexed as {@link #KIND_COLOURS}, so the legend lists only those. */
     private static int handleKinds;
 
     private static int handleKind(Handle h) {
@@ -860,9 +859,6 @@ public final class Editor {
         int moving = 0;
         for (int s : h.sign) if (s != 0) moving++;
         if (!(shape instanceof Shape3D)) {
-            // A flat shape's box reads as a rectangle: its two-axis handles are its corners, its one-axis handles its
-            // edges, and the handle on its depth axis pushes its face. The depth axis comes from the orientation, not
-            // the thinnest side, so a narrow shape keeps its names and a resize cannot change them mid-drag.
             if (moving == 1 && h.sign[Orient.worldAxis(orient.dir(2))] != 0) return 1;
             moving++;
         }
@@ -987,7 +983,6 @@ public final class Editor {
 
     public static void renderHud(GuiGraphicsExtractor dc) {
         renderEditorHud(dc);
-        // After the card, so a message is never hidden behind it. Capture draws it after its own labels instead.
         if (!Capture.isActive()) Placement.renderMessage(dc);
     }
 
@@ -1008,7 +1003,6 @@ public final class Editor {
                     : (skipped > 0 ? "curvegen.editor.counts_skipped" : "curvegen.editor.counts"),
                     hologram.placing(), skipped, hologram.clearing());
             boolean updating = dirty || job != null || painting();
-            // The idle counts decide where they sit, so the card keeps its height during each solve.
             String idle = what, busy = Lang.tr("curvegen.editor.updating");
             if (!info) what = updating ? busy : "";
             else if (updating) what = Lang.tr("curvegen.editor.counts_updating", what);
@@ -1032,14 +1026,11 @@ public final class Editor {
                     .hint(hint("curvegen.editor.hint.redo"), cap(CurveGenClient.REDO))
                     .hint(hint("curvegen.editor.hint.rotate"), cap(CurveGenClient.ROTATE))
                     .hint(hint("curvegen.editor.hint.tip"), cap(CurveGenClient.TIP));
-            // One row, so the pair wraps onto two only in languages whose labels are too long to share it.
             panel.row().hint(hint("curvegen.editor.hint.move"), cap(CurveGenClient.FORWARD), cap(CurveGenClient.BACK))
                     .hint(hint("curvegen.editor.hint.resize"), cap(CurveGenClient.BUMP_OUT), cap(CurveGenClient.BUMP_IN));
             if (points) panel.row()
                     .hint(hint(grid() ? "curvegen.editor.hint.add_row" : "curvegen.editor.hint.add_point"), cap(CurveGenClient.ADD_POINT))
                     .hint(hint(grid() ? "curvegen.editor.hint.remove_row" : "curvegen.editor.hint.remove_point"), cap(CurveGenClient.REMOVE_POINT));
-            // The toggles come after the editing keys because short screens drop rows from the bottom, and their
-            // state is also reported when they change.
             panel.row()
                     .hint(hint("curvegen.editor.hint.replace"), cap(CurveGenClient.REPLACE), toggle(S.overwrite))
                     .hint(hint("curvegen.editor.hint.carve"), cap(CurveGenClient.CARVE), toggle(S.carve));
@@ -1050,17 +1041,13 @@ public final class Editor {
                 if (hover != null) panel.swatch(HOT, Lang.tr("curvegen.editor.legend.aimed"));
             }
         }
-        // On short screens the card drops its lower hint rows rather than cover the crosshair and the labels under it.
-        // It fits its contents, up to the whole width below 480 so the grid fits in every language.
         int width = dc.guiWidth() < 480 ? dc.guiWidth() - 8 : 340;
         panel.maxBottom(dc.guiHeight() / 2 - 8).render(dc, 4, 4, width);
 
         Handle aimed = hover;
         if (hints && locked && aimed != null) {
-            // The card names the handle kinds; how to drag the aimed one shows here, by the crosshair.
             String tip = !aimed.isPoint() ? Lang.tr("curvegen.editor.hint.drag_handle", Lang.tr(KIND_NAMES[handleKind(aimed)]))
                     : Lang.tr(grid() ? "curvegen.editor.hint.drag_surface_point" : "curvegen.editor.hint.drag_point");
-            // Above the message band, clear of the aimed handle and the shape around the crosshair.
             HudPanel.labelAbove(dc, mc.font, tip, dc.guiWidth() / 2, Placement.messageTop(dc) - 4, HudPanel.TEXT);
         }
     }

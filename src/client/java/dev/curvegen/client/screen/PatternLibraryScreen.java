@@ -91,10 +91,6 @@ public class PatternLibraryScreen extends Screen {
             }
     }
 
-    /**
-     * Draws an "In use" tag that ends at {@code end} and returns where the row's name must end. Leaves the tag out
-     * when it would squeeze the name below 40 pixels, since the green bar and the tooltip still mark the row.
-     */
     static int drawInUse(GuiGraphicsExtractor ctx, Font font, int nameX, int end, int y) {
         String tag = tr("curvegen.patterns.in_use");
         int x = end - font.width(tag);
@@ -189,7 +185,6 @@ public class PatternLibraryScreen extends Screen {
         if (row >= scroll + visible()) scroll = row - visible() + 1;
     }
 
-    /** Focuses the field even when the screen opened from the keyboard, where vanilla would move focus to the next widget. */
     @Override
     protected void setInitialFocus() { setInitialFocus(search); }
 
@@ -243,7 +238,6 @@ public class PatternLibraryScreen extends Screen {
 
     private void use() {
         if (selected == null) return;
-        // Using the pattern already in use keeps it as it is.
         if (!inUse(selected)) onPick.accept(selected);
         minecraft.gui.setScreen(parent);
     }
@@ -254,7 +248,6 @@ public class PatternLibraryScreen extends Screen {
         return i < rows() ? i : -1;
     }
 
-    /** The rows' right edge, leaving room for the scrollbar inside the panel when the list scrolls. */
     private int rowRight() { return listX() + listW() - (rows() > visible() ? 6 : 0); }
     private int iconX(int k) { return rowRight() - 4 - (3 - k) * (ICON + 2); }
 
@@ -276,14 +269,12 @@ public class PatternLibraryScreen extends Screen {
 
     private static String dims(Pattern p) { return p.width + "×" + p.height; }
 
-    /** How many different blocks the pattern places, counted as the mix chooser counts them. */
     private static String blocks(Pattern p) {
         int n = 0;
         for (int k = 0; k < p.paletteSize(); k++) if (!p.cell(k).empty() && p.count(k) > 0) n++;
         return n == 1 ? tr("curvegen.paint.mix_count_one") : tr("curvegen.paint.mix_count", n);
     }
 
-    /** Whether painting already uses this pattern. With paint off, using the current pattern turns paint on. */
     static boolean inUse(Pattern p) {
         return S.paint.source == Paint.Source.PATTERN && p.sameCells(S.paint.pattern);
     }
@@ -306,7 +297,6 @@ public class PatternLibraryScreen extends Screen {
         int hover = rowAt(mx, my);
         Pattern target = hover >= 0 ? patternAt(hover) : selected != null ? selected : S.paint.pattern;
         picture.poll(with(target));
-        // The hint hides while the box has focus, so show it as a suggestion until the player types. The space clears the cursor.
         search.setSuggestion(query.isEmpty() && search.isFocused() ? " " + tr("curvegen.patterns.search") : null);
         super.extractRenderState(ctx);
         ctx.text(font, title, listX(), 10, 0xFFFFFFFF);
@@ -385,7 +375,6 @@ public class PatternLibraryScreen extends Screen {
             for (int k = 0; k < lines.size(); k++)
                 ctx.text(font, lines.get(k), (hx0 + hx1 - font.width(lines.get(k))) / 2, ty + 10 * k, colour, false);
             if (mx >= hx0 && mx < hx1 && my >= hy && my < hy1) {
-                // Without Chroma Studio a drop is refused, so don't invite one.
                 tip = dropProblem != null ? dropProblemTip : can ? tr("curvegen.patterns.drop_hint_tip") : tr("curvegen.paint.needs_chroma");
                 if (two.cut() && dropProblem == null) tip = hint + '\n' + '\n' + tip;
             }
@@ -407,7 +396,6 @@ public class PatternLibraryScreen extends Screen {
         }
         boolean again = patternAt(row) == selected;
         select(row);
-        // Return focus to the search box, so Enter uses the row instead of pressing a button clicked earlier.
         setFocused(search);
         if (doubled && again) use();
         return true;
@@ -453,7 +441,6 @@ public class PatternLibraryScreen extends Screen {
         }));
     }
 
-    /** A pattern name from a file name: its stem with dashes and underscores as spaces and a capital first letter. */
     private static String defaultName(String file) {
         int dot = file.lastIndexOf('.');
         String stem = (dot > 0 ? file.substring(0, dot) : file).replace('_', ' ').replace('-', ' ').replaceAll("\\s+", " ").trim();

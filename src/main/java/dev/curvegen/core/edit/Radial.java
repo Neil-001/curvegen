@@ -12,7 +12,6 @@ public final class Radial {
     public static final int LABEL_W = 80, LABEL_H = 24, MAX_WEDGES = 12, GAP = 8, SPOKE = 12, APART = 12;
     public static final int RING = 34, RING_MAX = 48, RING_IN = 14, FOOT = 40, HOTBAR = 25;
 
-    /** Reserves two lines for every wedge on the page, over the hotbar only on short screens. */
     public static int footerBottom(int height, int[][] at) {
         int low = 0;
         for (int[] a : at) low = Math.max(low, height / 2 + a[1] + LABEL_H);
@@ -41,17 +40,12 @@ public final class Radial {
 
     public static int ringHalf(double stretch, boolean round, int scale) { return ringHalf(stretch, round, scale, RING); }
 
-    /** The half width of a ring of {@code radius} GUI pixels drawn at {@code scale} pixels per GUI pixel. */
     public static int ringHalf(double stretch, boolean round, int scale, int radius) { return round ? radius * scale : (int) Math.ceil(radius * scale * stretch); }
 
     public static byte[] ring(int n, double stretch, boolean round) { return ring(n, stretch, round, 1); }
 
     public static byte[] ring(int n, double stretch, boolean round, int scale) { return ring(n, stretch, round, scale, RING); }
 
-    /**
-     * The wedge for each pixel of a ring of {@code radius} GUI pixels at {@code scale} pixels per GUI pixel, or -1 where nothing is
-     * drawn. Neighbouring wedges stay a GUI pixel or two apart at every scale.
-     */
     public static byte[] ring(int n, double stretch, boolean round, int scale, int radius) {
         int half = ringHalf(stretch, round, scale, radius), high = radius * scale, in = RING_IN * scale;
         byte[] out = new byte[2 * half * 2 * high];
@@ -95,10 +89,6 @@ public final class Radial {
         return new int[]{Math.max(40, Math.min(150, width / 2 - LABEL_W - 4)), Math.max(30, Math.min(110, height / 2 - LABEL_H - FOOT))};
     }
 
-    /**
-     * The label radii for a menu of {@code n} wedges, within the screen's {@link #radii}: the smallest circle that keeps the
-     * labels apart and {@link #GAP} clear of the ring, widened into an oval only where the screen is too short for it.
-     */
     public static int[] fit(int n, int rx, int ry) {
         for (int r = RING + LABEL_H / 2; ; r++) {
             int x = Math.min(rx, r - LABEL_W / 2), y = Math.min(ry, r - LABEL_H / 2);
@@ -106,18 +96,10 @@ public final class Radial {
         }
     }
 
-    /** Where a menu of {@code n} wedges puts its labels, relative to the screen's centre, and how large and how stretched its ring is. */
     public record Layout(int[][] at, int ring, double stretch) {}
 
-    /**
-     * A menu whose label edges all sit the same distance outside the ring along each wedge's middle. It is round where the
-     * screen has room, with the largest ring up to {@link #ringMax} and the smallest gap from {@link #SPOKE} that keeps the
-     * labels apart, and stretched sideways only as far as a short screen needs.
-     */
     public static Layout layout(int n, int width, int height) {
         int w = width / 2 - 4, h = height / 2 - FOOT, max = ringMax(n);
-        // Labels only move with the ring and gap's sum: try the largest ring with the smallest gap, then wider gaps.
-        // A crowded short screen lets labels sit closer together before it gives up the even gap.
         for (int apart : new int[]{APART, 2})
             for (int s = 100; s <= 300; s += 4) {
                 for (int out = max + SPOKE; out >= RING + SPOKE; out--) {
@@ -133,13 +115,8 @@ public final class Radial {
         return new Layout(labels(n, 0, 0, f[0], f[1]), ringFor(n, f[0], f[1]), stretch(f[0], f[1]));
     }
 
-    /** The largest ring for {@code n} wedges: menus with more wedges spread their labels further, so their ring fills more of the room. */
     public static int ringMax(int n) { return Math.clamp(7L * n, RING_MAX, 3 * RING_MAX / 2); }
 
-    /**
-     * Labels, relative to the centre, along the middle of each wedge, with each one's nearest point {@code gap} pixels outside
-     * a ring of radius {@code ring}, stretched sideways by {@code stretch}.
-     */
     public static int[][] around(int n, int ring, int gap, double stretch) {
         int[][] out = new int[n][];
         for (int k = 0; k < n; k++) {
@@ -159,13 +136,11 @@ public final class Radial {
         return out;
     }
 
-    /** How far the nearest point of a label centred here is from the centre, with sideways distance shrunk by {@code stretch}. */
     private static double reach(double cx, double cy, double stretch) {
         double nx = Math.max(Math.abs(cx) - LABEL_W / 2.0, 0), ny = Math.max(Math.abs(cy) - LABEL_H / 2.0, 0);
         return Math.hypot(nx / stretch, ny);
     }
 
-    /** The label under a point relative to the centre, or -1. */
     public static int labelAt(int[][] at, double x, double y) {
         for (int k = 0; k < at.length; k++)
             if (x >= at[k][0] && x < at[k][0] + LABEL_W && y >= at[k][1] && y < at[k][1] + LABEL_H) return k;
@@ -184,7 +159,6 @@ public final class Radial {
         return true;
     }
 
-    /** The ring's radius for labels at these radii: as large as {@link #RING_MAX} while it stays {@link #GAP} clear of them. */
     public static int ringFor(int n, int rx, int ry) {
         int radius = RING;
         while (radius < RING_MAX && ringClear(n, rx, ry, radius + 1)) radius++;

@@ -123,7 +123,6 @@ public class CurveScreen extends ControlScreen {
     private float zoom = 8, panX, panY;
     private int lastNx = -1, lastNy = -1;
 
-    /** A text label, greyed like its control while {@code on} is false. */
     private record Label(int x, int y, String text, BooleanSupplier on) {
         Label(int x, int y, String text) { this(x, y, text, () -> true); }
     }
@@ -150,13 +149,10 @@ public class CurveScreen extends ControlScreen {
     }
 
     private static final int M = 6, ROW = 22, ACCENT = 0xFF6EA0FF, CARD = 0xFF15181D, CARD_EDGE = 0xFF3A424D, BAND = 0xC00C0E11;
-    /** The control column is 150 wide at 427 pixels and grows on wider screens so names need less shortening. */
     private int panelW = 150;
     private static final int MODE_GAP = 6;
-    /** Low enough that the largest 2D shapes fit the preview at 427x240. */
     private static final float MIN_ZOOM = 0.25f;
     private int dividerX, dividerX2;
-    /** Whether the paint button fits under the preview. If not, the Blocks tab shows it beside Match instead. */
     private boolean paintInStrip;
     private int top() { return 33; }
     private int row(int n) { return top() + n * ROW; }
@@ -166,14 +162,12 @@ public class CurveScreen extends ControlScreen {
     private int cy1() { return height - 30; }
     private int py1() { return cy1() - 24; }
     private int stripY() { return cy1() - 22; }
-    /** Two fields with a short label between them, as in "x [from] to [to]": {first x, first width, label x, second x, second width}. */
     private int[] pair(int lead, int mid) {
         int w1 = (panelW - lead - mid + 1) / 2, w2 = panelW - lead - mid - w1;
         return new int[]{M + lead, w1, M + lead + w1 + 4, M + panelW - w2, w2};
     }
 
     private int half() { return (panelW - 4) / 2; }
-    /** The W and H fields of a 2D shape, laid out like the equation's size row. */
     private int[] sizeRow(int y) {
         int[] r = pair(12, 18);
         String w = tr("curvegen.screen.w");
@@ -210,9 +204,6 @@ public class CurveScreen extends ControlScreen {
             for (String n : names) tabsW += tw(n) + pad + 2;
             int icons = paintInStrip ? 0 : cogW + gap;
             if (M + tabsW + gap + (outlineIcon ? cogW : curveText + pad) + gap + icons + cogW + M <= width) break;
-            // A tight header first turns the Outline toggle into an icon beside the cog, so the tabs keep their padding.
-            // Paint, when the strip has no room for it, is always a palette icon there.
-            // Long translations then shrink the padding and the gaps around the dividers.
             if (pad > 6 || pad > 4 && outlineIcon) { pad -= 2; if (gap > 2) gap--; }
             else if (!outlineIcon) { outlineIcon = true; pad = 12; gap = 4; }
             else if (modeGap > 2) modeGap -= 2;
@@ -251,7 +242,6 @@ public class CurveScreen extends ControlScreen {
                     Tooltip.create(Component.translatable("curvegen.screen.which_face_of_a_block_its_colour_is_taken")), v -> S.topColours = v);
             strip.add(addRenderableWidget(face));
         }
-        // Outline joins the other preview controls when the strip has room, and stays in the header otherwise.
         int stripCurveW = curveText + p;
         boolean outlineInStrip = paintInStrip && viewUsed + 4 + stripCurveW + 8 + paintText + p <= room;
         AbstractWidget outline;
@@ -274,14 +264,12 @@ public class CurveScreen extends ControlScreen {
             paint.setTooltip(Tooltip.create(Component.translatable("curvegen.screen.paint_shortcut_tip")));
             strip.add(addRenderableWidget(paint));
         } else {
-            // An icon has no visible label, so its tooltip leads with the name and state.
             Component name = paintLabel(S.paint.source);
             PaintIcon paint = new PaintIcon(cogX - gap - cogW, 6, cogW, 20, name, () -> minecraft.gui.setScreen(new PaintScreen(this)));
             paint.setTooltip(Tooltip.create(CommonComponents.joinLines(name, Component.translatable("curvegen.screen.paint_shortcut_tip"))));
             addRenderableWidget(paint);
         }
         if (paintInStrip) {
-            // The strip spans the card: equal widths when every label fits, else shared spare width.
             int n = strip.size(), used = 4 * (n - 1), widest = 0;
             for (AbstractWidget w : strip) { used += w.getWidth(); widest = Math.max(widest, w.getWidth()); }
             int even = (room - 4 * (n - 1)) / n, spare = room - used, x = cx0() + 2;
@@ -329,11 +317,9 @@ public class CurveScreen extends ControlScreen {
         Component placeName = Component.translatable(back ? "curvegen.screen.back_to_shape" : "curvegen.screen.place");
         Component placeLabel = placeName;
         int[] actionTexts = {font.width(placeName), tw(tr("curvegen.screen.export")), tw(tr("curvegen.screen.done"))};
-        // Export and Done share a width. The primary button only widens itself, so "Back to shape" leaves them alone.
         int actionText = Math.max(actionTexts[1], actionTexts[2]), primaryText = Math.max(actionTexts[0], actionText);
         int bpad = 12, bgap = 4;
         boolean ownWidths = false;
-        // A little air between the Build button and the Depth label, which otherwise read as one control. It goes first when the row is full.
         int depthAir = 3;
         for (;;) {
             int left = M + orientText + bpad + bgap + depthAir + labelW + fieldW + bgap + replaceText + bpad + bgap + carveText + bpad;
@@ -344,11 +330,10 @@ public class CurveScreen extends ControlScreen {
                 bpad -= 2;
                 if (bgap > 2) bgap--;
             } else if (orientText == namedOrient) {
-                // Long translations drop the "Build:" prefix first. The tooltip and narration still name it.
                 orientText = Math.max(tw(tr("curvegen.screen.upright")), tw(tr("curvegen.screen.flat")));
             } else if (!ownWidths) {
                 ownWidths = true;
-                labelW--; // The label's last glyph already leaves a pixel before the depth field.
+                labelW--;
             } else if (back && placeLabel == placeName) {
                 placeLabel = Component.translatable("curvegen.screen.back_to_shape_short");
                 actionTexts[0] = font.width(placeLabel);
@@ -400,13 +385,11 @@ public class CurveScreen extends ControlScreen {
         addRenderableWidget(Button.builder(Component.translatable("curvegen.screen.done"), _ -> onClose()).bounds(bx + aw[0] + aw[1] + 2 * bgap, by, aw[2], 20).build());
     }
 
-    /** The paint button's label. Without paint it just opens the paint screen, since "OFF…" reads as cut off. */
     private static Component paintLabel(Paint.Source source) {
         if (source == Paint.Source.OFF) return Component.translatable("curvegen.paint.title").append("…");
         return Component.translatable("curvegen.screen.paint_button", PaintScreen.sourceName(source));
     }
 
-    /** The width, height and depth that blocks occupy, which can be smaller than the solver's padded grid.  Pass the settled result when paint opens holes, so removed edges leave the span. */
     private int[] extent(Object result) {
         if (result == extentFor) return extent;
         int[] lo = {Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE}, hi = {-1, -1, -1};
@@ -613,7 +596,6 @@ public class CurveScreen extends ControlScreen {
         bLWField = spin(M + 60, row(2), panelW - 60, 20, fmt(S.bLW), v -> { S.bLW = clampNum(v, 0.0625, 50, S.bLW); dirty = true; },
                 () -> S.bLW, 0.25, 0.0625, 50, () -> S.bMode == BzMode.LINE, false);
         updateBezierControls();
-        // On a short screen Add point shrinks to a + beside Snap, so the list keeps room for more than one point.
         boolean compact = (presetRowY() - 4 - row(5) - 13) / POINT_ROW < 3;
         int addW = compact ? 20 : panelW, listRow = compact ? 4 : 5;
         int snapW = compact ? panelW - addW - 4 : panelW;
@@ -627,7 +609,6 @@ public class CurveScreen extends ControlScreen {
         add.active = S.pts.size() < 10;
         add.setTooltip(add.active ? compact ? Tooltip.create(Component.translatable("curvegen.screen.add_point")) : null
                 : Tooltip.create(Component.translatable("curvegen.screen.a_curve_can_have_s_points_at_most", 10)));
-        // Each point row has its own remove button, so the 2D curve needs no separate Remove.
         addRenderableWidget(add);
         pointFields.clear();
         int n = S.pts.size(), fw = (panelW - 34) / 2, x0 = M + 14, x1 = x0 + fw + 2;
@@ -673,7 +654,6 @@ public class CurveScreen extends ControlScreen {
 
     private static final int POINT_ROW = 18;
 
-    /** Explains the numbered handles below the point list when there is room. */
     private void handleHint() {
         hint = tr("curvegen.screen.drag_the_numbered_handles_in_the_preview");
         hintY = listTop + Math.min(listCount, listVisible) * POINT_ROW + 2;
@@ -918,7 +898,6 @@ public class CurveScreen extends ControlScreen {
         }
     }
 
-    /** The Count list stops short of the card's edge to leave room for its more-below arrow. */
     private int countBottom() { return height - 38; }
 
     private void drawCount(GuiGraphicsExtractor ctx, int mx, int my) {
@@ -929,7 +908,6 @@ public class CurveScreen extends ControlScreen {
         for (CountRow r : countRows()) {
             if (r.header) y += 4;
             int h = r.header ? 14 : 17;
-            // Leave out a row that the bottom edge would cut so the list ends on a whole row.
             if (y + h <= top || y + h > bottom) { y += h; continue; }
             if (r.header) {
                 int c = r.dim ? 0xFF8C96A2 : 0xFFE4E9EF;
@@ -953,7 +931,6 @@ public class CurveScreen extends ControlScreen {
         if (countScroll > 0) ctx.fillGradient(x0, top, x1 + 1, top + 10, CARD, CARD & 0xFFFFFF);
         ctx.disableScissor();
         if (countContentH - countScroll > view) {
-            // A small arrow under the last whole row says the list goes on.
             int cx = (x0 + x1) / 2, ay = bottom + 2;
             for (int k = 0; k < 4; k++) ctx.fill(cx - 4 + k, ay + k, cx + 4 - k, ay + k + 1, 0xC0FFFFFF);
         }
@@ -1113,7 +1090,6 @@ public class CurveScreen extends ControlScreen {
                 new IntSupplier[]{() -> S.tW, () -> S.tH, () -> S.tD}, new IntConsumer[]{v -> S.tW = v, v -> S.tH = v, v -> S.tD = v},
                 new BooleanSupplier[]{ALWAYS, ALWAYS, ALWAYS}, null);
         int half = panelW / 2;
-        // Size each field from its label so longer translations keep a gap.
         int ringL = tw(tr("curvegen.screen.ring")) + 6, tubeL = tw(tr("curvegen.screen.tube")) + 6;
         label3(M, 1, tr("curvegen.screen.ring"));
         torusField(M + ringL, half - ringL - 3, () -> S.tRing, v -> Edit3D.setRing(S, v), tr("curvegen.screen.how_far_across_the_round_ring_is_changing_it"));
@@ -1320,9 +1296,7 @@ public class CurveScreen extends ControlScreen {
         return live3;
     }
 
-    /** Leaves out the control polygon or net, which the screen draws dashed in the handle colour as the 2D Bézier does. Wires sit {@code pad} cells from the points. */
     private List<double[]> outlineOnly(List<double[]> wires, int pad) {
-        // Go by the shape, not the tab: Blocks and Count rebuild the wireframe too.
         List<double[]> pts = S.gen == Gen.BEZIER3 ? S.pts3 : S.gen == Gen.SURFACE ? S.sPts : null;
         if (pts == null) return wires;
         List<double[]> out = new ArrayList<>();
@@ -1380,8 +1354,6 @@ public class CurveScreen extends ControlScreen {
             preview3.fit(shape.nx(), shape.ny(), shape.nz(), pad, cx0(), cy0() + 12, cx1(), py1());
             tighten3 = true;
         }
-        // Zoom onto the blocks once the solve for the current settings arrives, unless the player has moved the view since.
-        // Waiting for an idle worker stops an older solve of the same size from taking the zoom.
         Solver3.Result r = solved3 == null || job3 != null || dirty ? null : solved3.result;
         if (tighten3 && dragPoint < 0 && r != null && r.nx() == shape.nx() && r.ny() == shape.ny() && r.nz() == shape.nz()) {
             tighten3 = false;
@@ -1405,7 +1377,6 @@ public class CurveScreen extends ControlScreen {
 
     private int handle(int argb, int k) { return dragPoint >= 0 && k != dragPoint ? HandleMath.dimmed(argb) : argb; }
 
-    /** The 3D control net is brighter than the 2D one because it crosses lit blocks. */
     private static final int NET = 0xE08FB8FF;
 
     private void drawHandles3(GuiGraphicsExtractor ctx, int mx, int my) {
@@ -1428,13 +1399,11 @@ public class CurveScreen extends ControlScreen {
             ctx.fill(x - r, y - r, x + r + 1, y + r + 1, handle(0xFFFFFFFF, k));
             ctx.fill(x - r + 1, y - r + 1, x + r, y + r, handle(k == hover ? 0xFFFFB84D : 0xFF3F7BE0, k));
             if (grid) {
-                // Label the corners and the hovered handle with the row and column the point table uses; all of them crowd the net.
                 int row = k / S.sCols, col = k % S.sCols;
                 boolean corner = (row == 0 || row == S.sRows - 1) && (col == 0 || col == S.sCols - 1);
                 if (corner || k == hover) {
                     String rc = (k / S.sCols + 1) + "," + (k % S.sCols + 1);
                     int lw = font.width(rc), lx = x + r + 2, ly = y - r - 9;
-                    // Flip the label to the handle's other side where it would leave the preview.
                     if (lx + lw + 1 > cx1()) lx = x - r - 2 - lw;
                     if (ly - 1 < cy0() + 12) ly = y + r + 2;
                     ctx.fill(lx - 1, ly - 1, lx + lw + 1, ly + 8, handle(0xA0000000, k));
@@ -1457,7 +1426,6 @@ public class CurveScreen extends ControlScreen {
             if (k >= 0) {
                 double[] p = pts.get(k), s = preview3.cam.project(p[0], p[1], p[2]);
                 dragPoint = k;
-                // The grab offset is in screen space, so a pending zoom would make the point jump.
                 tighten3 = false;
                 grab = new double[]{s[0] - mx, s[1] - my, s[2]};
                 if (k < pointScroll || k >= pointScroll + listVisible) { pointScroll = Math.max(0, k - listVisible / 2); relist = true; }
@@ -1511,7 +1479,6 @@ public class CurveScreen extends ControlScreen {
         }
     }
 
-    /** The Outline toggle as an icon, for a header too tight for its label. Its name and state stay in the narration and tooltip. */
     private static final class OutlineIcon extends AbstractButton {
         private boolean on;
         private final Consumer<Boolean> set;
@@ -1523,7 +1490,6 @@ public class CurveScreen extends ControlScreen {
             tip();
         }
 
-        /** Leads with the name and state, which the icon itself doesn't show. */
         private void tip() { setTooltip(Tooltip.create(CommonComponents.joinLines(name(on), Component.translatable("curvegen.screen.outline_tip")))); }
 
         void flip() {
@@ -1538,7 +1504,6 @@ public class CurveScreen extends ControlScreen {
         @Override
         public void onPress(InputWithModifiers input) { flip(); }
 
-        /** Scrolling flips it, as it does the labelled toggle. */
         @Override
         public boolean mouseScrolled(double mx, double my, double sx, double sy) {
             if (sy == 0) return false;
@@ -1549,7 +1514,6 @@ public class CurveScreen extends ControlScreen {
         @Override
         protected void extractContents(GuiGraphicsExtractor ctx) {
             extractDefaultSprite(ctx);
-            // A small ellipse in the outline's colour when on, grey when off.
             int c = !active ? 0xFF6A7079 : on ? PreviewTexture.CURVE : 0xFF8A919B, cx = getX() + width / 2, cy = getY() + height / 2;
             for (int a = 0; a < 48; a++) {
                 double t = a * Math.PI / 24;
@@ -1562,7 +1526,6 @@ public class CurveScreen extends ControlScreen {
         protected void updateWidgetNarration(NarrationElementOutput builder) { defaultButtonNarrationText(builder); }
     }
 
-    /** The paint shortcut as a palette icon, for a header beside a strip too narrow for it. */
     private static final class PaintIcon extends AbstractButton {
         private static final String[] PALETTE = {
                 "...#####...",
@@ -1645,7 +1608,6 @@ public class CurveScreen extends ControlScreen {
     private static final class TabButton extends AbstractButton {
         private final boolean selected, familyOn;
         private final Runnable action;
-        /** Marks the shape that the Blocks and Count tabs describe. */
         boolean shape;
         TabButton(int x, int y, int w, int h, Component name, boolean selected, Runnable action) { this(x, y, w, h, name, selected, false, action); }
 
@@ -1666,7 +1628,6 @@ public class CurveScreen extends ControlScreen {
             if (selected) {
                 ctx.fill(x + 1, y + 1, x + width - 1, y + height - 1, 0x503F7BE0);
                 ctx.fill(x + 1, y + height - 3, x + width - 1, y + height - 1, ACCENT);
-                // The open tab skips the highlighted sprite, so mark keyboard focus with a white frame instead.
                 if (isFocused() && !Minecraft.getInstance().getLastInputType().isMouse()) ctx.outline(x, y, width, height, 0xFFFFFFFF);
             } else if (shape) {
                 ctx.fill(x + 1, y + height - 2, x + width - 1, y + height - 1, ACCENT);
@@ -1755,7 +1716,6 @@ public class CurveScreen extends ControlScreen {
 
     private void fitView() {
         if (result == null) return;
-        // Keep a margin so end blocks of a wide curve stay clear of the card edge, unless the shape needs the room to fit.
         float cw = cx1() - cx0() - 24, ch = py1() - cy0() - 12 - 16, fit = Math.min(cw / result.nx(), ch / result.ny());
         if (fit < 0.5f) fit = Math.min((cw + 16) / result.nx(), (ch + 6) / result.ny());
         zoom = Math.max(MIN_ZOOM, Math.min(64f, fit));
@@ -1838,9 +1798,7 @@ public class CurveScreen extends ControlScreen {
             int[] e = extent(shown != null && shown.settled() != null ? shown.settled() : result);
             full = tr("curvegen.screen.status_2d", total, e[0], e[1], String.format(java.util.Locale.ROOT, "%.2f", result.err()), String.format(java.util.Locale.ROOT, "%.1f", pct));
             line = tr("curvegen.screen.status_2d_short", total, e[0], e[1], String.format(java.util.Locale.ROOT, "%.1f", pct));
-            // Drop the span before the percentage when the line is too narrow; the tooltip keeps both.
             if (tw(decorate2(line)) > x1 - x0 - 6) line = tr("curvegen.screen.status_2d_compact", total, String.format(java.util.Locale.ROOT, "%.1f", pct));
-            // The floor prefix goes before the percentage would.
             if (result.floor() && tw(tr("curvegen.screen.status_above", line)) <= x1 - x0 - 6) line = tr("curvegen.screen.status_above", line);
             if (job != null) line = tr("curvegen.screen.status_updating", line);
         }
@@ -1856,7 +1814,6 @@ public class CurveScreen extends ControlScreen {
         }
     }
 
-    /** The 2D status line with the prefix and suffix it is drawn with. */
     private String decorate2(String line) {
         if (result.floor()) line = tr("curvegen.screen.status_above", line);
         return job != null ? tr("curvegen.screen.status_updating", line) : line;
@@ -1915,13 +1872,11 @@ public class CurveScreen extends ControlScreen {
 
     private void dashedLine(GuiGraphicsExtractor ctx, float x1, float y1, float x2, float y2) { dashedLine(ctx, x1, y1, x2, y2, 0xAA6EA0FF); }
 
-    /** Dots every 3 pixels in pairs. Clips to the preview first, so a far-off point cannot make the loop huge. */
     private void dashedLine(GuiGraphicsExtractor ctx, float x1, float y1, float x2, float y2, int argb) {
         double dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy);
         if (!Double.isFinite(len)) return;
         double[] t = {0, 1};
         if (!clip(-dx, x1 - cx0(), t) || !clip(dx, cx1() - 1 - x1, t) || !clip(-dy, y1 - (cy0() + 12), t) || !clip(dy, py1() - 1 - y1, t)) return;
-        // Step along the clipped part only, which the preview bounds. The dash phase still counts from the segment's start.
         double start = t[0] * len, clipped = (t[1] - t[0]) * len, off = (3 - start % 3) % 3;
         double ux = len == 0 ? 0 : dx / len, uy = len == 0 ? 0 : dy / len, sx = x1 + dx * t[0], sy = y1 + dy * t[0];
         int phase = (int) (Math.ceil(start / 3) % 4);
@@ -1934,7 +1889,6 @@ public class CurveScreen extends ControlScreen {
         }
     }
 
-    /** One Liang-Barsky step: narrows {@code t} to where {@code p * t <= q}. */
     private static boolean clip(double p, double q, double[] t) {
         if (p == 0) return q >= 0;
         double r = q / p;

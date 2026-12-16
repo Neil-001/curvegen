@@ -38,12 +38,9 @@ class ImagePatternScreen extends ControlScreen {
 
     private int w() { return Math.min(W, width - 12); }
     private int x0() { return (width - w()) / 2; }
-    /** The preview's height in the box, which follows the picture's shape. */
     private int previewH() { return Math.max(1, PREVIEW * image.height / Math.max(image.width, image.height)); }
-    /** Tall enough for the right column's two-line note, or for a tall picture's preview, above the buttons. */
     private int h() { return Math.max(180, 76 + previewH()); }
     private int y0() { return (height - h()) / 2; }
-    /** The labels' row under the title band. */
     private int top() { return y0() + NameDialogScreen.HEADER + 8; }
     private int colX() { return x0() + 20 + PREVIEW; }
     private int colW() { return w() - 30 - PREVIEW; }
@@ -75,7 +72,6 @@ class ImagePatternScreen extends ControlScreen {
         refresh();
     }
 
-    /** Focuses the field even when the screen opened from the keyboard, where vanilla would move focus to the next widget. */
     @Override
     protected void setInitialFocus() { setInitialFocus(name); }
 
@@ -93,7 +89,6 @@ class ImagePatternScreen extends ControlScreen {
         save.setMessage(Component.translatable(taken ? "curvegen.capture.replace" : "curvegen.screen.save"));
     }
 
-    /** Draws a pattern as large as fits in the box, keeping its shape and centring it. */
     private static void drawFitted(GuiGraphicsExtractor ctx, Pattern p, int x, int y, int w, int h) {
         double scale = Math.min((double) w / p.width, (double) h / p.height);
         int dw = Math.max(1, (int) Math.round(p.width * scale)), dh = Math.max(1, (int) Math.round(p.height * scale));
@@ -141,7 +136,6 @@ class ImagePatternScreen extends ControlScreen {
             tip = first(tip, line(ctx, size, cx, y + 66, colW(), PatternLibraryScreen.MUTED, mx, my));
         }
         tip = first(tip, line(ctx, tr("curvegen.image.source", image.width, image.height), cx, y + 78, colW(), PatternLibraryScreen.MUTED, mx, my));
-        // Without a warning, the note's lines give a tip so the space above the buttons isn't empty.
         String shown = note != null ? note : tr("curvegen.image.hint");
         TwoLines two = TwoLines.of(font, shown, colW());
         int colour = note == null ? PatternLibraryScreen.MUTED : noteOk ? 0xFFE0C07A : PatternLibraryScreen.ERROR;
@@ -151,7 +145,6 @@ class ImagePatternScreen extends ControlScreen {
         if (tip != null) ctx.setTooltipForNextFrame(font.split(Component.literal(tip), 220), mx, my);
     }
 
-    /** Draws one line, shortened with "…" to fit, and returns the whole text for a tooltip when it was cut and is hovered. */
     private String line(GuiGraphicsExtractor ctx, String text, int x, int y, int w, int colour, int mx, int my) {
         String shown = TwoLines.clip(font, text, w);
         ctx.text(font, shown, x, y, colour, false);

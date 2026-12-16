@@ -34,7 +34,6 @@ public class SettingsScreen extends ControlScreen {
     private record Card(int x, int y, int h, String heading) {}
     private final List<Label> labels = new ArrayList<>();
     private final List<Card> cards = new ArrayList<>();
-    /** A number field whose text is unapplied when it isn't a number in range, or a whole number where one is needed. */
     private record NumberField(EditBox field, double min, double max, boolean integer) {
         boolean unapplied() {
             try {
@@ -168,7 +167,6 @@ public class SettingsScreen extends ControlScreen {
     }
 
     private <T> void choice(String label, String tip, List<T> values, T initial, Function<T, Component> names, Consumer<T> onChange) {
-        // A tooltip from the builder survives value changes; setTooltip alone is reset on each cycle.
         CycleButton<T> b = CycleButton.builder(names, initial).withValues(values).displayOnlyValue()
                 .withTooltip(_ -> Tooltip.create(Component.literal(tip)))
                 .create(controlX(), rowY, controlW, 20, Component.literal(label), (_, v) -> onChange.accept(v));
@@ -201,7 +199,6 @@ public class SettingsScreen extends ControlScreen {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor ctx) {
-        // Text the setting ignored, such as a cleared field, also counts as a change that Reset can undo.
         boolean changed = !ModSettings.write().equals(defaults) || numbers.stream().anyMatch(NumberField::unapplied);
         reset.active = changed;
         reset.setTooltip(Tooltip.create(Component.translatable(changed

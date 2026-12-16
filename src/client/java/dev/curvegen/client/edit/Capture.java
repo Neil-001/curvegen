@@ -174,7 +174,6 @@ public final class Capture {
 
     public static void renderHud(GuiGraphicsExtractor dc) {
         renderCaptureHud(dc);
-        // Last, so the size labels never cover an error such as an area that is too big.
         if (isActive()) Placement.renderMessage(dc);
     }
 

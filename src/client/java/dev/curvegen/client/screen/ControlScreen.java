@@ -235,7 +235,6 @@ abstract class ControlScreen extends Screen {
                 }
             }
         boolean handled = super.mouseClicked(event, doubled);
-        // A control whose callback rebuilt the screen is gone, but the click still focused it. Keys must not reach it.
         if (getFocused() != null && !children().contains(getFocused())) setFocused(null);
         return handled;
     }

@@ -45,7 +45,6 @@ public class NameDialogScreen extends Screen {
         this.optionLabel = optionLabel; this.optionTip = optionTip;
     }
 
-    /** Greys out the confirm button while the name still matches the initial one, as for a rename. */
     public NameDialogScreen requireChange() {
         requireChange = true;
         return this;
@@ -94,7 +93,6 @@ public class NameDialogScreen extends Screen {
             state = new Check(false, state.confirmLabel(), tr("curvegen.screen.type_a_different_name_to_rename"));
         confirm.active = state.allowed();
         confirm.setMessage(Component.literal(state.confirmLabel()));
-        // The note line can clip in longer languages, so the button always carries the full note.
         confirm.setTooltip(state.note() == null ? null : Tooltip.create(Component.literal(state.note())));
     }
 
@@ -107,9 +105,7 @@ public class NameDialogScreen extends Screen {
     @Override
     public boolean keyPressed(KeyEvent event) {
         if (event.repeat() && event.isSelection()) return true;
-        // Enter on a button or the option should press it, not submit the dialog.
         if (event.isConfirmation() && (getFocused() == null || getFocused() == field)) {
-            // A field reached by arrow keys isn't editing yet, and Enter starts editing it first.
             if (getFocused() == field && field.keyPressed(event)) return true;
             submit();
             return true;
@@ -146,18 +142,15 @@ public class NameDialogScreen extends Screen {
     static void prepareParent(Screen parent, int width, int height) {
         if (parent == null) return;
         if (parent.width != width || parent.height != height) parent.resize(width, height);
-        // A focused parent widget can show its tooltip even with the mouse hidden.
         parent.clearFocus();
     }
 
-    /** Draws the parent screen dimmed behind a modal panel with a title band, and starts the modal's stratum. */
     static void frame(GuiGraphicsExtractor ctx, Screen parent, Font font, int width, int height, int x, int y, int w, int h, Component title, int band) {
         frame(ctx, parent, font, width, height, x, y, w, h, title, band, true);
     }
 
     static void frame(GuiGraphicsExtractor ctx, Screen parent, Font font, int width, int height, int x, int y, int w, int h, Component title, int band, boolean dim) {
         if (parent != null) {
-            // The opening click can refocus its button after the dialog has initialized.
             if (parent.getFocused() != null) parent.clearFocus();
             ctx.extractWithoutMouse(() -> {
                 parent.extractBackground(ctx);

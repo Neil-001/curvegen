@@ -35,7 +35,6 @@ public class MixChooserScreen extends Screen {
     private record Row(String text, boolean heading, Mix mix, Pattern pattern) {
         static Row of(Mix m) { return new Row(null, false, m, null); }
     }
-    /** Every row, and the rows that match the search. */
     private final List<Row> all = new ArrayList<>(), rows = new ArrayList<>();
     private EditBox search;
     private String query = "";
@@ -68,7 +67,6 @@ public class MixChooserScreen extends Screen {
         refilter();
     }
 
-    /** Keeps the rows whose name matches the search, with their section headings. */
     private void refilter() {
         rows.clear();
         String q = query.strip().toLowerCase(Locale.ROOT);
@@ -84,7 +82,6 @@ public class MixChooserScreen extends Screen {
             }
             if (rows.isEmpty()) rows.add(new Row(tr("curvegen.paint.mix_no_match"), false, null, null));
         }
-        // Never act on a hidden row: follow the search to its first match, or select nothing.
         if (selectedRow() < 0) {
             selected = null;
             for (Row row : rows) if (row.mix != null) { selected = row.mix; break; }
@@ -93,7 +90,6 @@ public class MixChooserScreen extends Screen {
         refreshUse();
     }
 
-    /** Adds a chooser's Use and Cancel buttons, right-aligned to {@code right}, and returns Use. */
     static AbstractButton addButtons(Consumer<AbstractButton> add, Font font, int right, int y, Runnable use, Runnable cancel) {
         int cw = Math.max(60, font.width(tr("curvegen.screen.cancel")) + 20), uw = Math.max(60, font.width(tr("curvegen.screen.use")) + 20);
         AbstractButton useButton = new AccentButton(right - cw - 4 - uw, y, uw, Component.translatable("curvegen.screen.use"), AccentButton.PRIMARY, use);
@@ -102,7 +98,6 @@ public class MixChooserScreen extends Screen {
         return useButton;
     }
 
-    /** Whether Enter should use the selected row rather than press a focused button. */
     static boolean confirms(Screen screen, KeyEvent event) {
         return event.isConfirmation() && !(screen.getFocused() instanceof AbstractButton);
     }
@@ -136,11 +131,9 @@ public class MixChooserScreen extends Screen {
 
     private int listW() { return Math.min(320, width - 2 * M); }
     private int listX() { return (width - listW()) / 2; }
-    /** Sized for every row, so the panel keeps its height while the search narrows the list. */
     private int visible() { return Math.max(1, Math.min(all.size(), (height - 32 - SEARCH - TOP) / ROW)); }
     private int listTop() { return top() + SEARCH; }
     private int listBottom() { return listTop() + visible() * ROW; }
-    /** The search box's top. Centres a short list with its title, search box and buttons. */
     private int top() { return Math.max(TOP, (height - visible() * ROW - SEARCH - 26 + 16) / 2); }
 
     @Override
@@ -157,7 +150,6 @@ public class MixChooserScreen extends Screen {
         if (row >= scroll + visible()) scroll = row - visible() + 1;
     }
 
-    /** Focuses the field even when the screen opened from the keyboard, where vanilla would move focus to the next widget. */
     @Override
     protected void setInitialFocus() { setInitialFocus(search); }
 
@@ -175,7 +167,6 @@ public class MixChooserScreen extends Screen {
     }
 
     private void use() {
-        // Using the mix already in use keeps it as it is.
         if (!selected.equals(CurveGenClient.SETTINGS.paint.mix)) onPick.accept(selected);
         onClose();
     }
@@ -202,7 +193,6 @@ public class MixChooserScreen extends Screen {
     @Override
     public void extractRenderState(GuiGraphicsExtractor ctx) {
         int mx = ctx.mouseX(), my = ctx.mouseY();
-        // The hint hides while the box has focus, so show it as a suggestion until the player types. The space clears the cursor.
         search.setSuggestion(query.isEmpty() && search.isFocused() ? " " + tr("curvegen.paint.mix_search") : null);
         super.extractRenderState(ctx);
         ctx.text(font, title, listX() - 2, top() - 16, 0xFFFFFFFF);
@@ -259,7 +249,6 @@ public class MixChooserScreen extends Screen {
         if (row < 0 || rows.get(row).mix == null || event.button() != InputConstants.MOUSE_BUTTON_LEFT) return false;
         boolean again = rows.get(row).mix.equals(selected);
         select(row);
-        // Return focus to the search box, so Enter uses the row instead of pressing a button clicked earlier.
         setFocused(search);
         if (doubled && again) use();
         return true;

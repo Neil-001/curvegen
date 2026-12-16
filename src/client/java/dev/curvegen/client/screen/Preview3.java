@@ -75,15 +75,9 @@ final class Preview3 implements AutoCloseable {
         cam.tx -= pad; cam.ty -= pad; cam.tz -= pad;
     }
 
-    /**
-     * Zooms a fitted view onto what is drawn, the occupied cells and the guide lines, instead of
-     * the grid's box, whose projected corners leave round shapes small. The grid uses the mesh's padding;
-     * handles, which may be null, use the camera's own coordinates.
-     */
     void tighten(short[] grid, int nx, int ny, int nz, int air, List<double[]> handles, int x0, int y0, int x1, int y1) {
         double[] b = {Double.POSITIVE_INFINITY, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY, Double.NEGATIVE_INFINITY};
         Orbit v = shifted(cam, meshPad);
-        // Each column's lowest and highest cells bound everything between them.
         for (int z = 0; z < nz; z++)
             for (int x = 0; x < nx; x++) {
                 int lo = -1, hi = -1;

@@ -50,7 +50,6 @@ public class PaintScreen extends ControlScreen {
     private int pw, pitch, h, fieldW, rightW, statusRow, cardBottom = -1;
     private record Label(int x, int y, String text, String full, boolean active) {}
     private final List<Label> labels = new ArrayList<>();
-    /** Locked number fields, whose bright frames would otherwise look editable. */
     private final List<EditBox> locked = new ArrayList<>();
     private int swatchY = -1;
     private boolean swatchActive;
@@ -226,7 +225,6 @@ public class PaintScreen extends ControlScreen {
         return 8;
     }
 
-    /** Disabled rows keep the label they would have with paint on, so the off tip comes first only while it applies. */
     private String why(boolean on, String offTip, String key) {
         return on ? tr(key) : offTip + '\n' + '\n' + tr(key);
     }

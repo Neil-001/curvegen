@@ -71,7 +71,6 @@ public class GradientChooserScreen extends Screen {
     private int listX() { return (width - listW()) / 2; }
     private int visible() { return Math.max(1, Math.min(Math.max(rows.size(), 2), (height - 32 - TOP) / ROW)); }
     private int listBottom() { return top() + visible() * ROW; }
-    /** Centres a short list, its title and its buttons. */
     private int top() { return Math.max(TOP, (height - visible() * ROW - 26 + 16) / 2); }
 
     @Override
@@ -83,10 +82,6 @@ public class GradientChooserScreen extends Screen {
         if (row >= scroll + visible()) scroll = row - visible() + 1;
     }
 
-    /**
-     * Focuses nothing, so Enter uses the selected row. When the screen opens from the keyboard, vanilla would focus
-     * the first active button, where Enter would press it instead.
-     */
     @Override
     protected void setInitialFocus() { }
 
@@ -99,7 +94,6 @@ public class GradientChooserScreen extends Screen {
 
     private void use() {
         if (selected == null) return;
-        // Using the gradient already in use keeps it as it is.
         if (!selected.equals(CurveGenClient.SETTINGS.paint.gradient)) onPick.accept(selected);
         onClose();
     }
@@ -170,7 +164,6 @@ public class GradientChooserScreen extends Screen {
         if (row < 0 || event.button() != InputConstants.MOUSE_BUTTON_LEFT) return false;
         boolean again = rows.get(row).equals(selected);
         select(row);
-        // Clear focus, so Enter uses the row instead of pressing a button clicked earlier.
         setFocused(null);
         if (doubled && again) use();
         return true;

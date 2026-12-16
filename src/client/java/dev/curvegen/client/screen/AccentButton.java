@@ -7,7 +7,6 @@ import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.input.InputWithModifiers;
 import net.minecraft.network.chat.Component;
 
-/** A solid action button with a white outline on hover or focus. */
 final class AccentButton extends AbstractButton {
     static final int[] PRIMARY = {0xFF2F5E9E, 0xFF3F72BE, 0xFF22446F, 0xFF0E1A2B};
     static final int[] SECONDARY = {0xFF3A424D, 0xFF505C6B, 0xFF293039, 0xFF14171B};

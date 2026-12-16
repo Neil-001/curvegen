@@ -265,7 +265,6 @@ public class PresetsScreen extends ControlScreen {
         lastMouseX = mx;
         lastMouseY = my;
         if (mx != keyMouseX || my != keyMouseY) keyMouseX = keyMouseY = Integer.MIN_VALUE;
-        // After arrow keys, a resting pointer shouldn't keep previewing the row under it.
         int hr = mx == keyMouseX && my == keyMouseY ? -1 : rowAt(mx, my);
         hovered = hr >= 0 ? shown.get(hr) : null;
         loadButton.active = selected != null;
@@ -443,7 +442,6 @@ public class PresetsScreen extends ControlScreen {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
-        // Enter loads only from the search box or the list, so it still presses a focused button.
         if (event.isConfirmation() && selected != null && (getFocused() == null || getFocused() == search)) {
             if (getFocused() == search && search.keyPressed(event)) return true;
             load(selected);
@@ -475,7 +473,6 @@ public class PresetsScreen extends ControlScreen {
             select(null);
             hovered = lastClicked = textureFor = null;
             pictureFor = null;
-            // Rendering the list behind the confirmation can start another preview.
             cancelOtherPreviews(null);
             jobs.entrySet().removeIf(e -> {
                 if (e.getKey().preset() != p) return false;

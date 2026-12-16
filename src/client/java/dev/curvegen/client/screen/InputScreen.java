@@ -76,14 +76,12 @@ public class InputScreen extends ControlScreen {
     private static String problem(String text, Range range) {
         double v = parse(text);
         if (!Double.isFinite(v)) return tr("curvegen.screen.enter_a_number");
-        // Show the typed value because formatting the parsed number could round or saturate it.
         if (v > range.max) return tr("curvegen.screen.s_is_more_than_s", text.trim(), fmt(range.max));
         if (v < range.min) return tr("curvegen.screen.s_is_less_than_s", text.trim(), fmt(range.min));
         if (range.whole && v != Math.rint(v)) return tr("curvegen.screen.use_a_whole_number");
         return null;
     }
 
-    /** Ignores the key that opened this box while it is still held, so its repeats don't type. A key already up is not ignored. */
     public InputScreen ignoring(KeyMapping key) {
         InputConstants.Key k = InputConstants.getKey(key.saveString());
         held = k.getType() == InputConstants.Type.KEYBOARD && InputConstants.isKeyDown(k.getValue()) ? key : null;
@@ -115,7 +113,6 @@ public class InputScreen extends ControlScreen {
         field = new EditBox(font, x + step, y0() + HEADER + 8, room - 2 * step, 20, title) {
             @Override
             protected void extractTooltipForNextRenderPass(GuiGraphicsExtractor ctx) {
-                // Vanilla places field help on top of the validation message, including while typing after Tab.
                 if (help != null && isHighlighted()) {
                     ctx.setTooltipForNextFrame(font, help.toCharSequence(minecraft),
                             (width, _, _, _, w, h) -> new Vector2i((width - w) / 2, Math.max(6, y0() - h - 10)),
@@ -163,7 +160,6 @@ public class InputScreen extends ControlScreen {
         }
     }
 
-    /** Vanilla's keyboard opening would move the focus to the first widget, so the field keeps it here. */
     @Override
     protected void setInitialFocus() { setInitialFocus(field); }
 
@@ -172,7 +168,6 @@ public class InputScreen extends ControlScreen {
         field.setValue(fmt(range.whole ? Math.round(v) : v));
     }
 
-    /** The wheel steps the value anywhere along the row of the field and its step buttons. */
     @Override
     public boolean mouseScrolled(double mx, double my, double h, double v) {
         if (range != null && v != 0 && mx >= minus.getX() && mx < plus.getRight() && my >= field.getY() && my < field.getBottom()) {
@@ -185,12 +180,10 @@ public class InputScreen extends ControlScreen {
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubled) {
         boolean used = super.mouseClicked(event, doubled);
-        // Clicking a step button would focus it, but typing should still reach the field.
         if (range != null && (getFocused() == minus || getFocused() == plus)) setFocused(field);
         return used;
     }
 
-    /** The typed value for the step buttons to start from, kept within the range when it is out of range or unreadable. */
     private double current() {
         double v = parse(field.getValue());
         return Math.clamp(Double.isFinite(v) ? v : 0, range.min, range.max);
@@ -206,7 +199,6 @@ public class InputScreen extends ControlScreen {
     @Override
     public boolean keyPressed(KeyEvent event) {
         if (held != null && held.matches(event)) return true;
-        // Enter and the arrows belong to the field; a button reached with Tab handles its own keys.
         boolean onField = getFocused() == null || getFocused() == field;
         if (onField && event.isConfirmation()) { submit(); return true; }
         if (onField && range != null && (event.isUp() || event.isDown())) { nudge(event.isUp() ? 1 : -1); return true; }

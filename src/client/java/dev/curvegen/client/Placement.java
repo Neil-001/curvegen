@@ -68,7 +68,6 @@ public final class Placement {
         if (!sending) REPLIES.other(command);
     }
 
-    /** Hides the server's replies to fallback commands and shows the mod's own overlay messages on its band instead. */
     public static boolean hidesFeedback(Component message, boolean overlay) {
         if (!overlay) return hides(REPLIES, message);
         if (!(message.getContents() instanceof TranslatableContents t) || !t.getKey().startsWith("curvegen.")) return false;
@@ -203,7 +202,6 @@ public final class Placement {
     private static Component message;
     private static long messageAt;
 
-    /** Shows a one-line message above the hotbar on a dark band and reads it to the narrator. */
     public static void say(Component t) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
@@ -213,13 +211,11 @@ public final class Placement {
         mc.getNarrator().saySystemQueued(t);
     }
 
-    /** Long translations wrap upwards onto a second or third line rather than losing their ending. */
     private static List<FormattedCharSequence> messageLines(GuiGraphicsExtractor dc, Font font) {
         List<FormattedCharSequence> lines = font.split(Component.literal(message.getString()), dc.guiWidth() - 24);
         return lines.size() > 3 ? lines.subList(0, 3) : lines;
     }
 
-    /** The top of the message band, or of a one-line band when none shows, so labels above it never overlap it. */
     public static int messageTop(GuiGraphicsExtractor dc) {
         int lines = message == null ? 1 : Math.max(1, messageLines(dc, Minecraft.getInstance().font).size());
         return dc.guiHeight() - 66 - lines * 10;

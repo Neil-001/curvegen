@@ -202,7 +202,6 @@ public class RadialScreen extends Screen {
 
     private int hovered(double mx, double my) {
         boolean round = ModSettings.radialRound;
-        // A label picks its own wedge even where a squeezed layout puts it across a neighbour's angle.
         int label = Radial.labelAt(layout().at(), mx - width / 2, my - height / 2);
         if (label >= 0) return label;
         return Radial.wedgeAt(mx - Radial.centre(width, round), my - Radial.centre(height, round), wedges.size(), Radial.RING_IN, stretch(), round);
@@ -289,7 +288,6 @@ public class RadialScreen extends Screen {
     private double ringStretch;
     private boolean ringRound;
 
-    /** Marks the pixels of the ring's box that belong to the hub, which keeps the wedges' gap from them. */
     private static boolean[] hub(double stretch, boolean round, int scale, int radius) {
         int half = Radial.ringHalf(stretch, round, scale, radius), w = 2 * half, high = radius * scale;
         boolean[] out = new boolean[w * 2 * high];
@@ -301,7 +299,6 @@ public class RadialScreen extends Screen {
         return out;
     }
 
-    /** Draws × or ← in pixels around the hub's centre, symmetric about it so it sits centred at every scale. */
     private static void glyph(GuiGraphicsExtractor ctx, boolean back, int scale, int color) {
         int h = scale * 3 / 4, a = (back ? 5 : 4) * scale;
         if (!back) {
@@ -354,7 +351,6 @@ public class RadialScreen extends Screen {
         for (int k = 0; k < n; k++) {
             Wedge w = wedges.get(k);
             if (w.icon == null) continue;
-            // Picking measures angles in the stretched layout, so on a round ring the icon follows that direction and checks the slice it really gets.
             double a = 2 * Math.PI * k / n, spread = Math.PI / n, x = stretch() * Math.sin(a), y = -Math.cos(a), len = round ? Math.hypot(x, y) : 1;
             double slice = round ? Math.atan2(stretch() * Math.sin(a + spread), Math.cos(a + spread)) - Math.atan2(stretch() * Math.sin(a - spread), Math.cos(a - spread)) : 2 * spread;
             if (Math.abs(Math.IEEEremainder(slice, 2 * Math.PI)) * mid < 22 && n > 1) continue;

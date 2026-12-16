@@ -186,7 +186,6 @@ public final class Hologram {
         if (cx > x1) quad(pose, vc, shade(color, 5), d, b, c, d, e, c, d, e, f, d, b, f);
     }
 
-    /** Darkens a face by its direction as the game shades blocks, so flat colours still read as solid shapes. */
     private static int shade(int argb, int side) {
         float f = switch (side) { case 0 -> 0.55f; case 1 -> 1f; case 2, 3 -> 0.82f; default -> 0.68f; };
         return ARGB.color(ARGB.alpha(argb), Math.round(ARGB.red(argb) * f), Math.round(ARGB.green(argb) * f), Math.round(ARGB.blue(argb) * f));

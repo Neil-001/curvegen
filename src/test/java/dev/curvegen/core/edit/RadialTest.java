@@ -386,7 +386,6 @@ class RadialTest {
                         assertFalse(at[k][0] < at[j][0] + Radial.LABEL_W && at[j][0] < at[k][0] + Radial.LABEL_W
                                 && at[k][1] < at[j][1] + Radial.LABEL_H && at[j][1] < at[k][1] + Radial.LABEL_H, where);
                 }
-                // Every label sits the same distance outside the ring, give or take rounding.
                 assertTrue(lo >= Radial.SPOKE - 1.5 && hi - lo <= 1.5, where + " " + lo + ".." + hi);
             }
         for (int n = 1; n <= 8; n++) assertEquals(1, Radial.layout(n, 640, 360).stretch(), "" + n);
