@@ -48,7 +48,10 @@ public final class Radial {
 
     public static byte[] ring(int n, double stretch, boolean round, int scale) { return ring(n, stretch, round, scale, RING); }
 
-    /** The wedge for each pixel of a ring of {@code radius} GUI pixels at {@code scale} pixels per GUI pixel, or -1 where nothing is drawn. */
+    /**
+     * The wedge for each pixel of a ring of {@code radius} GUI pixels at {@code scale} pixels per GUI pixel, or -1 where nothing is
+     * drawn. Neighbouring wedges stay a GUI pixel or two apart at every scale.
+     */
     public static byte[] ring(int n, double stretch, boolean round, int scale, int radius) {
         int half = ringHalf(stretch, round, scale, radius), high = radius * scale, in = RING_IN * scale;
         byte[] out = new byte[2 * half * 2 * high];
@@ -59,7 +62,7 @@ public final class Radial {
                 if (round) {
                     w = Math.hypot(dx, dy) > high ? -1 : wedgeAt(dx, dy, n, in, stretch, true);
                     for (int c = 0; c < 4 && w >= 0; c++)
-                        if (wedgeAt(dx + (c & 1) - 0.5, dy + (c >> 1) - 0.5, n, 0, stretch, true) != w) w = -1;
+                        if (wedgeAt(dx + ((c & 1) - 0.5) * 1.5 * scale, dy + ((c >> 1) - 0.5) * 1.5 * scale, n, 0, stretch, true) != w) w = -1;
                 } else {
                     double u = dx / stretch, r = Math.hypot(u, dy);
                     if (r >= in && r <= high) {
