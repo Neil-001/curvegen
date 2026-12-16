@@ -42,7 +42,7 @@ public final class ModSettings {
         holdSeconds = 3.0;
         barDelaySeconds = 0.3;
         radialToggle = false;
-        radialRound = false;
+        radialRound = true;
         radialOrder = new ArrayList<>();
         handleSize = 0.25;
         pickRadius = 0.4;

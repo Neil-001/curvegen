@@ -50,7 +50,8 @@ public class RadialScreen extends Screen {
     }
 
     private static final int TEXT = 0xFFFFFFFF, VALUE = 0xFFFFE08A, OFF = 0xFFC4C9D2, MUTED = 0xFF8E98A4, PANEL = 0xF0101317,
-            HOT_PANEL = 0xF02C4A78, HOT_WEDGE = 0xFF4F80C8, HOT_OFF = 0xFF4A525C, EDGE = 0xFF5A6472, PLACE = 0xFF9CE89C, DISCARD = 0xFFFFA0A0;
+            HOT_PANEL = 0xF02C4A78, EDGE = 0xFF5A6472, PLACE = 0xFF9CE89C, DISCARD = 0xFFFFA0A0;
+    private static final int WEDGE = 0xB0202830, WEDGE_OFF = 0x70202830, WEDGE_HOT = 0xF0FFFFFF, WEDGE_HOT_OFF = 0xD8A8B0BA, HUB = 0xF0202830;
 
     private record Group(Object menu, String label) {}
 
@@ -283,24 +284,40 @@ public class RadialScreen extends Screen {
     }
 
     private byte[] ring;
-    private byte[] zones;
+    private boolean[] hub;
     private int ringFor, ringScale, ringRadius;
     private double ringStretch;
     private boolean ringRound;
 
-    /** Marks each pixel of the ring's box as outside it, in the hub, or in the disc behind the wedges and their seams. */
-    private static byte[] zones(double stretch, boolean round, int scale, int radius) {
+    /** Marks the pixels of the ring's box that belong to the hub, which keeps the wedges' gap from them. */
+    private static boolean[] hub(double stretch, boolean round, int scale, int radius) {
         int half = Radial.ringHalf(stretch, round, scale, radius), w = 2 * half, high = radius * scale;
-        byte[] out = new byte[w * 2 * high];
+        boolean[] out = new boolean[w * 2 * high];
         for (int j = 0; j < 2 * high; j++)
             for (int i = 0; i < w; i++) {
-                double dx = i + 0.5 - half, dy = j + 0.5 - high, r = Math.hypot(round ? dx : dx / stretch, dy);
-                out[j * w + i] = r < (Radial.RING_IN - 1) * scale ? HUB : r <= high ? DISC : 0;
+                double dx = i + 0.5 - half, dy = j + 0.5 - high;
+                out[j * w + i] = Math.hypot(round ? dx : dx / stretch, dy) < (Radial.RING_IN - 1.5) * scale;
             }
         return out;
     }
 
-    private static final byte HUB = 1, DISC = 2;
+    /** Draws × or ← in pixels around the hub's centre, symmetric about it so it sits centred at every scale. */
+    private static void glyph(GuiGraphicsExtractor ctx, boolean back, int scale, int color) {
+        int h = scale * 3 / 4, a = (back ? 5 : 4) * scale;
+        if (!back) {
+            for (int j = -a; j < a; j++) {
+                ctx.fill(j - h, j, j + h + 1, j + 1, color);
+                ctx.fill(-j - 1 - h, j, -j + h, j + 1, color);
+            }
+            return;
+        }
+        int k = Math.max(1, (int) Math.round((2 * h + 1) / (2 * Math.sqrt(2)))), b = 4 * scale;
+        ctx.fill(-a, -k, a + h, k, color);
+        for (int j = -b; j < b; j++) {
+            int d = j >= 0 ? j : -j - 1;
+            ctx.fill(-a + d - h, j, -a + d + h + 1, j + 1, color);
+        }
+    }
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor ctx) {
@@ -311,7 +328,7 @@ public class RadialScreen extends Screen {
         int scale = Math.max(1, minecraft.getWindow().getGuiScale());
         int radius = ringRadius(), half = Radial.ringHalf(stretch(), round, scale, radius), ringW = 2 * half, high = radius * scale;
         if (ring == null || ringFor != n || ringStretch != stretch() || ringRound != round || ringScale != scale || ringRadius != radius) {
-            ring = Radial.ring(n, stretch(), round, scale, radius); zones = zones(stretch(), round, scale, radius);
+            ring = Radial.ring(n, stretch(), round, scale, radius); hub = hub(stretch(), round, scale, radius);
             ringFor = n; ringStretch = stretch(); ringRound = round; ringScale = scale; ringRadius = radius;
         }
         var m = ctx.pose();
@@ -320,29 +337,19 @@ public class RadialScreen extends Screen {
         m.scale(1f / scale, 1f / scale);
         for (int j = 0; j < 2 * high; j++)
             for (int i = 0; i < ringW; ) {
-                byte w = ring[j * ringW + i];
-                byte zone = zones[j * ringW + i];
+                int at = j * ringW + i;
+                byte w = ring[at];
+                boolean inHub = hub[at];
                 int end = i + 1;
-                while (end < ringW && ring[j * ringW + end] == w && zones[j * ringW + end] == zone) end++;
-                int color = zone == HUB ? (hot < 0 ? 0xFF2C4A78 : 0xFF101317) : zone == 0 ? 0 : w < 0 ? 0xFF0B0E11
-                        : w != hot ? (wedges.get(w).off != null ? 0xFF1E242B : w % 2 == 0 ? 0xFF2A323C : 0xFF323B46) : wedges.get(w).off != null ? HOT_OFF : HOT_WEDGE;
+                while (end < ringW && ring[at + end - i] == w && hub[at + end - i] == inHub) end++;
+                boolean off = w >= 0 && wedges.get(w).off != null;
+                int color = inHub ? (hot < 0 ? WEDGE_HOT : HUB) : w < 0 ? 0 : w != hot ? (off ? WEDGE_OFF : WEDGE) : off ? WEDGE_HOT_OFF : WEDGE_HOT;
                 if (color != 0) ctx.fill(i - half, j - high, end - half, j - high + 1, color);
                 i = end;
             }
-        int[][] at = layout().at();
-        for (int k = 0; k < n; k++) {
-            double dx = cx + at[k][0] + Radial.LABEL_W / 2.0 - Radial.centre(width, round), dy = cy + at[k][1] + Radial.LABEL_H / 2.0 - Radial.centre(height, round);
-            double from = radius / Math.hypot(round ? dx : dx / stretch(), dy), to = 1 - Math.min(Radial.LABEL_W / 2.0 / Math.abs(dx), Radial.LABEL_H / 2.0 / Math.abs(dy));
-            int steps = (int) (Math.hypot(dx, dy) * (to - from) * scale);
-            int color = k != hot ? 0xFF9AA4B0 : wedges.get(k).off != null ? 0xFFB8C0CA : 0xFF9CC0F2;
-            for (int pass = 0; pass < 2; pass++)
-                for (int step = 0; step <= steps; step++) {
-                    double t = from + (to - from) * step / Math.max(1, steps);
-                    int px = (int) Math.floor(dx * t * scale), py = (int) Math.floor(dy * t * scale), dot = pass == 0 ? scale : Math.max(1, scale - 1);
-                    ctx.fill(px - dot, py - dot, px + dot, py + dot, pass == 0 ? 0xC00B0E11 : color);
-                }
-        }
+        glyph(ctx, page != Page.ROOT, scale, hot < 0 ? 0xFF202830 : TEXT);
         m.popMatrix();
+        int[][] at = layout().at();
         double mid = (Radial.RING_IN + radius) / 2.0 + 2;
         for (int k = 0; k < n; k++) {
             Wedge w = wedges.get(k);
@@ -354,12 +361,6 @@ public class RadialScreen extends Screen {
             int ix = (int) Math.round(Radial.centre(width, round) + mid * x / len), iy = (int) Math.round(Radial.centre(height, round) + mid * y / len);
             ctx.item(w.icon, ix - 8, iy - 8);
         }
-        String glyph = page == Page.ROOT ? "×" : "←";
-        m.pushMatrix();
-        m.translate(cx, cy);
-        m.scale(2, 2);
-        ctx.text(font, glyph, -font.width(glyph) / 2, -4, hot < 0 ? TEXT : 0xFFC8CED6, false);
-        m.popMatrix();
 
         for (int k = 0; k < n; k++) {
             Wedge w = wedges.get(k);
@@ -412,7 +413,7 @@ public class RadialScreen extends Screen {
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor ctx) { ctx.fill(0, 0, width, height, 0x40000000); }
+    public void extractBackground(GuiGraphicsExtractor ctx) { }
 
     @Override
     public boolean isPauseScreen() { return false; }

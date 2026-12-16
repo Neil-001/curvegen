@@ -205,6 +205,27 @@ class RadialTest {
     }
 
     @Test
+    void theRoundRingKeepsAGuiPixelBetweenWedgesAtEveryScale() {
+        for (int scale = 1; scale <= 4; scale++)
+            for (int n = 2; n <= Radial.MAX_WEDGES; n++) {
+                int radius = Radial.ringMax(n), size = 2 * radius * scale;
+                byte[] ring = Radial.ring(n, 1.4, true, scale, radius);
+                for (int j = 0; j < size; j++)
+                    for (int i = 0; i < size; i++) {
+                        int w = ring[j * size + i];
+                        if (w < 0) continue;
+                        for (int dj = -scale; dj <= scale; dj++)
+                            for (int di = -scale; di <= scale; di++) {
+                                int x = i + di, y = j + dj;
+                                if (x < 0 || y < 0 || x >= size || y >= size) continue;
+                                int other = ring[y * size + x];
+                                if (other >= 0 && other != w) fail("scale " + scale + ", " + n + " wedges: wedges " + w + " and " + other + " touch at " + i + ", " + j);
+                            }
+                    }
+            }
+    }
+
+    @Test
     void onlyTheRoundRingsSlicesAreUneven() {
         int[] r = Radial.radii(427, 240);
         byte[] ring = Radial.ring(4, Radial.stretch(r[0], r[1]), true);
