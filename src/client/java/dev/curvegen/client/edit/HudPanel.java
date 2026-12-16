@@ -153,19 +153,32 @@ final class HudPanel {
         int w = 0;
         for (List<Token> hint : group) {
             int hw = hintWidth(hint);
-            if (hw > room && hint.size() == 1 && !hint.getFirst().key && !hint.getFirst().swatch) {
-                // A long plain-text hint, such as the drag legend, wraps onto rows of its own.
-                if (!line.isEmpty()) { out.add(new Row(line, null)); line = new ArrayList<>(); w = 0; }
-                Token t = hint.getFirst();
-                for (String part : wrap(t.text, room))
-                    out.add(new Row(List.of(List.of(new Token(part, t.colour, false, false))), null));
+            if (!line.isEmpty() && w + GAP + hw > room) { out.add(new Row(line, null)); line = new ArrayList<>(); w = 0; }
+            if (hw > room) {
+                wrapHint(hint, room, out);
                 continue;
             }
-            if (!line.isEmpty() && w + GAP + hw > room) { out.add(new Row(line, null)); line = new ArrayList<>(); w = 0; }
             w += (line.isEmpty() ? 0 : GAP) + hw;
             line.add(hint);
         }
         if (!line.isEmpty()) out.add(new Row(line, null));
+    }
+
+    private void wrapHint(List<Token> hint, int room, List<Row> out) {
+        List<Token> part = new ArrayList<>();
+        for (Token token : hint) {
+            int width = tokenWidth(token);
+            if (!part.isEmpty() && hintWidth(part) + 3 + width > room) {
+                out.add(new Row(List.of(part), null));
+                part = new ArrayList<>();
+            }
+            if (width <= room) part.add(token);
+            else {
+                for (String line : wrap(token.text, room - (token.key ? 6 : 0)))
+                    out.add(new Row(List.of(List.of(new Token(line, token.colour, token.key, false))), null));
+            }
+        }
+        if (!part.isEmpty()) out.add(new Row(List.of(part), null));
     }
 
     private int rowWidth(Row row) {
