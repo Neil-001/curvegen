@@ -4,10 +4,12 @@ import static dev.curvegen.client.Lang.tr;
 
 import dev.curvegen.client.BlockChoices;
 import dev.curvegen.client.CurveGenClient;
+import dev.curvegen.client.Lang;
 import dev.curvegen.client.PatternStore;
 import dev.curvegen.client.chroma.Chroma;
 import dev.curvegen.core.Pieces.Family;
 import dev.curvegen.core.ShapeSettings;
+import dev.curvegen.core.edit.PaintOptions;
 import dev.curvegen.core.edit.Stepper;
 import dev.curvegen.core.paint.Ladder.Why;
 import dev.curvegen.core.paint.MixLayout;
@@ -24,13 +26,15 @@ import dev.curvegen.core.paint.Painted;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.IntConsumer;
 import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -40,11 +44,11 @@ import net.minecraft.network.chat.Component;
 
 public class PaintScreen extends ControlScreen {
     private static final ShapeSettings S = CurveGenClient.SETTINGS;
-    private static final int M = 6, TOP = 24, ROWS = 8, NUM = 36, COLUMNS = 8, LABEL_SLACK = 4, PAD = 8, GROUP = 6, SETTINGS_ROW = 3;
+    private static final int M = 6, TOP = 24, ROWS = 8, NUM = 37, COLUMNS = 8, LABEL_SLACK = 4, PAD = 8, GROUP = 6, SETTINGS_ROW = 3;
     private final Screen parent;
 
     private int pw, pitch, h, fieldW, rightW, statusRow, cardBottom = -1;
-    private record Label(int x, int y, String text, boolean active) {}
+    private record Label(int x, int y, String text, String full, boolean active) {}
     private final List<Label> labels = new ArrayList<>();
     /** Locked number fields, whose bright frames would otherwise look editable. */
     private final List<EditBox> locked = new ArrayList<>();
@@ -77,10 +81,10 @@ public class PaintScreen extends ControlScreen {
 
     private int opt(String name, Component value) { return tw(CommonComponents.optionNameValue(Component.literal(name), value).getString()); }
 
-    private int onOffWidth(String name) { return Math.max(opt(name, CommonComponents.optionStatus(true)), opt(name, CommonComponents.optionStatus(false))); }
+    private int onOffWidth(String name) { return Math.max(opt(name, Lang.optionStatus(true)), opt(name, Lang.optionStatus(false))); }
 
-    private int panelWidth() {
-        int need = 170;
+    private void layoutPanel() {
+        int need = Math.max(170, Math.max(tw(tr("curvegen.paint.on_face_only")), tw(tr("curvegen.paint.empty_none"))) + PAD);
         for (Source s : Source.values()) need = Math.max(need, opt(tr("curvegen.paint.source"), sourceName(s)) + PAD);
         for (On o : On.values()) need = Math.max(need, opt(tr("curvegen.paint.pattern_on"), onName(o)) + PAD);
         for (Mapping m : Mapping.values()) need = Math.max(need, opt(tr("curvegen.paint.mapping"), mappingName(m)) + PAD);
@@ -88,13 +92,15 @@ public class PaintScreen extends ControlScreen {
         for (Fit f : Fit.values()) left = Math.max(left, opt(tr("curvegen.paint.fit"), fitName(f)) + PAD);
         for (Edges e : Edges.values()) left = Math.max(left, opt(tr("curvegen.paint.edges"), edgesName(e)) + PAD);
         for (String k : new String[]{"curvegen.paint.turn", "curvegen.paint.along", "curvegen.paint.patch"}) left = Math.max(left, LABEL_SLACK + tw(tr(k)) + 3 + fieldW);
-        need = Math.max(need, left + COLUMNS + rightWidth());
+        int right = rightWidth();
+        need = Math.max(need, left + COLUMNS + right);
         for (Empty e : Empty.values()) need = Math.max(need, opt(tr("curvegen.paint.empty"), emptyName(e)) + PAD);
         need = Math.max(need, onOffWidth(tr("curvegen.paint.one_material")) + PAD);
         for (Arrange a : Arrange.values()) need = Math.max(need, opt(tr("curvegen.paint.arrange"), arrangeName(a)) + PAD);
         for (Flow f : Flow.values()) need = Math.max(need, opt(tr("curvegen.paint.flow"), flowName(f)) + PAD);
         need = Math.max(need, tw(tr("curvegen.paint.open_chroma")) + PAD);
-        return Math.min(need, width / 2);
+        pw = Math.min(need, width / 2);
+        rightW = Math.min(right, (pw - COLUMNS) / 2);
     }
 
     private int rightWidth() {
@@ -114,14 +120,36 @@ public class PaintScreen extends ControlScreen {
         return add(w, active ? tip : offTip);
     }
 
+    private <T> void choice(List<T> values, T initial, Function<T, Component> names, int x, int y, int w,
+                            String label, String tip, String lock, Consumer<T> change) {
+        boolean compact = values.stream().anyMatch(v -> opt(label, names.apply(v)) + 4 > w);
+        CycleButton<T> button;
+        if (compact) {
+            Component name = Component.literal(label);
+            button = CycleButton.builder(names, initial).withValues(values).displayOnlyValue().withTooltip(v -> {
+                String full = CommonComponents.optionNameValue(name, names.apply(v)).getString();
+                return Tooltip.create(Component.literal(lock == null ? full + '\n' + '\n' + tip : lock + '\n' + '\n' + full));
+            }).create(x, y, w, h, name, (_, v) -> change.accept(v));
+            reverse.put(button, () -> button.mouseScrolled(0, 0, 0, 1));
+        } else {
+            Tooltip help = Tooltip.create(Component.literal(lock == null ? tip : lock));
+            button = cycler(values, initial, names, x, y, w, label, help, change);
+        }
+        button.active = lock == null;
+        add(button, null);
+    }
+
+    private void toggleRow(boolean initial, int x, int y, int w, String label, String tip, String lock, Consumer<Boolean> change) {
+        choice(List.of(true, false), initial, Lang::optionStatus, x, y, w, label, tip, lock, change);
+    }
+
     @Override
     protected void init() {
         labels.clear();
         locked.clear();
         swatchY = -1;
         fieldW = Math.max(NUM, tw("-" + Paint.MAX_SLIDE) + 10 + ARROW_SLOT);
-        pw = panelWidth();
-        rightW = Math.min(rightWidth(), (pw - COLUMNS) / 2);
+        layoutPanel();
         pitch = Math.min(22, (height - 30 - TOP - 12 - GROUP) / ROWS);
         h = Math.min(20, pitch - 1);
         lineShown = picture.line();
@@ -129,10 +157,12 @@ public class PaintScreen extends ControlScreen {
         Source src = S.paint.source;
         List<Source> sources = new ArrayList<>(List.of(Source.values()));
         if (!Chroma.available() && src != Source.GRADIENT) sources.remove(Source.GRADIENT);
-        add(cycler(sources, src, PaintScreen::sourceName, M, y(0), pw, tr("curvegen.paint.source"), v -> {
+        String tip = tr("curvegen.paint.source_tip");
+        if (!Chroma.available()) tip = tip + '\n' + '\n' + tr("curvegen.paint.source_gradient_needs");
+        choice(sources, src, PaintScreen::sourceName, M, y(0), pw, tr("curvegen.paint.source"), tip, null, v -> {
             S.paint.source = v;
             paintChanged(true);
-        }), Chroma.available() ? tr("curvegen.paint.source_tip") : tr("curvegen.paint.source_tip") + '\n' + '\n' + tr("curvegen.paint.source_gradient_needs"));
+        });
         statusRow = switch (src) {
             case OFF, PATTERN -> patternRows(src == Source.PATTERN);
             case MIX -> mixRows();
@@ -155,29 +185,29 @@ public class PaintScreen extends ControlScreen {
         String chooseTip = on ? tr("curvegen.paint.choose_tip") : tr("curvegen.paint.choose_tip") + '\n' + '\n' + tr("curvegen.paint.choose_off_tip");
         chooser(PatternStore.shownName(p.pattern), chooseTip, () -> new PatternLibraryScreen(this,
                 chosen -> PatternLibraryScreen.use(S, chosen), () -> new PaintScreen(new CurveScreen())));
-        oneMaterialRow(y(2));
+        String lock = on ? null : offTip;
+        oneMaterialRow(lock);
 
         if (S.is3d()) {
             boolean wraps = S.gen != ShapeSettings.Gen.EQUATION3;
             List<Mapping> choices = wraps ? List.of(Mapping.values()) : List.of(Mapping.ABOVE, Mapping.FRONT, Mapping.SIDE);
-            add(cycler(choices, p.mappingFor(wraps), PaintScreen::mappingName, M, y(3), pw, tr("curvegen.paint.mapping"), v -> {
-                S.paint.mapping = v;
-            }), on, wraps ? tr("curvegen.paint.mapping_tip") : tr("curvegen.paint.mapping_tip") + '\n' + '\n' + tr("curvegen.paint.mapping_no_wrap_tip"), offTip);
+            String tip = tr("curvegen.paint.mapping_tip");
+            if (!wraps) tip = tip + '\n' + '\n' + tr("curvegen.paint.mapping_no_wrap_tip");
+            choice(choices, p.mappingFor(wraps), PaintScreen::mappingName, M, y(3), pw, tr("curvegen.paint.mapping"), tip, lock, v -> S.paint.mapping = v);
+        } else if (S.depth <= 1) {
+            unavailable(y(3), "curvegen.paint.on_face_only", "curvegen.paint.on_face_only_short", why(on, offTip, "curvegen.paint.on_depth_tip"));
         } else {
-            boolean deep = S.depth > 1;
-            if (!deep) unavailable(y(3), "curvegen.paint.on_face_only", why(on, offTip, "curvegen.paint.on_depth_tip"));
-            else add(cycler(List.of(On.values()), p.onFor(S.depth), PaintScreen::onName, M, y(3), pw, tr("curvegen.paint.pattern_on"), v -> {
-                S.paint.on = v;
-            }), on, tr("curvegen.paint.on_tip"), offTip);
+            choice(List.of(On.values()), p.onFor(S.depth), PaintScreen::onName, M, y(3), pw, tr("curvegen.paint.pattern_on"),
+                    tr("curvegen.paint.on_tip"), lock, v -> S.paint.on = v);
         }
 
         int lw = leftW(), rx = rightX();
-        add(cycler(List.of(Fit.values()), p.fitFor(lineShown), PaintScreen::fitName, M, y(4), lw, tr("curvegen.paint.fit"), v -> {
-            S.paint.fit = v;
-            paintChanged(true);
-        }), on, tr("curvegen.paint.fit_tip"), offTip);
-        add(toggle(p.mirror, rx, y(4), rightW, tr("curvegen.paint.mirror"), v -> S.paint.mirror = v),
-                on, tr("curvegen.paint.mirror_tip"), offTip);
+        choice(List.of(Fit.values()), p.fitFor(lineShown), PaintScreen::fitName, M, y(4), lw, tr("curvegen.paint.fit"),
+                tr("curvegen.paint.fit_tip"), lock, v -> {
+                    S.paint.fit = v;
+                    paintChanged(true);
+                });
+        toggleRow(p.mirror, rx, y(4), rightW, tr("curvegen.paint.mirror"), tr("curvegen.paint.mirror_tip"), lock, v -> S.paint.mirror = v);
 
         turn(M, y(5), lw, on, offTip);
         boolean sized = on && p.fitFor(lineShown) != Fit.STRETCH;
@@ -190,9 +220,9 @@ public class PaintScreen extends ControlScreen {
                 -Paint.MAX_SLIDE, Paint.MAX_SLIDE, on, tr("curvegen.paint.across_tip"), offTip);
 
         boolean holes = Paint.hasHoles(p.pattern);
-        if (!holes) unavailable(y(7), "curvegen.paint.empty_none", why(on, offTip, "curvegen.paint.empty_none_tip"));
-        else add(cycler(List.of(Empty.values()), p.empty, PaintScreen::emptyName, M, y(7), pw, tr("curvegen.paint.empty"), v -> S.paint.empty = v),
-                on, tr("curvegen.paint.empty_tip"), offTip);
+        if (!holes) unavailable(y(7), "curvegen.paint.empty_none", "curvegen.paint.empty_none_short", why(on, offTip, "curvegen.paint.empty_none_tip"));
+        else choice(List.of(Empty.values()), p.empty, PaintScreen::emptyName, M, y(7), pw, tr("curvegen.paint.empty"),
+                tr("curvegen.paint.empty_tip"), lock, v -> S.paint.empty = v);
         return 8;
     }
 
@@ -201,8 +231,11 @@ public class PaintScreen extends ControlScreen {
         return on ? tr(key) : offTip + '\n' + '\n' + tr(key);
     }
 
-    private void unavailable(int y, String key, String why) {
-        add(Button.builder(Component.translatable(key), _ -> { }).bounds(M, y, pw, h).build(), false, null, why);
+    private void unavailable(int y, String key, String shortKey, String why) {
+        boolean compact = tw(tr(key)) + 4 > pw;
+        Component label = Component.translatable(compact ? shortKey : key);
+        add(Button.builder(label, _ -> { }).createNarration(_ -> Component.translatable(key)).bounds(M, y, pw, h).build(),
+                false, null, compact ? why + '\n' + '\n' + tr(key) : why);
     }
 
     private void chooser(String name, String tip, Supplier<Screen> open) { chooser(name, true, tip, null, open); }
@@ -212,10 +245,13 @@ public class PaintScreen extends ControlScreen {
         swatchActive = active;
         String text = name + "…";
         int bw = pw - 20;
-        boolean cut = tw(text) > bw - 8;
-        if (cut) text = font.plainSubstrByWidth(name, bw - 8 - tw("…")) + "…";
-        add(Button.builder(Component.literal(text), _ -> minecraft.gui.setScreen(open.get())).bounds(M + 20, y(1), bw, h).build(),
-                active, cut ? name + '\n' + tip : tip, offTip);
+        String shown = TwoLines.clip(font, text, bw - 8);
+        String help = active ? tip : offTip;
+        if (!shown.equals(text)) help = active ? name + '\n' + help : help + '\n' + '\n' + name;
+        Button button = Button.builder(Component.literal(shown), _ -> minecraft.gui.setScreen(open.get()))
+                .createNarration(_ -> Component.literal(text)).bounds(M + 20, y(1), bw, h).build();
+        button.active = active;
+        add(button, help);
     }
 
     private int mixRows() {
@@ -224,12 +260,13 @@ public class PaintScreen extends ControlScreen {
             S.paint.mix = chosen;
             paintChanged(false);
         }));
-        oneMaterialRow(y(2));
+        oneMaterialRow(null);
 
-        add(cycler(List.of(Arrange.values()), p.arrange, PaintScreen::arrangeName, M, y(3), pw, tr("curvegen.paint.arrange"), v -> {
-            S.paint.arrange = v;
-            paintChanged(true);
-        }), tr("curvegen.paint.arrange_tip"));
+        choice(List.of(Arrange.values()), p.arrange, PaintScreen::arrangeName, M, y(3), pw, tr("curvegen.paint.arrange"),
+                tr("curvegen.paint.arrange_tip"), null, v -> {
+                    S.paint.arrange = v;
+                    paintChanged(true);
+                });
         boolean patches = p.arrange == Arrange.PATCHES;
         number(M, y(4), leftW(), tr("curvegen.paint.patch"), () -> S.paint.patch, v -> S.paint.patch = v, 1, MixLayout.MIN_PATCH, MixLayout.MAX_PATCH,
                 patches, tr("curvegen.paint.patch_tip"), tr("curvegen.paint.patch_scatter_tip"));
@@ -242,8 +279,8 @@ public class PaintScreen extends ControlScreen {
 
         if (!S.is3d()) return 5;
         boolean wraps = S.gen != ShapeSettings.Gen.EQUATION3;
-        add(cycler(List.of(p.mappingFor(wraps)), p.mappingFor(wraps), PaintScreen::mappingName, M, y(5), pw, tr("curvegen.paint.mapping"), _ -> { }),
-                false, null, tr("curvegen.paint.mapping_mix_tip"));
+        choice(List.of(p.mappingFor(wraps)), p.mappingFor(wraps), PaintScreen::mappingName, M, y(5), pw, tr("curvegen.paint.mapping"),
+                null, tr("curvegen.paint.mapping_mix_tip"), _ -> { });
         return 6;
     }
 
@@ -256,36 +293,33 @@ public class PaintScreen extends ControlScreen {
                     S.paint.gradient = chosen;
                     paintChanged(false);
                 }));
-        oneMaterialRow(y(2));
+        String reason = PaintOptions.gradientOff(p, ok);
+        String lock = reason == null ? null : tr(reason);
+        oneMaterialRow(lock);
 
         boolean wraps = !S.is3d() || S.gen != ShapeSettings.Gen.EQUATION3;
         List<Flow> flows = wraps ? List.of(Flow.values()) : List.of(Flow.UP, Flow.OUT);
-        add(cycler(flows, p.flowFor(wraps), PaintScreen::flowName, M, y(3), pw, tr("curvegen.paint.flow"), v -> S.paint.flow = v),
-                ok, wraps ? tr("curvegen.paint.flow_tip") : tr("curvegen.paint.flow_tip") + '\n' + '\n' + tr("curvegen.paint.flow_no_wrap_tip"), needs);
-
-        add(cycler(List.of(Edges.values()), p.edges, PaintScreen::edgesName, M, y(4), leftW(), tr("curvegen.paint.edges"),
-                v -> S.paint.edges = v), ok, tr("curvegen.paint.edges_tip"), needs);
-        add(toggle(p.reverse, rightX(), y(4), rightW, tr("curvegen.paint.reverse"), v -> S.paint.reverse = v), ok, tr("curvegen.paint.reverse_tip"), needs);
+        String tip = tr("curvegen.paint.flow_tip");
+        if (!wraps) tip = tip + '\n' + '\n' + tr("curvegen.paint.flow_no_wrap_tip");
+        choice(flows, p.flowFor(wraps), PaintScreen::flowName, M, y(3), pw, tr("curvegen.paint.flow"), tip, lock, v -> S.paint.flow = v);
+        choice(List.of(Edges.values()), p.edges, PaintScreen::edgesName, M, y(4), leftW(), tr("curvegen.paint.edges"),
+                tr("curvegen.paint.edges_tip"), lock, v -> S.paint.edges = v);
+        toggleRow(p.reverse, rightX(), y(4), rightW, tr("curvegen.paint.reverse"), tr("curvegen.paint.reverse_tip"), lock, v -> S.paint.reverse = v);
 
         add(Button.builder(Component.translatable("curvegen.paint.open_chroma"),
                 _ -> Chroma.openGradientTab(S.paint.gradient == null ? null : S.paint.gradient.name)).bounds(M, y(5), pw, h).build(), ok, tr("curvegen.paint.open_chroma_tip"), needs);
         return 6;
     }
 
-    private void oneMaterialRow(int y) {
+    private void oneMaterialRow(String lock) {
         Source src = S.paint.source;
-        boolean value = switch (src) {
-            case OFF, PATTERN -> S.paint.patternOneMaterial;
-            case MIX -> S.paint.mixOneMaterial;
-            case GRADIENT -> S.paint.gradientOneMaterial;
-        };
-        add(toggle(value, M, y, pw, tr("curvegen.paint.one_material"), v -> {
+        toggleRow(S.paint.oneMaterial(), M, y(2), pw, tr("curvegen.paint.one_material"), tr("curvegen.paint.one_material_tip"), lock, v -> {
             switch (src) {
                 case OFF, PATTERN -> S.paint.patternOneMaterial = v;
                 case MIX -> S.paint.mixOneMaterial = v;
                 case GRADIENT -> S.paint.gradientOneMaterial = v;
             }
-        }), S.paint.on(), tr("curvegen.paint.one_material_tip"), tr("curvegen.paint.off_tip"));
+        });
     }
 
     private void number(int x, int y, int w, String label, IntSupplier get, IntConsumer set, int step, int min, int max,
@@ -298,15 +332,20 @@ public class PaintScreen extends ControlScreen {
         }, get::getAsInt, step, min, max, () -> active, true);
         f.setEditable(active);
         if (!active) locked.add(f);
-        f.setTooltip(Tooltip.create(Component.literal(full + (active ? tip : offTip))));
+        fieldTip(f, numberTip(full, active, tip, offTip));
     }
 
-    /** Returns the full label as a tooltip prefix when a long translation had to be shortened. */
+    private static Tooltip numberTip(String full, boolean active, String tip, String offTip) {
+        if (full.isEmpty()) return Tooltip.create(Component.literal(active ? tip : offTip));
+        return Tooltip.create(Component.literal(active ? full + '\n' + '\n' + tip : offTip + '\n' + '\n' + full));
+    }
+
     private String fieldLabel(int x, int y, int w, String label, boolean active) {
         int room = w - fieldW - 3;
-        String shown = tw(label) <= room ? label : font.plainSubstrByWidth(label, Math.max(0, room - tw("…"))) + "…";
-        labels.add(new Label(x + w - fieldW - 3 - tw(shown), y + (h - 8) / 2, shown, active));
-        return shown.equals(label) ? "" : label + '\n' + '\n';
+        String shown = TwoLines.clip(font, label, room);
+        String full = shown.equals(label) ? "" : label;
+        labels.add(new Label(x + w - fieldW - 3 - tw(shown), y + (h - 8) / 2, shown, full, active));
+        return full;
     }
 
     private void turn(int x, int y, int w, boolean active, String offTip) {
@@ -321,14 +360,19 @@ public class PaintScreen extends ControlScreen {
         });
         f.setEditable(active);
         if (!active) locked.add(f);
-        f.setTooltip(Tooltip.create(Component.literal(full + (active ? tr("curvegen.paint.turn_tip") : offTip))));
+        Tooltip tip = numberTip(full, active, tr("curvegen.paint.turn_tip"), offTip);
+        fieldTip(f, tip);
         addRenderableWidget(f);
         IntConsumer step = dir -> write(f, Math.floorMod((int) Stepper.next(S.paint.turn, 15, dir, -15, 360), 360), true);
         int ax = x + w - ARROW_SLOT + 1, top = h / 2;
-        BooleanSupplier on = () -> active;
-        addRenderableWidget(arrow(ax, y, ARROW_SLOT - 1, top, true, () -> step.accept(1))).active = active;
-        addRenderableWidget(arrow(ax, y + top, ARROW_SLOT - 1, h - top, false, () -> step.accept(-1))).active = active;
-        wheel(f, step, on);
+        var up = addRenderableWidget(arrow(ax, y, ARROW_SLOT - 1, top, true, () -> step.accept(1)));
+        var down = addRenderableWidget(arrow(ax, y + top, ARROW_SLOT - 1, h - top, false, () -> step.accept(-1)));
+        if (!active) {
+            up.active = down.active = false;
+            up.setTooltip(tip);
+            down.setTooltip(tip);
+        }
+        wheel(f, up.getRight(), step, () -> active);
     }
 
     private static int parse(String v, int lo, int hi, int fallback) {
@@ -410,7 +454,11 @@ public class PaintScreen extends ControlScreen {
         poll();
         super.extractRenderState(ctx);
         ctx.text(font, title, M, 10, 0xFFFFFFFF);
-        for (Label l : labels) ctx.text(font, l.text, l.x, l.y, l.active ? 0xFFC8CED6 : 0xFF9AA3AE);
+        for (Label l : labels) {
+            ctx.text(font, l.text, l.x, l.y, l.active ? 0xFFC8CED6 : 0xFF9AA3AE);
+            if (!l.full.isEmpty() && mx >= l.x && mx < l.x + tw(l.text) && my >= l.y && my < l.y + 9)
+                ctx.setTooltipForNextFrame(font, Component.literal(l.full), mx, my);
+        }
         int rule = y(2) + h + (pitch - h + GROUP) / 2;
         ctx.fill(M, rule, M + pw, rule + 1, 0x70FFFFFF);
         if (swatchY >= 0) {
@@ -441,7 +489,7 @@ public class PaintScreen extends ControlScreen {
             for (int k = 0; k < noticeLines; k++, ly += 10) ctx.text(font, notice.lines().get(k), M + 5, ly, 0xFFFFC857, true);
             ly += gap;
             for (String l : two.lines()) { ctx.text(font, l, M + 5, ly, 0xFFE4E9EF, true); ly += 10; }
-            if (sub != null) ctx.text(font, subCut ? font.plainSubstrByWidth(sub, textW - tw("…")) + "…" : sub, M + 5, ly, 0xFF9AA5B3, true);
+            if (sub != null) ctx.text(font, TwoLines.clip(font, sub, textW), M + 5, ly, 0xFF9AA5B3, true);
             StringBuilder tip = new StringBuilder();
             if (notice != null && notice.cut()) tip.append(status.notice());
             if (two.cut()) paragraph(tip, status.line());
