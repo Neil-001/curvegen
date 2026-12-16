@@ -184,13 +184,17 @@ public class PresetsScreen extends ControlScreen {
         return r;
     }
 
-    private Shown3 solved3For(Preset p) {
-        Key k = new Key(p, withBlocks(p));
+    private void cancelOtherPreviews(Key keep) {
         jobs3.entrySet().removeIf(e -> {
-            if (e.getKey().equals(k)) return false;
+            if (e.getKey().equals(keep)) return false;
             e.getValue().cancelled.set(true);
             return true;
         });
+    }
+
+    private Shown3 solved3For(Preset p) {
+        Key k = new Key(p, withBlocks(p));
+        cancelOtherPreviews(k);
         Shown3 r = solved3.get(k);
         if (r != null) return r;
         Job3 job = jobs3.get(k);
@@ -328,6 +332,7 @@ public class PresetsScreen extends ControlScreen {
         ctx.outline(px0 - 1, py0 - 1, px1 - px0 + 2, py1 - py0 + 2, EDGE);
         Preset target = hovered != null ? hovered : previewed;
         if (target == null) {
+            if (!jobs3.isEmpty()) cancelOtherPreviews(null);
             ctx.textWithWordWrap(font, Component.translatable("curvegen.screen.hover_a_preset_to_preview_it_or_select_one"),
                     px0 + 8, py0 + 8, px1 - px0 - 16, MUTED, false);
         } else {
@@ -470,7 +475,13 @@ public class PresetsScreen extends ControlScreen {
             select(null);
             hovered = lastClicked = textureFor = null;
             pictureFor = null;
-            jobs.keySet().removeIf(k -> k.preset() == p);
+            // Rendering the list behind the confirmation can start another preview.
+            cancelOtherPreviews(null);
+            jobs.entrySet().removeIf(e -> {
+                if (e.getKey().preset() != p) return false;
+                e.getValue().cancel(false);
+                return true;
+            });
             results.keySet().removeIf(k -> k.preset() == p);
             solved3.keySet().removeIf(k -> k.preset() == p);
             refilter();
@@ -483,8 +494,7 @@ public class PresetsScreen extends ControlScreen {
         textureFor = null;
         picture.close();
         pictureFor = null;
-        for (Job3 j : jobs3.values()) j.cancelled.set(true);
-        jobs3.clear();
+        cancelOtherPreviews(null);
         super.removed();
     }
 
