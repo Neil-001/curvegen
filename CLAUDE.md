@@ -13,10 +13,11 @@ Run focused tests with `./gradlew :fabric:test --tests '<class>'`. Use `./gradle
 This is `26.2/stable`, a maintenance line. It gets each `main` release ported as one commit on top of its last release (see "Branch workflow"). The rest of this file is `main`'s, true of this branch too. Where 26.2 differs:
 
 - Versions: Fabric API 0.152.2, NeoForge 26.2.0.57, Mod Menu 20.0.0, and Chroma Studio's `1.2.0+mc26.2` release (the Ivy pattern in both `build.gradle` files names this line's tag).
-- Screens and widgets render with `(GuiGraphicsExtractor, mouseX, mouseY, partialTick)`, and HUD layers with `(GuiGraphicsExtractor, DeltaTracker)`. A dialog draws its parent with the mouse at `-1, -1`.
+- Screens and widgets render with `(GuiGraphicsExtractor, mouseX, mouseY, partialTick)`, and HUD layers with `(GuiGraphicsExtractor, DeltaTracker)`. That covers `extractContents`, and `extractTooltipForNextRenderPass` takes the mouse without the tick. The extractor has no `mouseX()` or `extractWithoutMouse`, so `NameDialogScreen.frame` and `ConfirmDialogScreen.Row` take the mouse as arguments, and a dialog draws its parent with the mouse at `-1, -1`.
+- `KeyEvent` has no `repeat()`, and screens get repeats as presses. `SelectionKeys` treats Enter or Space as a repeat while it is down, counting from the dialog's `init`, so a key held from the parent can't confirm. Widgets have no `isHighlighted()`: use `isHovered()` after mouse input and `isFocused()` after keyboard input, from `Minecraft.getLastInputType()`. A widget counts as hovered after keyboard input too, so `AccentButton` lights on hover only after mouse input. An `EditBox` has no editing state: a field reached by arrow keys takes typing at once, and Enter submits.
 - Previews draw into a `DynamicTexture` registered with the texture manager, and blit with `RenderPipelines.GUI_TEXTURED`.
 - NeoForge registers the HUD layer through `RegisterGuiLayersEvent`. The camera's fluid comes from `getFluidInCamera`, and the water check uses `FluidTags.WATER`.
-- Key mappings take `InputConstants.Type.KEYSYM`, and a separate `SCANCODE` type exists. Hold-to-type and the radial menu treat any key that isn't a mouse button as a keyboard key, and `InputConstants.isKeyDown` takes the window. A key bound by scancode can't be polled, so `InputScreen` goes by its release.
+- Key mappings take `InputConstants.Type.KEYSYM`, and a separate `SCANCODE` type exists. Hold-to-type and the radial menu treat any key that isn't a mouse button as a keyboard key, and `InputConstants.isKeyDown` takes the window. A key bound by scancode can't be polled, so `InputScreen` goes by its release, and `InputScreen.ignoring` keeps it as held. The radial menu skips `ignoring` once it has seen the key come up, or if the key was already up when the menu opened. It reads that in a field initialiser, because `Gui.setScreen` releases every key mapping.
 - `VertexConsumer` has no `setUv3`, so `Hologram`'s counting consumer leaves it out.
 - 26.3's new blocks aren't here: concrete and wool slabs and stairs, and poplar wood. A painted concrete or wool block's slabs and stairs take the closest colour. `PaintBlocksTest` checks that, and that every bundled pattern names blocks this version has.
 
@@ -24,7 +25,7 @@ To port the next `main` release: branch from `origin/26.2/stable`, apply `git di
 
 ## Boundaries
 
-- Read the package guide before editing code in a package that has one. Keep decisions and their reasons in `CLAUDE.md`, with a relative `AGENTS.md` symlink. Leave details the code already makes clear in the code.
+- Read the package guide before editing code in a package that has one. Keep decisions and their reasons in `CLAUDE.md`, with a relative `AGENTS.md` symlink. Leave details the code already makes clear in the code. Java sources take no comments, Javadoc included, and `SourceCommentTest` fails the build on one.
 - Both loaders compile the shared `src/main` and `src/client` trees. Keep client classes out of common code and Minecraft imports out of `core`, including `core/edit` and `core/paint`. Keep loader imports in their own source trees. Shared client code uses `ClientPlatform`. Update both loaders when changing it or adding a hook.
 - Keep optional Mod Menu references in `ModMenuIntegration` and Chroma Studio references in `ChromaBridge`. Use `-PwithChroma` to add Chroma Studio to a dev client.
 - Keep the 2D and 3D solvers independent. `Settle2D` uses `Solver3.settle` only after a 2D solve to settle around pattern holes. Run `GameRules2Test` after changes to `Settle2D`, 2D block states or `Solver3`'s game rules. Run `GameRules3Test` after changes to `Pieces3` or `Solver3`'s game rules. The [core guide](src/main/java/dev/curvegen/core/CLAUDE.md) covers refinement and new 3D shapes.
@@ -34,7 +35,7 @@ To port the next `main` release: branch from `origin/26.2/stable`, apply `git di
 
 ## UI and tests
 
-- Grey out inapplicable controls and explain why in a tooltip. Use plain, sentence case copy. Use translation keys for player-facing text.
+- Grey out inapplicable controls and explain why in a tooltip. Use plain, sentence case copy. Pair an input with its action as “Enter to confirm” or “Esc to cancel”, not “Esc cancels”. Use translation keys for player-facing text.
 - Use `ControlScreen`'s controls for options and numeric input. Size buttons with `tw(...)` and the fitting loops in `CurveScreen.init`. The UI must fit at 427 pixels wide, as at 1280×720 with GUI scale 3. Make room within the layout for new controls.
 - Test new core logic. Keep reference values unless the intended output changes. For a visual fix, check that other cases still render as before. `SilhouetteTest` compares pixels across pieces.
 

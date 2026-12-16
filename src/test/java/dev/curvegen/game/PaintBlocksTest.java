@@ -93,7 +93,6 @@ class PaintBlocksTest {
 
     @Test
     void concreteAndWoolHaveNoShapedPiecesBeforeTwentySixThree() {
-        // Minecraft 26.3 adds their slabs and stairs. Here a road's slabs and stairs take the closest colour instead.
         for (String m : new String[]{"minecraft:white_concrete", "minecraft:gray_concrete", "minecraft:yellow_concrete", "minecraft:white_wool"}) {
             assertNull(PaintBlocks.pieces(m).get(Family.STAIRS), m);
             assertNull(PaintBlocks.pieces(m).get(Family.SLAB), m);
