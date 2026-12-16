@@ -8,6 +8,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
 import net.minecraft.util.FormattedCharSequence;
 
 /** The card the editor and capture draw in the top left: a title band, status lines, then rows of key hints. */
@@ -70,7 +71,7 @@ final class HudPanel {
 
     /**
      * Sets the lowest y the card should reach. Hint rows are left out from the last one up until it fits, so add the
-     * most needed rows first. The title and notes always show.
+     * most needed rows first. Put critical notes first in case the notes alone overflow.
      */
     HudPanel maxBottom(int bottom) { maxBottom = bottom; return this; }
 
@@ -152,19 +153,32 @@ final class HudPanel {
         int w = 0;
         for (List<Token> hint : group) {
             int hw = hintWidth(hint);
-            if (hw > room && hint.size() == 1 && !hint.getFirst().key && !hint.getFirst().swatch) {
-                // A long plain-text hint, such as the drag legend, wraps onto rows of its own.
-                if (!line.isEmpty()) { out.add(new Row(line, null)); line = new ArrayList<>(); w = 0; }
-                Token t = hint.getFirst();
-                for (String part : wrap(t.text, room))
-                    out.add(new Row(List.of(List.of(new Token(part, t.colour, false, false))), null));
+            if (!line.isEmpty() && w + GAP + hw > room) { out.add(new Row(line, null)); line = new ArrayList<>(); w = 0; }
+            if (hw > room) {
+                wrapHint(hint, room, out);
                 continue;
             }
-            if (!line.isEmpty() && w + GAP + hw > room) { out.add(new Row(line, null)); line = new ArrayList<>(); w = 0; }
             w += (line.isEmpty() ? 0 : GAP) + hw;
             line.add(hint);
         }
         if (!line.isEmpty()) out.add(new Row(line, null));
+    }
+
+    private void wrapHint(List<Token> hint, int room, List<Row> out) {
+        List<Token> part = new ArrayList<>();
+        for (Token token : hint) {
+            int width = tokenWidth(token);
+            if (!part.isEmpty() && hintWidth(part) + 3 + width > room) {
+                out.add(new Row(List.of(part), null));
+                part = new ArrayList<>();
+            }
+            if (width <= room) part.add(token);
+            else {
+                for (String line : wrap(token.text, room - (token.key ? 6 : 0)))
+                    out.add(new Row(List.of(List.of(new Token(line, token.colour, token.key, false))), null));
+            }
+        }
+        if (!part.isEmpty()) out.add(new Row(List.of(part), null));
     }
 
     private int rowWidth(Row row) {
@@ -174,9 +188,12 @@ final class HudPanel {
         return w;
     }
 
-    private void wrapLines(List<Line> from, int room, List<FormattedCharSequence> text, List<Integer> colours) {
-        for (Line l : from)
-            for (FormattedCharSequence s : split(l.text, room)) { text.add(s); colours.add(l.colour); }
+    private List<Line> wrapLines(List<Line> from, int room) {
+        List<Line> out = new ArrayList<>();
+        for (Line line : from)
+            font.getSplitter().splitLines(line.text, room, Style.EMPTY, false,
+                    (_, start, end) -> out.add(new Line(line.text.substring(start, end), line.colour)));
+        return out;
     }
 
     /** Draws the card with its top left at (x, y), at most {@code maxWidth} wide, and returns its bottom edge. */
@@ -184,14 +201,13 @@ final class HudPanel {
         if (isEmpty()) return y;
         int room = maxWidth - 2 * PAD;
         List<FormattedCharSequence> wrappedTitle = title == null ? List.of() : split(title, room);
-        List<FormattedCharSequence> above = new ArrayList<>(), below = new ArrayList<>();
-        List<Integer> aboveColours = new ArrayList<>(), belowColours = new ArrayList<>();
+        List<Line> above = wrapLines(lines, room), below = wrapLines(notes, room);
         int titleW = wrappedTitle.size() == 1 ? font.width(wrappedTitle.getFirst()) + 12 : Integer.MAX_VALUE / 2;
         boolean besideTitle = aside != null && titleW + font.width(asideIdle) <= room;
         String shown = besideTitle && titleW + font.width(aside) > room ? asideShort : aside;
         List<FormattedCharSequence> asideBelow = shown != null && !besideTitle ? split(shown, room) : List.of();
-        wrapLines(lines, room, above, aboveColours);
-        wrapLines(notes, room, below, belowColours);
+        if (asideBelow.size() > 1 && !shown.equals(asideIdle) && asideBelow.size() > split(asideIdle, room).size())
+            asideBelow = split(asideShort, room);
 
         int titleH = (wrappedTitle.size() + asideBelow.size()) * ROW;
         List<Row> rows = layout(room);
@@ -200,11 +216,19 @@ final class HudPanel {
             rows = layout(room);
         }
 
+        if (y + height(titleH, above.size(), rows.size(), below.size()) > maxBottom) {
+            while (!below.isEmpty() && y + height(titleH, above.size(), 0, below.size()) > maxBottom) below.removeLast();
+            if (!below.isEmpty()) {
+                Line last = below.removeLast();
+                below.add(new Line(font.plainSubstrByWidth(last.text, room - font.width("…")).stripTrailing() + "…", last.colour));
+            }
+        }
+
         int inner = 0;
         for (FormattedCharSequence s : wrappedTitle) inner = Math.max(inner, font.width(s) + (besideTitle ? 12 + font.width(shown) : 0));
         for (FormattedCharSequence s : asideBelow) inner = Math.max(inner, font.width(s));
-        for (FormattedCharSequence s : above) inner = Math.max(inner, font.width(s));
-        for (FormattedCharSequence s : below) inner = Math.max(inner, font.width(s));
+        for (Line line : above) inner = Math.max(inner, font.width(line.text));
+        for (Line line : below) inner = Math.max(inner, font.width(line.text));
         for (Row row : rows) inner = Math.max(inner, rowWidth(row));
         inner = fill ? room : Math.min(inner, room);
         int w = inner + 2 * PAD;
@@ -222,7 +246,7 @@ final class HudPanel {
             cy += 4;
         }
         if (!above.isEmpty() || !rows.isEmpty() || !below.isEmpty()) cy += 3;
-        for (int k = 0; k < above.size(); k++) { dc.text(font, above.get(k), x + PAD, cy + 1, aboveColours.get(k)); cy += ROW; }
+        for (Line line : above) { dc.text(font, line.text, x + PAD, cy + 1, line.colour); cy += ROW; }
         for (Row row : rows) {
             int cx = x + PAD;
             for (int c = 0; c < row.hints.size(); c++) {
@@ -248,7 +272,7 @@ final class HudPanel {
             dc.fill(x + PAD, cy + 1, x + w - PAD, cy + 2, RULE);
             cy += 5;
         }
-        for (int k = 0; k < below.size(); k++) { dc.text(font, below.get(k), x + PAD, cy + 1, belowColours.get(k)); cy += ROW; }
+        for (Line line : below) { dc.text(font, line.text, x + PAD, cy + 1, line.colour); cy += ROW; }
         return y + h;
     }
 
@@ -279,27 +303,24 @@ final class HudPanel {
 
     private List<FormattedCharSequence> split(String s, int room) { return font.split(Component.literal(s), room); }
 
-    /** Draws text centred at x on a dark band, the way the editor labels things over the world, wrapping to fit the screen. */
-    static void label(GuiGraphicsExtractor dc, Font font, String text, int cx, int y, int colour) {
-        draw(dc, font, labelLines(dc, font, text), cx, y, colour);
-    }
-
-    /** Draws a label like {@link #label} with its bottom edge at {@code bottom}, growing upwards as it wraps. */
     static void labelAbove(GuiGraphicsExtractor dc, Font font, String text, int cx, int bottom, int colour) {
-        List<FormattedCharSequence> lines = labelLines(dc, font, text);
-        draw(dc, font, lines, cx, bottom - lines.size() * 10 - 1, colour);
+        label(dc, font, text, cx, bottom, colour, true);
     }
 
-    private static List<FormattedCharSequence> labelLines(GuiGraphicsExtractor dc, Font font, String text) {
-        return font.split(Component.literal(text), Math.max(40, dc.guiWidth() - 16));
-    }
-
-    private static void draw(GuiGraphicsExtractor dc, Font font, List<FormattedCharSequence> lines, int cx, int y, int colour) {
+    /**
+     * Draws wrapped text centred at {@code cx} on a dark band between the hold bar and {@code bottom}, against
+     * {@code bottom} when {@code above} and against the bar otherwise. Draws nothing if the band doesn't fit.
+     */
+    static void label(GuiGraphicsExtractor dc, Font font, String text, int cx, int bottom, int colour, boolean above) {
+        List<FormattedCharSequence> lines = font.split(Component.literal(text), Math.max(40, dc.guiWidth() - 16));
+        int h = lines.size() * 10 + 4, min = StepHold.barBottom(dc) + 2;
+        if (bottom - h < min) return;
+        int top = above ? bottom - h : min;
         int w = 0;
         for (FormattedCharSequence line : lines) w = Math.max(w, font.width(line));
-        int x = cx - w / 2, h = lines.size() * 10 + 4;
-        dc.fill(x - 4, y - 3, x + w + 4, y - 3 + h, BACK);
-        dc.outline(x - 4, y - 3, w + 8, h, EDGE);
-        for (int k = 0; k < lines.size(); k++) dc.text(font, lines.get(k), cx - font.width(lines.get(k)) / 2, y + k * 10, colour);
+        int x = cx - w / 2;
+        dc.fill(x - 4, top, x + w + 4, top + h, BACK);
+        dc.outline(x - 4, top, w + 8, h, EDGE);
+        for (int k = 0; k < lines.size(); k++) dc.text(font, lines.get(k), cx - font.width(lines.get(k)) / 2, top + 3 + k * 10, colour);
     }
 }

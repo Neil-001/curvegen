@@ -1,10 +1,8 @@
 package dev.curvegen.client.edit;
 
-import dev.curvegen.client.Lang;
 import dev.curvegen.client.PaintBlocks;
 import dev.curvegen.core.Pieces;
 import dev.curvegen.core.ShapeSettings;
-import dev.curvegen.core.ShapeSettings.Gen;
 import dev.curvegen.core.Solver;
 import dev.curvegen.core.edit.Edit2D;
 import dev.curvegen.core.paint.Catalog;
@@ -105,12 +103,5 @@ final class Shape2D implements EditShape {
         return new Content(blocks, carve, floor, null);
     }
 
-    @Override
-    public String describe() {
-        int[] z = size();
-        String name = Lang.tr(s.gen == Gen.ELLIPSE ? "curvegen.editor.shape.ellipse"
-                : s.gen == Gen.EQUATION ? "curvegen.editor.shape.equation" : "curvegen.editor.shape.bezier");
-        return Lang.tr(s.floor ? (z[2] == 1 ? "curvegen.editor.shape.flat_layer" : "curvegen.editor.shape.flat_layers")
-                : "curvegen.editor.shape.upright", name, z[0], z[1], z[2]);
-    }
+    @Override public String describe() { return EditShape.title(s, size()); }
 }

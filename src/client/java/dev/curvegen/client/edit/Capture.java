@@ -189,7 +189,7 @@ public final class Capture {
                 .line(tr("curvegen.capture.reach", REACH), HudPanel.MUTED)
                 .row().hint(tr(firstStep ? "curvegen.capture.key_stop" : "curvegen.capture.key_back", HudPanel.FIRST),
                         HudPanel.key(Editor.key(CurveGenClient.CANCEL)))
-                .fill().render(dc, 4, 4, Math.min(dc.guiWidth() - 8, 260));
+                .fill().maxBottom(dc.guiHeight() / 2 - 8).render(dc, 4, 4, Math.min(dc.guiWidth() - 8, 260));
         if (firstStep) return;
         BlockPos other = looking(mc);
         if (other == null) return;
@@ -198,8 +198,7 @@ public final class Capture {
         int w = f.width(size), h = f.height(size), d = size[f.depth()];
         boolean big = w > Pattern.MAX || h > Pattern.MAX;
         String text = d > 1 ? tr("curvegen.capture.size_deep", w, h, d) : tr("curvegen.capture.size", w, h);
-        int cx = dc.guiWidth() / 2, ty = dc.guiHeight() / 2 + 20;
-        HudPanel.label(dc, font, text, cx, ty, big ? TOO_BIG : 0xFFFFFFFF);
-        if (big) HudPanel.label(dc, font, tr("curvegen.capture.size_limit", Pattern.MAX), cx, ty + 16, TOO_BIG);
+        if (big) text += '\n' + tr("curvegen.capture.size_limit", Pattern.MAX);
+        HudPanel.label(dc, font, text, dc.guiWidth() / 2, Placement.messageTop(dc) - 4, big ? TOO_BIG : LINE, false);
     }
 }

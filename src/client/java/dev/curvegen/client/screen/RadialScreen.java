@@ -6,6 +6,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import dev.curvegen.client.chroma.Chroma;
 import dev.curvegen.client.BlockChoices;
 import dev.curvegen.client.CurveGenClient;
+import dev.curvegen.client.Lang;
 import dev.curvegen.client.ModSettings;
 import dev.curvegen.client.Placement;
 import dev.curvegen.client.PatternStore;
@@ -42,13 +43,13 @@ public class RadialScreen extends Screen {
 
     private record Wedge(String label, String value, String off, String tip, ItemStack icon, IntConsumer scroll, Stay stay, Runnable select, int color) {
         Wedge(String label, String value, String off, String tip, ItemStack icon, IntConsumer scroll, Stay stay, Runnable select) {
-            this(label, value, off, tip, icon, scroll, stay, select, TEXT);
+            this(label, value, off, tip, icon, scroll, stay, select, value == null ? TEXT : VALUE);
         }
 
         Wedge tinted(int c) { return new Wedge(label, value, off, tip, icon, scroll, stay, select, c); }
     }
 
-    private static final int TEXT = 0xFFFFFFFF, VALUE = 0xFFFFE08A, FIXED = 0xFFE8A8A0, MUTED = 0xFF8E98A4, PANEL = 0xF0101317,
+    private static final int TEXT = 0xFFFFFFFF, VALUE = 0xFFFFE08A, OFF = 0xFFC4C9D2, MUTED = 0xFF8E98A4, PANEL = 0xF0101317,
             HOT_PANEL = 0xF02C4A78, HOT_WEDGE = 0xFF4F80C8, HOT_OFF = 0xFF4A525C, HOTBAR = 25, EDGE = 0xFF5A6472, PLACE = 0xFF9CE89C, DISCARD = 0xFFFFA0A0;
 
     private record Group(Object menu, String label) {}
@@ -135,14 +136,19 @@ public class RadialScreen extends Screen {
         return switch (o) {
             case Option.Number n -> new Wedge(tr(n.label()), InputScreen.fmt(n.get().getAsDouble()), n.off() == null ? null : tr(n.off()), null, null,
                     d -> Editor.edit(group, () -> n.set().accept(n.stepped(n.get().getAsDouble(), d))), Stay.NEVER,
-                    () -> minecraft.gui.setScreen(InputScreen.number(tr(n.label()), InputScreen.fmt(n.get().getAsDouble()), n.whole(), n.min(), n.max(),
+                    () -> minecraft.gui.setScreen(InputScreen.number(tr(n.label()), n,
                             v -> Editor.edit(null, () -> n.set().accept(v)))));
             case Option.Cycler c -> {
                 IntConsumer step = d -> Editor.edit(group, () -> c.set().accept(Math.floorMod(c.get().getAsInt() + d, c.names().size())));
-                yield new Wedge(tr(c.label()), tr(c.names().get(c.get().getAsInt())), c.off() == null ? null : tr(c.off()), null, null, step, Stay.CLICK, () -> step.accept(1));
+                String key = c.names().get(c.get().getAsInt());
+                boolean on = key.equals("curvegen.choice.on"), toggle = on || key.equals("curvegen.choice.off");
+                yield new Wedge(tr(c.label()), tr(key), c.off() == null ? null : tr(c.off()), null, null, step, Stay.CLICK,
+                        () -> step.accept(1), toggle ? (on ? PLACE : OFF) : VALUE);
             }
             case Option.Text t -> new Wedge(tr(t.label()), t.get().get(), t.off() == null ? null : tr(t.off()), null, null, null, Stay.NEVER,
-                    () -> minecraft.gui.setScreen(InputScreen.text(tr(t.label()), t.get().get(), v -> dev.curvegen.client.Lang.text(t.check().apply(v)), v -> Editor.edit(null, () -> t.set().accept(v)))));
+                    () -> minecraft.gui.setScreen(InputScreen.text(tr(t.label()), t.get().get(),
+                            tr(S.gen == Gen.EQUATION3 ? "curvegen.screen.anything_in_x_y_and_z_with_or_where" : "curvegen.screen.equation_2d_tooltip"),
+                            v -> Lang.text(t.check().apply(v)), v -> Editor.edit(null, () -> t.set().accept(v)))));
             case Option.Action a -> new Wedge(tr(a.label()), null, a.off() == null ? null : tr(a.off()), null, null, null, Stay.CLICK, () -> Editor.edit(null, a.run()));
         };
     }
@@ -167,22 +173,23 @@ public class RadialScreen extends Screen {
         String name = BlockChoices.familyName(f), off = null;
         if (!S.is3d() && S.floor && (f == Family.SLAB || f == Family.STAIRS))
             off = tr(f == Family.SLAB ? "curvegen.radial.flat_slab" : "curvegen.radial.flat_stairs");
-        boolean full = f == Family.FULL;
-        return new Wedge(name, full ? tr("curvegen.radial.always_on") : S.allows(f) ? tr("curvegen.option.on") : tr("curvegen.option.off"), off,
+        boolean full = f == Family.FULL, on = full || S.allows(f);
+        return new Wedge(name, full ? tr("curvegen.radial.always_on") : Lang.optionStatus(on).getString(), off,
                 tr(full ? "curvegen.radial.block_tip_full" : "curvegen.radial.block_tip", block.getName().getString()),
                 new ItemStack(block), full ? null : _ -> Editor.edit(new Group(this, name), () -> S.allow(f, !S.allows(f))), Stay.NEVER,
                 () -> minecraft.gui.setScreen(new BlockPickerScreen(null, f, chosen -> {
                     BlockChoices.CHOICE.put(f, chosen);
                     S.fullConnects = BlockChoices.fullConnects(S);
-                })));
+                })), on ? PLACE : OFF);
     }
 
     private Radial.Layout layout;
-    private int layoutFor, layoutW, layoutH;
+    private int layoutFor, layoutW, layoutH, footerBottom;
 
     private Radial.Layout layout() {
         if (layout == null || layoutFor != wedges.size() || layoutW != width || layoutH != height) {
             layout = Radial.layout(wedges.size(), width, height);
+            footerBottom = footerBottom(height, layout.at());
             layoutFor = wedges.size(); layoutW = width; layoutH = height;
         }
         return layout;
@@ -281,18 +288,11 @@ public class RadialScreen extends Screen {
     private double ringStretch;
     private boolean ringRound;
 
-    private String fit(String text, int room) {
-        if (font.width(text) <= room) return text;
-        String cut = font.plainSubstrByWidth(text, room - font.width("…"));
-        int space = cut.lastIndexOf(' ');
-        return (space > 0 ? cut.substring(0, space) : cut) + "…";
-    }
-
-    private static int valueColor(Wedge w) {
-        if (w.off != null) return MUTED;
-        if (w.value.equals(tr("curvegen.option.on")) || w.scroll == null && w.icon != null) return PLACE;
-        if (w.value.equals(tr("curvegen.option.off"))) return FIXED;
-        return VALUE;
+    /** Reserves two lines for every wedge on the page, over the hotbar only on short screens. */
+    public static int footerBottom(int height, int[][] at) {
+        int low = 0;
+        for (int[] a : at) low = Math.max(low, height / 2 + a[1] + Radial.LABEL_H);
+        return height - HOTBAR - 20 - 3 < low + 2 ? height - 2 : height - HOTBAR;
     }
 
     /** Marks each pixel of the ring's box as outside it, in the hub, or in the disc behind the wedges and their seams. */
@@ -377,14 +377,13 @@ public class RadialScreen extends Screen {
             ctx.outline(x, y, Radial.LABEL_W, Radial.LABEL_H, lit ? (on ? TEXT : 0xFFB8C0CA) : EDGE);
             int left = x + 4, room = Radial.LABEL_W - 8;
             if (w.icon != null) { ctx.fill(x + 2, y + 3, x + 20, y + 21, 0xFF4E5866); ctx.item(w.icon, x + 3, y + 4); left += 18; room -= 18; }
-            String label = fit(w.label, room);
-            int labelColor = !on ? MUTED : lit ? TEXT : w.color;
+            String label = TwoLines.clip(font, w.label, room);
+            int labelColor = !on ? MUTED : w.value == null ? w.color : TEXT;
             if (w.value == null) ctx.text(font, label, w.icon != null ? left : x + (Radial.LABEL_W - font.width(label)) / 2, y + 8, labelColor);
             else {
-                String value = fit(w.value, room);
+                String value = TwoLines.clip(font, w.value, room);
                 ctx.text(font, label, w.icon != null ? left : x + (Radial.LABEL_W - font.width(label)) / 2, y + 3, labelColor);
-                int valueColor = valueColor(w);
-                ctx.text(font, value, w.icon != null ? left : x + (Radial.LABEL_W - font.width(value)) / 2, y + 13, lit && valueColor == PLACE ? 0xFFC8FFC8 : valueColor);
+                ctx.text(font, value, w.icon != null ? left : x + (Radial.LABEL_W - font.width(value)) / 2, y + 13, on ? w.color : MUTED);
             }
         }
 
@@ -395,28 +394,27 @@ public class RadialScreen extends Screen {
             case PAINT -> tr("curvegen.paint.title");
         };
         Wedge lit = hot >= 0 ? wedges.get(hot) : null;
-        String tip = lit == null ? (latched && page != Page.ROOT ? tr("curvegen.radial.back") : null) : lit.off != null ? lit.off : lit.tip;
-        boolean scrolls = wedges.stream().anyMatch(w -> w.scroll != null);
-        String hint = tr("curvegen.radial.hint." + (latched ? "click" : "release") + (scrolls ? ".scroll" : ""), title, key);
-        String foot = tip != null ? tip : hint;
-        // Text clipped at a word can lose the part that tells it apart, so the footer leads with it in full.
-        List<String> head = new ArrayList<>();
+        String tip = lit == null ? (latched && page != Page.ROOT ? tr("curvegen.radial.back") : null) : lit.tip;
+        boolean why = lit != null && lit.off != null;
+        List<String> help = new ArrayList<>();
+        if (why) help.add(lit.off);
         if (lit != null) {
             int room = Radial.LABEL_W - 8 - (lit.icon != null ? 18 : 0);
-            if (font.width(lit.label) > room) head.add(lit.label);
-            if (lit.value != null && font.width(lit.value) > room && !foot.startsWith(lit.value + '\n')) head.add(lit.value);
+            if (font.width(lit.label) > room) help.add(lit.label);
+            if (lit.value != null && font.width(lit.value) > room) help.add(lit.value);
         }
-        for (String line : head.reversed()) foot = line + '\n' + foot;
+        if (!why) {
+            boolean scrolls = wedges.stream().anyMatch(w -> w.scroll != null);
+            help.add(tip != null ? tip : tr("curvegen.radial.hint." + (latched ? "click" : "release") + (scrolls ? ".scroll" : ""), title, key));
+        }
+        String foot = String.join(String.valueOf('\n'), help);
         TwoLines two = TwoLines.of(font, foot, width - 12);
         List<String> lines = two.lines();
-        int shown = lines.size(), bottom = height - HOTBAR, top = bottom - shown * 10, w = two.width(font), low = 0;
-        for (int[] a : at) low = Math.max(low, cy + a[1] + Radial.LABEL_H);
-        // On a short screen a two-line hint would reach the lowest label, so it covers the top of the hotbar instead.
-        if (top - 3 < low + 2) { bottom = height - 2; top = bottom - shown * 10; }
-        ctx.fill((width - w) / 2 - 4, top - 3, (width + w) / 2 + 4, bottom + 1, PANEL);
-        boolean why = lit != null && lit.off != null;
+        int shown = lines.size(), top = footerBottom - shown * 10, w = two.width(font);
+        ctx.fill((width - w) / 2 - 4, top - 3, (width + w) / 2 + 4, footerBottom + 1, PANEL);
+        int reasonLines = why ? font.split(Component.literal(lit.off), width - 12).size() : 0;
         for (int k = 0; k < shown; k++)
-            ctx.text(font, lines.get(k), (width - font.width(lines.get(k))) / 2, top + k * 10, why && !head.contains(lines.get(k)) ? VALUE : 0xFFDDE3EA);
+            ctx.text(font, lines.get(k), (width - font.width(lines.get(k))) / 2, top + k * 10, k < reasonLines ? VALUE : 0xFFDDE3EA);
         if (two.cut()) ctx.setTooltipForNextFrame(font.split(Component.literal(foot), 240), mx, my);
     }
 

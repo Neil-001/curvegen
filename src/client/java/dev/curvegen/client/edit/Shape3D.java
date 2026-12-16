@@ -1,6 +1,5 @@
 package dev.curvegen.client.edit;
 
-import dev.curvegen.client.Lang;
 import dev.curvegen.client.PaintBlocks;
 import dev.curvegen.core.Message;
 import dev.curvegen.core.Pieces3;
@@ -46,7 +45,7 @@ final class Shape3D implements EditShape {
     @Override public double[] lookAt(double[] origin, double[] dir) { return Edit3D.lookAt(s, origin, dir); }
     @Override public List<Option> options() { return Edit3D.options(s); }
     @Override public boolean solveUsesCarve() { return true; }
-    @Override public String describe() { return Lang.text(Edit3D.describe(s)); }
+    @Override public String describe() { return EditShape.title(s, size()); }
 
     @Override
     public double[] curve(Object solved) {
