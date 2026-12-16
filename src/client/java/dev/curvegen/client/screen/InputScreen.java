@@ -83,8 +83,10 @@ public class InputScreen extends ControlScreen {
         return null;
     }
 
+    /** Ignores the key that opened this box while it is still held, so its repeats don't type. A key already up is not ignored. */
     public InputScreen ignoring(KeyMapping key) {
-        held = key;
+        InputConstants.Key k = InputConstants.getKey(key.saveString());
+        held = k.getType() == InputConstants.Type.KEYBOARD && InputConstants.isKeyDown(k.getValue()) ? key : null;
         return this;
     }
 
