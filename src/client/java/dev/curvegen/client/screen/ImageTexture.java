@@ -7,7 +7,6 @@ import net.minecraft.client.renderer.texture.ExternalTextureProvider;
 import net.minecraft.client.renderer.texture.TextureResources;
 import net.minecraft.resources.Identifier;
 
-/** A texture registered under {@code id} whose pixels the mod draws and uploads itself. */
 final class ImageTexture implements AutoCloseable {
     private final Identifier id;
     private final NativeImage pixels;
@@ -24,7 +23,6 @@ final class ImageTexture implements AutoCloseable {
 
     void upload() { pixels.writeToGpuTexture(RenderSystem.getDevice().createCommandEncoder(), gpu.texture()); }
 
-    /** The texture manager leaves an external texture's resources to their owner, so this closes them too. */
     @Override
     public void close() {
         Minecraft.getInstance().getTextureManager().release(id);
