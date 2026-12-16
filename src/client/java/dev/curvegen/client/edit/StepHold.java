@@ -67,10 +67,12 @@ public final class StepHold {
 
     static void cancel() { TIMER.cancel(); }
 
+    static int barBottom(GuiGraphics dc) { return dc.guiHeight() / 2 + 14; }
+
     static void renderBar(GuiGraphics dc) {
         double f = TIMER.progress(Util.getMillis(), ModSettings.barDelaySeconds, ModSettings.holdSeconds);
         if (f < 0) return;
-        int w = 40, x = (dc.guiWidth() - w) / 2, y = dc.guiHeight() / 2 + 10;
+        int w = 40, x = (dc.guiWidth() - w) / 2, y = barBottom(dc) - 4;
         dc.fill(x - 1, y - 1, x + w + 1, y + 4, 0xC0000000);
         dc.fill(x, y, x + (int) Math.round(w * f), y + 3, 0xFFFFFFFF);
     }

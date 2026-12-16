@@ -1,15 +1,22 @@
 package dev.curvegen.client.screen;
 
+import static dev.curvegen.client.Lang.tr;
+
+import dev.curvegen.client.Lang;
+import java.util.List;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
 public class NameDialogScreen extends Screen {
@@ -20,12 +27,17 @@ public class NameDialogScreen extends Screen {
     private final Function<String, Check> check;
     private final BiConsumer<String, Boolean> onConfirm;
     private final String optionLabel, optionTip;
-    private boolean option = true;
+    private boolean option = true, requireChange;
     private EditBox field;
-    private Button confirm;
+    private AccentButton confirm;
     private Check state;
+    private final SelectionRepeats repeats = new SelectionRepeats();
+    private final ArrowFocus arrowFocus = new ArrowFocus();
 
-    private static final int W = 240, OPTION_H = 26;
+    static final int W = 284, PAD = 10, HEADER = 22;
+    static final int FRAME = 0xFF5A6472, BODY = 0xFF1F252C, BAND = 0xFF2A323B;
+    static final int NOTE = 0xFF9AA5B3, WARN = 0xFFE0C07A, ERROR = 0xFFFF8098;
+    private static final int OPTION_H = 26, OPTION_W = 72;
 
     public NameDialogScreen(Screen parent, String title, String initial, Function<String, Check> check, Consumer<String> onConfirm) {
         this(parent, title, initial, check, null, null, (name, option) -> onConfirm.accept(name));
@@ -38,40 +50,55 @@ public class NameDialogScreen extends Screen {
         this.optionLabel = optionLabel; this.optionTip = optionTip;
     }
 
-    private int h() { return optionLabel != null ? 96 + OPTION_H : 96; }
-    private int x0() { return (width - W) / 2; }
+    public NameDialogScreen requireChange() {
+        requireChange = true;
+        return this;
+    }
+
+    private int h() { return HEADER + 84 + (optionLabel != null ? OPTION_H : 0); }
+    private int w() { return Math.min(width - 12, W); }
+    private int x0() { return (width - w()) / 2; }
     private int y0() { return (height - h()) / 2; }
-    private int noteY() { return y0() + 48 + (optionLabel != null ? OPTION_H : 0); }
+    private int fieldY() { return y0() + HEADER + 8; }
+
+    @Override
+    protected void setInitialFocus() { setInitialFocus(field); }
 
     @Override
     protected void init() {
-        int x = x0() + 10, y = y0() + 24;
+        prepareParent(parent, width, height);
+        int x = x0() + PAD, y = fieldY();
         String text = field != null ? field.getValue() : initial;
-        field = new EditBox(font, x, y, W - 20, 20, title);
+        field = new EditBox(font, x, y, w() - 2 * PAD, 20, title);
         field.setMaxLength(80);
         field.setValue(text);
         field.setCursorPosition(0);
-        field.setHighlightPos(text.length());
-        field.setResponder(typed -> refresh());
+        field.setHighlightPos(field.getValue().length());
+        field.setResponder(unused -> refresh());
         addRenderableWidget(field);
-        setInitialFocus(field);
         if (optionLabel != null) {
-            CycleButton<Boolean> opt = CycleButton.onOffBuilder(option)
-                    .create(x, y + 26, W - 20, 20, Component.literal(optionLabel), (button, v) -> option = v);
-            if (optionTip != null) opt.setTooltip(Tooltip.create(Component.literal(optionTip)));
+            Tooltip tip = optionTip == null ? null : Tooltip.create(Component.literal(optionTip));
+            CycleButton<Boolean> opt = CycleButton.builder(Lang::optionStatus, option).withValues(List.of(true, false)).displayOnlyValue()
+                    .withTooltip(unused -> tip)
+                    .create(x0() + w() - PAD - OPTION_W, y + 46, OPTION_W, 20, Component.literal(optionLabel), (button, v) -> option = v);
             addRenderableWidget(opt);
         }
-        int by = y0() + h() - 28, bw = (W - 30) / 2;
-        confirm = Button.builder(Component.translatable("curvegen.screen.save"), b -> submit()).bounds(x, by, bw, 20).build();
+        int by = y0() + h() - 20 - PAD, bw = (w() - 2 * PAD - 6) / 2;
+        confirm = new AccentButton(x, by, bw, Component.translatable("curvegen.screen.save"), AccentButton.PRIMARY, this::submit);
         addRenderableWidget(confirm);
-        addRenderableWidget(Button.builder(Component.translatable("curvegen.screen.cancel"), b -> onClose()).bounds(x + bw + 10, by, bw, 20).build());
+        addRenderableWidget(new AccentButton(x + bw + 6, by, bw, Component.translatable("curvegen.screen.cancel"),
+                AccentButton.SECONDARY, this::onClose));
         refresh();
     }
 
     private void refresh() {
-        state = check.apply(field.getValue().trim());
+        String name = field.getValue().trim();
+        state = check.apply(name);
+        if (requireChange && name.equals(initial.trim()))
+            state = new Check(false, state.confirmLabel(), tr("curvegen.screen.type_a_different_name_to_rename"));
         confirm.active = state.allowed();
         confirm.setMessage(Component.literal(state.confirmLabel()));
+        confirm.setTooltip(state.note() == null ? null : Tooltip.create(Component.literal(state.note())));
     }
 
     private void submit() {
@@ -82,25 +109,92 @@ public class NameDialogScreen extends Screen {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
-        if (event.isConfirmation()) { submit(); return true; }
-        return super.keyPressed(event);
+        if (repeats.repeat(event)) return true;
+        if (event.isConfirmation() && (getFocused() == null || getFocused() == field)) {
+            if (arrowFocus.startsEditing(getFocused())) return true;
+            submit();
+            return true;
+        }
+        GuiEventListener before = getFocused();
+        boolean handled = super.keyPressed(event);
+        arrowFocus.moved(event, handled, before, getFocused());
+        return handled;
+    }
+
+    @Override
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubled) {
+        arrowFocus.clear();
+        return super.mouseClicked(event, doubled);
+    }
+
+    @Override
+    public boolean charTyped(CharacterEvent event) {
+        arrowFocus.clear();
+        return super.charTyped(event);
+    }
+
+    @Override
+    public boolean keyReleased(KeyEvent event) {
+        repeats.released(event);
+        return super.keyReleased(event);
     }
 
     @Override
     public void render(GuiGraphics ctx, int mx, int my, float delta) {
+        frame(ctx, mx, my, delta, parent, font, width, height, x0(), y0(), w(), h(), title, BAND);
+        int x = x0() + PAD, y = fieldY() + 24, room = w() - 2 * PAD;
+        if (state.note() != null) {
+            TwoLines note = TwoLines.of(font, state.note(), room);
+            for (String line : note.lines()) {
+                ctx.drawString(font, line, x, y, state.allowed() ? WARN : ERROR, false);
+                y += 10;
+            }
+            if (note.cut() && mx >= x && mx < x + room && my >= y - 20 && my < y)
+                ctx.setTooltipForNextFrame(font, Component.literal(state.note()), mx, my);
+        }
+        if (y < fieldY() + 44)
+            ctx.drawString(font, tr(state.allowed() ? "curvegen.screen.enter_confirms_esc_cancels" : "curvegen.screen.escape_to_cancel"), x, y, NOTE, false);
+        if (optionLabel != null) {
+            int labelW = room - PAD - OPTION_W;
+            String label = TwoLines.clip(font, optionLabel, labelW);
+            ctx.drawString(font, label, x, fieldY() + 52, 0xFFC8CED6, false);
+            if (!label.equals(optionLabel) && mx >= x && mx < x + labelW
+                    && my >= fieldY() + 46 && my < fieldY() + 66)
+                ctx.setTooltipForNextFrame(font, Component.literal(optionLabel), mx, my);
+        }
+        super.render(ctx, mx, my, delta);
+    }
+
+    static void prepareParent(Screen parent, int width, int height) {
+        if (parent == null) return;
+        if (parent.width != width || parent.height != height) parent.resize(width, height);
+        parent.clearFocus();
+    }
+
+    static void frame(GuiGraphics ctx, int mx, int my, float delta, Screen parent, Font font, int width, int height, int x, int y, int w, int h, Component title, int band) {
+        frame(ctx, mx, my, delta, parent, font, width, height, x, y, w, h, title, band, true);
+    }
+
+    static void frame(GuiGraphics ctx, int mx, int my, float delta, Screen parent, Font font, int width, int height, int x, int y, int w, int h, Component title, int band, boolean dim) {
         if (parent != null) {
+            if (parent.getFocused() != null) parent.clearFocus();
             parent.renderBackground(ctx, -1, -1, delta);
             parent.render(ctx, -1, -1, delta);
-            ctx.nextStratum();
         }
-        ctx.fill(0, 0, width, height, 0xA0000000);
-        int x = x0(), y = y0();
-        ctx.fill(x - 1, y - 1, x + W + 1, y + h() + 1, 0xFF5A6472);
-        ctx.fill(x, y, x + W, y + h(), 0xFF1F252C);
-        ctx.drawString(font, title, x + 10, y + 9, 0xFFFFFFFF);
-        if (state != null && state.note() != null)
-            ctx.drawString(font, font.plainSubstrByWidth(state.note(), W - 20), x + 10, noteY(), state.allowed() ? 0xFFE0C07A : 0xFFFF8098, false);
-        for (var d : children()) if (d instanceof net.minecraft.client.gui.components.Renderable dr) dr.render(ctx, mx, my, delta);
+        ctx.nextStratum();
+        if (dim) ctx.fill(0, 0, width, height, 0xA0000000);
+        panel(ctx, x, y, w, h);
+        ctx.fill(x, y, x + w, y + HEADER, band);
+        ctx.fill(x, y + HEADER, x + w, y + HEADER + 1, FRAME);
+        String text = title.getString(), shown = TwoLines.clip(font, text, w - 2 * PAD);
+        ctx.drawString(font, shown, x + PAD, y + (HEADER - 8) / 2 + 1, 0xFFFFFFFF, false);
+        if (!shown.equals(text) && mx >= x && mx < x + w && my >= y && my < y + HEADER)
+            ctx.setTooltipForNextFrame(font, title, mx, my);
+    }
+
+    static void panel(GuiGraphics ctx, int x, int y, int w, int h) {
+        ctx.fill(x - 1, y - 1, x + w + 1, y + h + 1, FRAME);
+        ctx.fill(x, y, x + w, y + h, BODY);
     }
 
     @Override
