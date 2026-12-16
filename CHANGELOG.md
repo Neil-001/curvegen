@@ -4,7 +4,7 @@ Curve Generator 3.1.0 redraws every screen of the mod. The main menu, settings, 
 
 ## Features
 
-- A new look for every screen. The main menu groups its options beside the preview, which zooms onto a 3D shape after each fit. The block picker sizes its grid to each block family, opens at your current block, and takes typing, arrow keys and Enter. Number boxes have step buttons and say why a value is out of range. Delete stays greyed out for half a second, so a double click can't delete a preset or pattern. The radial menu's centre takes you back, so no wedge is spent on Back, and the editor card names each drag handle as a corner, edge or face (#135)
+- A new look for every screen. The main menu groups its options beside the preview, which zooms onto a 3D shape after a fit unless you have turned or moved the view. The block picker sizes its grid to each block family, opens at your current block, and takes typing, arrow keys and Enter. Number boxes have step buttons and say why a value is out of range. Delete stays greyed out for half a second, so a double click can't delete a preset or pattern. The radial menu's centre takes you back, so no wedge is spent on Back, and the editor card names the resize handles as corners, edges and faces (#135)
 
 # 3.0.1
 
