@@ -2,7 +2,7 @@
 
 Screenshots for the galleries on Modrinth and CurseForge, with the title and description for each. The `Listing` workflow uploads them to Modrinth in this order, reading the titles and descriptions from this file, except that a picture whose title Modrinth already shows keeps its old place unless the workflow runs with `replace=true`. On CurseForge, upload them by hand. Titles fit Modrinth's limit of 64 characters and descriptions its 255.
 
-All nine are 1920 by 1080, taken in Minecraft 26.3 with the default textures, of shapes built and painted with the mod. Keep it to nine at most, and screenshots only. No build is the subject of two pictures, and a picture of a build also shows the mod's menus or screens where it can.
+All nine are 1920 by 1080, of shapes built and painted with the mod with the default textures. The first two were taken in Minecraft 26.3 and the rest in 26.4. Keep it to nine at most, and screenshots only. No build is the subject of two pictures, and a picture of a build also shows the mod's menus or screens where it can.
 
 ## 1. Painted ringed planet
 
