@@ -20,7 +20,7 @@ class ModSettingsTest {
         assertEquals(3.0, ModSettings.holdSeconds);
         assertEquals(0.3, ModSettings.barDelaySeconds);
         assertFalse(ModSettings.radialToggle);
-        assertFalse(ModSettings.radialRound, "the stretched ring is the default");
+        assertTrue(ModSettings.radialRound, "the round ring is the default");
         assertEquals(List.of(), ModSettings.radialOrder);
         assertEquals(0.25, ModSettings.handleSize);
         assertEquals(0.4, ModSettings.pickRadius);
@@ -40,7 +40,7 @@ class ModSettingsTest {
         ModSettings.holdSeconds = 1.5;
         ModSettings.barDelaySeconds = 0;
         ModSettings.radialToggle = true;
-        ModSettings.radialRound = true;
+        ModSettings.radialRound = false;
         ModSettings.radialOrder = new ArrayList<>(List.of("place", "blocks"));
         ModSettings.handleSize = 0.5;
         ModSettings.pickRadius = 1.25;
@@ -59,7 +59,7 @@ class ModSettingsTest {
         assertEquals(1.5, ModSettings.holdSeconds);
         assertEquals(0.0, ModSettings.barDelaySeconds);
         assertTrue(ModSettings.radialToggle);
-        assertTrue(ModSettings.radialRound);
+        assertFalse(ModSettings.radialRound, "a saved stretched ring stays stretched");
         assertEquals(List.of("place", "blocks"), ModSettings.radialOrder);
         assertEquals(0.5, ModSettings.handleSize);
         assertEquals(1.25, ModSettings.pickRadius);
@@ -86,7 +86,7 @@ class ModSettingsTest {
         assertEquals(3.0, ModSettings.holdSeconds);
         assertEquals(0.3, ModSettings.barDelaySeconds);
         assertFalse(ModSettings.radialToggle);
-        assertFalse(ModSettings.radialRound);
+        assertTrue(ModSettings.radialRound);
         assertEquals(List.of("a", "b"), ModSettings.radialOrder);
         assertEquals(0.25, ModSettings.handleSize);
         assertEquals(0.75, ModSettings.pickRadius);

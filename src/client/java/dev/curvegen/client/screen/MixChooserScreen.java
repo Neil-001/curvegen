@@ -11,45 +11,95 @@ import dev.curvegen.core.paint.MixLayout;
 import dev.curvegen.core.paint.Paint.Arrange;
 import dev.curvegen.core.paint.Pattern;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.function.Consumer;
+import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.AbstractButton;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.block.Block;
 
 public class MixChooserScreen extends Screen {
-    private static final int M = 8, ROW = 22, SWATCH = 18, TOP = 26;
+    private static final int M = 8, ROW = 22, SWATCH = 18, TOP = 26, SEARCH = 26, HEADING = 0xFF8FB4E8;
     private final Screen parent;
     private final Consumer<Mix> onPick;
-    private record Row(String text, boolean heading, Mix mix) {
-        static Row of(Mix m) { return new Row(null, false, m); }
+    private record Row(String text, boolean heading, Mix mix, Pattern pattern) {
+        static Row of(Mix m) { return new Row(null, false, m, null); }
     }
-    private final List<Row> rows = new ArrayList<>();
+    private final List<Row> all = new ArrayList<>(), rows = new ArrayList<>();
+    private EditBox search;
+    private String query = "";
     private int scroll;
+    private Mix selected;
+    private AbstractButton useButton;
 
     public MixChooserScreen(Screen parent, Consumer<Mix> onPick) {
         super(Component.translatable("curvegen.paint.mix_title"));
         this.parent = parent; this.onPick = onPick;
         List<Mix> fromPatterns = new ArrayList<>();
+        Map<Mix, Pattern> sources = new HashMap<>();
         List<Pattern> patterns = new ArrayList<>(MixSources.patterns.get());
         Pattern own = CurveGenClient.SETTINGS.paint.pattern;
         if (!patterns.contains(own)) patterns.addFirst(own);
         for (Pattern p : patterns) {
             Mix m = Mix.of(p);
-            if (m != null && !fromPatterns.contains(m)) fromPatterns.add(m);
+            if (m != null && !fromPatterns.contains(m)) { fromPatterns.add(m); sources.put(m, p); }
         }
         List<Mix> palettes = MixSources.palettes.get();
         Mix current = CurveGenClient.SETTINGS.paint.mix;
-        if (!fromPatterns.contains(current) && (palettes == null || !palettes.contains(current))) rows.add(Row.of(current));
-        rows.add(new Row(tr("curvegen.paint.mix_patterns"), true, null));
-        for (Mix m : fromPatterns) rows.add(Row.of(m));
-        rows.add(new Row(tr("curvegen.paint.mix_palettes"), true, null));
+        if (!fromPatterns.contains(current) && (palettes == null || !palettes.contains(current))) all.add(Row.of(current));
+        all.add(new Row(tr("curvegen.paint.mix_patterns"), true, null, null));
+        for (Mix m : fromPatterns) all.add(new Row(null, false, m, sources.get(m)));
+        all.add(new Row(tr("curvegen.paint.mix_palettes"), true, null, null));
         if (palettes == null || palettes.isEmpty())
-            rows.add(new Row(tr(palettes == null ? "curvegen.paint.mix_palettes_none" : "curvegen.paint.mix_palettes_empty"), false, null));
-        else for (Mix m : palettes) rows.add(Row.of(m));
+            all.add(new Row(tr(palettes == null ? "curvegen.paint.mix_palettes_none" : "curvegen.paint.mix_palettes_empty"), false, null, null));
+        else for (Mix m : palettes) all.add(Row.of(m));
+        selected = current;
+        refilter();
+    }
+
+    private void refilter() {
+        rows.clear();
+        String q = query.strip().toLowerCase(Locale.ROOT);
+        if (q.isEmpty()) rows.addAll(all);
+        else {
+            Row heading = null;
+            for (Row row : all) {
+                if (row.heading) heading = row;
+                else if (row.mix != null && name(row.mix).toLowerCase(Locale.ROOT).contains(q)) {
+                    if (heading != null) { rows.add(heading); heading = null; }
+                    rows.add(row);
+                }
+            }
+            if (rows.isEmpty()) rows.add(new Row(tr("curvegen.paint.mix_no_match"), false, null, null));
+        }
+        if (selectedRow() < 0) {
+            selected = null;
+            for (Row row : rows) if (row.mix != null) { selected = row.mix; break; }
+        }
+        scroll = Math.max(0, Math.min(scroll, rows.size() - visible()));
+        refreshUse();
+    }
+
+    static AbstractButton addButtons(Consumer<AbstractButton> add, Font font, int right, int y, Runnable use, Runnable cancel) {
+        int cw = Math.max(60, font.width(tr("curvegen.screen.cancel")) + 20), uw = Math.max(60, font.width(tr("curvegen.screen.use")) + 20);
+        AbstractButton useButton = new AccentButton(right - cw - 4 - uw, y, uw, Component.translatable("curvegen.screen.use"), AccentButton.PRIMARY, use);
+        add.accept(useButton);
+        add.accept(new AccentButton(right - cw, y, cw, Component.translatable("curvegen.screen.cancel"), AccentButton.SECONDARY, cancel));
+        return useButton;
+    }
+
+    static boolean confirms(Screen screen, KeyEvent event) {
+        return event.isConfirmation() && !(screen.getFocused() instanceof AbstractButton);
     }
 
     static String name(Mix m) { return PatternStore.shownName(m.name); }
@@ -81,66 +131,138 @@ public class MixChooserScreen extends Screen {
 
     private int listW() { return Math.min(320, width - 2 * M); }
     private int listX() { return (width - listW()) / 2; }
-    private int listBottom() { return height - 32; }
-    private int visible() { return Math.max(1, (listBottom() - TOP) / ROW); }
+    private int visible() { return Math.max(1, Math.min(all.size(), (height - 32 - SEARCH - TOP) / ROW)); }
+    private int listTop() { return top() + SEARCH; }
+    private int listBottom() { return listTop() + visible() * ROW; }
+    private int top() { return Math.max(TOP, (height - visible() * ROW - SEARCH - 26 + 16) / 2); }
 
     @Override
     protected void init() {
-        int w = Math.max(80, font.width(tr("curvegen.screen.cancel")) + 24);
-        addRenderableWidget(Button.builder(Component.translatable("curvegen.screen.cancel"), _ -> onClose()).bounds(width - M - w, height - 26, w, 20).build());
+        search = new EditBox(font, listX() - 2, top(), listW() + 4, 20, Component.translatable("curvegen.screen.search"));
+        search.setHint(Component.translatable("curvegen.paint.mix_search").withColor(PatternLibraryScreen.MUTED));
+        search.setValue(query);
+        search.setResponder(v -> { query = v; scroll = 0; refilter(); });
+        addRenderableWidget(search);
+        useButton = addButtons(this::addRenderableWidget, font, listX() + listW() + 2, listBottom() + 8, this::use, this::onClose);
+        refreshUse();
         scroll = Math.max(0, Math.min(scroll, rows.size() - visible()));
+        int row = selectedRow();
+        if (row >= scroll + visible()) scroll = row - visible() + 1;
+    }
+
+    @Override
+    protected void setInitialFocus() { setInitialFocus(search); }
+
+    private int selectedRow() {
+        for (int i = 0; i < rows.size(); i++) if (rows.get(i).mix != null && rows.get(i).mix.equals(selected)) return i;
+        return -1;
+    }
+
+    private void refreshUse() {
+        if (useButton == null) return;
+        boolean inUse = selected != null && selected.equals(CurveGenClient.SETTINGS.paint.mix);
+        useButton.active = selected != null;
+        useButton.setTooltip(Tooltip.create(Component.translatable(selected == null ? "curvegen.paint.mix_no_match"
+                : inUse ? "curvegen.paint.chooser_in_use" : "curvegen.paint.mix_use_tip")));
+    }
+
+    private void use() {
+        if (!selected.equals(CurveGenClient.SETTINGS.paint.mix)) onPick.accept(selected);
+        onClose();
+    }
+
+    private void select(int row) {
+        selected = rows.get(row).mix;
+        refreshUse();
+        int top = row > 0 && rows.get(row - 1).heading ? row - 1 : row;
+        if (top < scroll) scroll = top;
+        else if (row >= scroll + visible()) scroll = row - visible() + 1;
+    }
+
+    private void step(int dir) {
+        for (int i = selectedRow() + dir; i >= 0 && i < rows.size(); i += dir)
+            if (rows.get(i).mix != null) { select(i); return; }
     }
 
     private int rowAt(double mx, double my) {
-        if (mx < listX() || mx >= listX() + listW() || my < TOP || my >= TOP + visible() * ROW) return -1;
-        int i = scroll + (int) ((my - TOP) / ROW);
+        if (mx < listX() || mx >= listX() + listW() - (rows.size() > visible() ? 6 : 0) || my < listTop() || my >= listBottom()) return -1;
+        int i = scroll + (int) ((my - listTop()) / ROW);
         return i < rows.size() ? i : -1;
     }
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor ctx) {
         int mx = ctx.mouseX(), my = ctx.mouseY();
+        search.setSuggestion(query.isEmpty() && search.isFocused() ? " " + tr("curvegen.paint.mix_search") : null);
         super.extractRenderState(ctx);
-        ctx.text(font, title, listX(), 10, 0xFFFFFFFF);
-        int x0 = listX(), x1 = x0 + listW(), hover = rowAt(mx, my);
-        ctx.fill(x0 - 1, TOP - 1, x1 + 1, listBottom() + 1, 0x80000000);
+        ctx.text(font, title, listX() - 2, top() - 16, 0xFFFFFFFF);
+        int x0 = listX(), edge = x0 + listW(), x1 = edge - (rows.size() > visible() ? 6 : 0), hover = rowAt(mx, my);
+        ctx.fill(x0 - 1, listTop() - 1, edge + 1, listBottom() + 3, PatternLibraryScreen.PANEL);
+        PatternLibraryScreen.frame(ctx, x0 - 2, listTop() - 2, edge + 2, listBottom() + 4, 0xFF5A6472);
         Mix current = CurveGenClient.SETTINGS.paint.mix;
         for (int i = scroll; i < rows.size() && i < scroll + visible(); i++) {
             Row row = rows.get(i);
-            int y = TOP + (i - scroll) * ROW;
+            int y = listTop() + (i - scroll) * ROW;
             if (row.mix == null) {
-                String t = font.plainSubstrByWidth(row.text, listW() - 10 - (row.heading ? 0 : SWATCH + 5));
-                ctx.text(font, t, x0 + (row.heading ? 4 : SWATCH + 9), y + 7, row.heading ? 0xFFC8CED6 : 0xFF808A96, false);
+                String t = TwoLines.clip(font, row.text, x1 - x0 - 10 - (row.heading ? 6 : SWATCH + 6));
+                if (row.heading) {
+                    ctx.text(font, t, x0 + 4, y + 9, HEADING, false);
+                    ctx.fill(x0 + 4 + font.width(t) + 6, y + 13, x1 - 5, y + 14, 0x40FFFFFF);
+                } else ctx.text(font, t, x0 + SWATCH + 10, y + 7, PatternLibraryScreen.MUTED, false);
                 continue;
             }
             Mix m = row.mix;
-            if (m.equals(current)) ctx.fill(x0, y, x1, y + ROW, 0x603F7BE0);
-            else if (i == hover) ctx.fill(x0, y, x1, y + ROW, 0x20FFFFFF);
-            drawSwatch(ctx, m, x0 + 3, y + (ROW - SWATCH) / 2, SWATCH);
+            if (m.equals(selected)) ctx.fill(x0, y, x1, y + ROW, PatternLibraryScreen.SELECTED);
+            else if (i == hover) ctx.fill(x0, y, x1, y + ROW, PatternLibraryScreen.HOVERED);
+            if (m.equals(current)) ctx.fill(x0, y, x0 + 2, y + ROW, PatternLibraryScreen.IN_USE);
+            if (row.pattern != null) PatternLibraryScreen.drawSwatch(ctx, row.pattern, x0 + 4, y + (ROW - SWATCH) / 2, SWATCH);
+            else drawSwatch(ctx, m, x0 + 4, y + (ROW - SWATCH) / 2, SWATCH);
             String n = name(m), count = m.paletteSize() == 1 ? tr("curvegen.paint.mix_count_one") : tr("curvegen.paint.mix_count", m.paletteSize());
-            int sw = font.width(count), room = listW() - SWATCH - 14 - sw - 8;
-            if (font.width(n) > room) n = font.plainSubstrByWidth(n, room - font.width("…")) + "…";
-            ctx.text(font, n, x0 + SWATCH + 9, y + 7, 0xFFE4E9EF, false);
-            ctx.text(font, count, x1 - 5 - sw, y + 7, 0xFF9AA5B3, false);
+            int sw = font.width(count), room = x1 - x0 - SWATCH - 14 - sw - 8;
+            if (m.equals(current)) room = PatternLibraryScreen.drawInUse(ctx, font, x0 + SWATCH + 10, x1 - 5 - sw - 8, y) - (x0 + SWATCH + 10);
+            n = TwoLines.clip(font, n, room);
+            ctx.text(font, n, x0 + SWATCH + 10, y + 7, PatternLibraryScreen.TEXT, false);
+            ctx.text(font, count, x1 - 5 - sw, y + 7, PatternLibraryScreen.MUTED, false);
         }
         if (rows.size() > visible()) {
             int h = visible() * ROW, bar = Math.max(8, h * visible() / rows.size());
-            int by = TOP + (h - bar) * scroll / (rows.size() - visible());
-            ctx.fill(x1 + 2, by, x1 + 4, by + bar, 0xA0FFFFFF);
+            int by = listTop() + (h - bar) * scroll / (rows.size() - visible());
+            ctx.fill(edge - 4, listTop(), edge - 1, listTop() + h, 0x40FFFFFF);
+            ctx.fill(edge - 4, by, edge - 1, by + bar, 0xC0FFFFFF);
         }
         Row over = hover >= 0 ? rows.get(hover) : null;
-        String tip = over == null || over.heading ? null : over.mix != null ? tip(over.mix) : over.text;
+        String tip = over == null || over.heading && font.width(over.text) <= x1 - x0 - 16 ? null : over.mix == null ? over.text
+                : over.mix.equals(current) ? tr("curvegen.patterns.in_use") + '\n' + tip(over.mix) : tip(over.mix);
         if (tip != null) ctx.setTooltipForNextFrame(font.split(Component.literal(tip), 220), mx, my);
+    }
+
+    @Override
+    public void extractBackground(GuiGraphicsExtractor ctx) {
+        super.extractBackground(ctx);
+        ctx.fill(0, 0, width, height, PatternLibraryScreen.DIM);
     }
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubled) {
         if (super.mouseClicked(event, doubled)) return true;
         int row = rowAt(event.x(), event.y());
-        if (row < 0 || rows.get(row).mix == null) return false;
-        onPick.accept(rows.get(row).mix);
-        onClose();
+        if (row < 0 || rows.get(row).mix == null || event.button() != InputConstants.MOUSE_BUTTON_LEFT) return false;
+        boolean again = rows.get(row).mix.equals(selected);
+        select(row);
+        setFocused(search);
+        if (doubled && again) use();
         return true;
+    }
+
+    @Override
+    public boolean keyPressed(KeyEvent event) {
+        switch (event.key()) {
+            case InputConstants.KEY_UP -> { step(-1); return true; }
+            case InputConstants.KEY_DOWN -> { step(1); return true; }
+            default -> { }
+        }
+        if (confirms(this, event)) { if (useButton.active) use(); return true; }
+        return super.keyPressed(event);
     }
 
     @Override

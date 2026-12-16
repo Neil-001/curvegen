@@ -1,8 +1,7 @@
 package dev.curvegen.client.screen;
 
-import static dev.curvegen.client.Lang.tr;
-
 import com.mojang.blaze3d.platform.InputConstants;
+import dev.curvegen.client.Lang;
 import dev.curvegen.core.edit.Stepper;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -12,6 +11,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
+import java.util.function.DoubleConsumer;
 import java.util.function.DoubleSupplier;
 import java.util.function.Function;
 import java.util.function.IntConsumer;
@@ -20,11 +20,11 @@ import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.InputWithModifiers;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 
 abstract class ControlScreen extends Screen {
@@ -39,10 +39,12 @@ abstract class ControlScreen extends Screen {
         return t.contains(".") ? t.replaceAll("0+$", "").replaceAll("\\.$", "") : t;
     }
 
-    static final int ARROW_SLOT = 9;
+    static final int ARROW_SLOT = 11;
 
-    private record Spinner(Arrow up, Arrow down, DoubleSupplier value, double min, double max, BooleanSupplier enabled) {}
+    private record Spinner(EditBox field, Arrow up, Arrow down, DoubleSupplier value, double min, double max, BooleanSupplier enabled) {}
     private final List<Spinner> spinners = new ArrayList<>();
+
+    private final Map<EditBox, Tooltip> fieldTips = new HashMap<>();
 
     private record Wheel(EditBox field, int x0, int x1, IntConsumer turn, BooleanSupplier enabled) {}
     private final List<Wheel> wheels = new ArrayList<>();
@@ -51,10 +53,27 @@ abstract class ControlScreen extends Screen {
     private static final class Arrow extends AbstractButton {
         private final boolean up;
         private final Runnable action;
+        private final Tooltip direction;
+        private Tooltip limit, shown;
 
         Arrow(int x, int y, int w, int h, boolean up, Runnable action) {
             super(x, y, w, h, Component.translatable(up ? "curvegen.screen.increase" : "curvegen.screen.decrease"));
             this.up = up; this.action = action;
+            direction = Tooltip.create(getMessage());
+            showTip(direction);
+        }
+
+        private void showTip(Tooltip tip) {
+            if (shown != tip) {
+                shown = tip;
+                setTooltip(tip);
+            }
+        }
+
+        void refresh(boolean enabled, Tooltip reason, double value, double bound) {
+            active = enabled && (up ? value < bound - 1e-9 : value > bound + 1e-9);
+            if (enabled && !active && limit == null) limit = limitTip(up, bound);
+            showTip(!enabled ? reason : active ? direction : limit);
         }
 
         @Override public void onPress(InputWithModifiers input) { action.run(); }
@@ -63,15 +82,21 @@ abstract class ControlScreen extends Screen {
         protected void extractContents(GuiGraphicsExtractor ctx) {
             int x = getX(), y = getY();
             ctx.fill(x, y, x + width, y + height, !active ? 0xFF22262C : isHovered() ? 0xFF55606E : 0xFF3A424D);
-            int c = active ? 0xFFE4E9EF : 0xFF4E5560, cx = x + width / 2, cy = y + height / 2;
-            for (int r = 0; r < 3; r++) {
-                int half = up ? r : 2 - r, yy = cy - 1 + r - (up ? 1 : 0);
-                ctx.fill(cx - half, yy, cx + half + 1, yy + 1, c);
-            }
+            if (active && isFocused()) ctx.outline(x, y, width, height, 0xFFFFFFFF);
+            triangle(ctx, this, up);
         }
 
         @Override
         protected void updateWidgetNarration(NarrationElementOutput builder) { defaultButtonNarrationText(builder); }
+    }
+
+    static void triangle(GuiGraphicsExtractor ctx, AbstractButton button, boolean up) {
+        int cx = button.getX() + button.getWidth() / 2, top = button.getY() + (button.getHeight() - 4) / 2;
+        int color = button.active ? 0xFFFFFFFF : 0xFF8A8F96;
+        for (int i = 0; i < 4; i++) {
+            int y = top + (up ? i : 3 - i);
+            ctx.fill(cx - i - 1, y, cx + i, y + 1, color);
+        }
     }
 
     protected AbstractButton arrow(int x, int y, int w, int h, boolean up, Runnable action) { return new Arrow(x, y, w, h, up, action); }
@@ -87,25 +112,36 @@ abstract class ControlScreen extends Screen {
         f.setValue(value);
         f.setResponder(onChange);
         addRenderableWidget(f);
-        arrows(f, f.getRight() + 1, f.getY(), f.getHeight(), current, step, min, max, enabled, integer);
+        arrows(f, f.getRight() + 1, f.getY(), f.getHeight(), current, step, min, max, enabled,
+                v -> f.setValue(InputScreen.fmt(integer ? Math.round(v) : v)));
         return f;
     }
 
     protected void arrows(EditBox f, int ax, int y, int h, DoubleSupplier current, double step, double min, double max,
                           BooleanSupplier enabled, boolean integer) {
+        arrows(f, ax, y, h, current, step, min, max, enabled, v -> write(f, v, integer));
+    }
+
+    private void arrows(EditBox f, int ax, int y, int h, DoubleSupplier current, double step, double min, double max,
+                        BooleanSupplier enabled, DoubleConsumer write) {
+        IntConsumer turn = dir -> write.accept(Stepper.step(current.getAsDouble(), dir * step, min, max));
         int top = h / 2;
-        Arrow up = new Arrow(ax, y, ARROW_SLOT - 1, top, true, () -> nudge(f, current, step, min, max, integer));
-        Arrow down = new Arrow(ax, y + top, ARROW_SLOT - 1, h - top, false, () -> nudge(f, current, -step, min, max, integer));
+        Arrow up = new Arrow(ax, y, ARROW_SLOT - 1, top, true, () -> turn.accept(1));
+        Arrow down = new Arrow(ax, y + top, ARROW_SLOT - 1, h - top, false, () -> turn.accept(-1));
         addRenderableWidget(up);
         addRenderableWidget(down);
-        Spinner sp = new Spinner(up, down, current, min, max, enabled);
+        Spinner sp = new Spinner(f, up, down, current, min, max, enabled);
         spinners.add(sp);
         refresh(sp);
-        wheels.add(new Wheel(f, f.getX(), ax + ARROW_SLOT - 1, dir -> nudge(f, current, dir * step, min, max, integer), enabled));
+        wheel(f, up.getRight(), turn, enabled);
     }
 
     protected void wheel(EditBox f, IntConsumer turn, BooleanSupplier enabled) {
-        wheels.add(new Wheel(f, f.getX(), f.getX() + f.getWidth(), turn, enabled));
+        wheel(f, f.getRight(), turn, enabled);
+    }
+
+    protected final void wheel(EditBox field, int rightExclusive, IntConsumer turn, BooleanSupplier enabled) {
+        wheels.add(new Wheel(field, field.getX(), rightExclusive, turn, enabled));
     }
 
     protected void wheelNeedsFocus(EditBox f) { focusOnly.add(f); }
@@ -131,20 +167,33 @@ abstract class ControlScreen extends Screen {
         return wheelTurned(mx, my, v) || super.mouseScrolled(mx, my, h, v);
     }
 
-    private void nudge(EditBox f, DoubleSupplier current, double step, double min, double max, boolean integer) {
-        write(f, Stepper.step(current.getAsDouble(), step, min, max), integer);
+    protected final void fieldTip(EditBox field, Tooltip tip) {
+        field.setTooltip(tip);
+        if (tip == null) fieldTips.remove(field);
+        else fieldTips.put(field, tip);
     }
 
-    private static void refresh(Spinner sp) {
+    static Tooltip limitTip(boolean upper, double bound) {
+        String key = upper ? "curvegen.screen.already_at_the_maximum_s" : "curvegen.screen.already_at_the_minimum_s";
+        return Tooltip.create(Lang.component(key, InputScreen.fmt(bound)));
+    }
+
+    private void refresh(Spinner sp) {
         boolean on = sp.enabled.getAsBoolean();
         double v = sp.value.getAsDouble();
-        sp.up.active = on && v < sp.max - 1e-9;
-        sp.down.active = on && v > sp.min + 1e-9;
+        Tooltip reason = fieldTips.get(sp.field);
+        sp.up.refresh(on, reason, v, sp.max);
+        sp.down.refresh(on, reason, v, sp.min);
     }
 
     protected <T> CycleButton<T> cycler(List<T> values, T initial, Function<T, Component> names,
                                         int x, int y, int w, String label, Consumer<T> onChange) {
-        CycleButton<T> b = CycleButton.builder(names, initial).withValues(values)
+        return cycler(values, initial, names, x, y, w, label, null, onChange);
+    }
+
+    protected <T> CycleButton<T> cycler(List<T> values, T initial, Function<T, Component> names,
+                                        int x, int y, int w, String label, Tooltip tip, Consumer<T> onChange) {
+        CycleButton<T> b = CycleButton.builder(names, initial).withValues(values).withTooltip(_ -> tip)
                 .create(x, y, w, 20, Component.literal(label), (_, v) -> onChange.accept(v));
         reverse.put(b, () -> {
             T prev = values.get((values.indexOf(b.getValue()) - 1 + values.size()) % values.size());
@@ -155,7 +204,7 @@ abstract class ControlScreen extends Screen {
     }
 
     protected CycleButton<Boolean> toggle(boolean initial, int x, int y, int w, String label, Consumer<Boolean> onChange) {
-        return cycler(List.of(true, false), initial, CommonComponents::optionStatus, x, y, w, label, onChange);
+        return cycler(List.of(true, false), initial, Lang::optionStatus, x, y, w, label, onChange);
     }
 
     @Override
@@ -163,6 +212,7 @@ abstract class ControlScreen extends Screen {
         super.clearWidgets();
         reverse.clear();
         spinners.clear();
+        fieldTips.clear();
         wheels.clear();
         focusOnly.clear();
     }
@@ -184,6 +234,8 @@ abstract class ControlScreen extends Screen {
                     return true;
                 }
             }
-        return super.mouseClicked(event, doubled);
+        boolean handled = super.mouseClicked(event, doubled);
+        if (getFocused() != null && !children().contains(getFocused())) setFocused(null);
+        return handled;
     }
 }

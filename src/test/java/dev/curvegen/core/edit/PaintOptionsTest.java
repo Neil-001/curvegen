@@ -2,6 +2,7 @@ package dev.curvegen.core.edit;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import dev.curvegen.core.paint.GradientTest;
 import dev.curvegen.core.paint.Paint;
 import dev.curvegen.core.paint.Paint.Fit;
 import dev.curvegen.core.paint.Paint.Source;
@@ -42,7 +43,7 @@ class PaintOptionsTest {
         assertEquals(List.of("curvegen.paint.source", "curvegen.paint.flow", "curvegen.paint.reverse", "curvegen.paint.edges"),
                 options.stream().map(Option::label).toList());
         for (Option o : options.subList(1, options.size())) assertEquals(PaintOptions.NO_GRADIENT, o.off());
-        p.gradient = dev.curvegen.core.paint.GradientTest.GREYS;
+        p.gradient = GradientTest.GREYS;
         options = PaintOptions.of(p);
         for (Option o : options) assertNull(o.off());
         ((Option.Cycler) find(options, "curvegen.paint.flow")).set().accept(Paint.Flow.OUT.ordinal());
@@ -57,13 +58,41 @@ class PaintOptionsTest {
     void aShapeThatCantWrapOffersOnlyUpAndOutwards() {
         Paint p = new Paint();
         p.source = Source.GRADIENT;
-        p.gradient = dev.curvegen.core.paint.GradientTest.GREYS;
+        p.gradient = GradientTest.GREYS;
         p.flow = Paint.Flow.ALONG;
         Option.Cycler flow = (Option.Cycler) find(PaintOptions.of(p, true, false), "curvegen.paint.flow");
         assertEquals(List.of("curvegen.radial.paint.flow.up", "curvegen.radial.paint.flow.out"), flow.names());
         assertEquals(0, flow.get().getAsInt(), "along paints bottom to top there, and shows so");
         flow.set().accept(1);
         assertEquals(Paint.Flow.OUT, p.flow);
+    }
+
+    @Test
+    void withoutChromaOnlySourceCanChangeAndLeavingKeepsTheSavedGradient() {
+        Paint p = new Paint();
+        p.source = Source.GRADIENT;
+        p.flow = Paint.Flow.ALONG;
+        p.reverse = true;
+        for (boolean saved : new boolean[]{false, true}) {
+            p.gradient = saved ? GradientTest.GREYS : null;
+            Paint before = p.copy();
+            List<Option> options = PaintOptions.of(p, false, false);
+            assertEquals(List.of("curvegen.paint.source", "curvegen.paint.flow", "curvegen.paint.reverse", "curvegen.paint.edges"),
+                    options.stream().map(Option::label).toList());
+            assertNull(options.getFirst().off());
+            for (Option o : options.subList(1, options.size())) assertEquals("curvegen.paint.needs_chroma", o.off(), o.label());
+            assertTrue(p.same(before));
+        }
+
+        Option.Cycler source = (Option.Cycler) PaintOptions.of(p, false, true).getFirst();
+        assertEquals("curvegen.paint.source.gradient", source.names().get(source.get().getAsInt()));
+        source.set().accept((source.get().getAsInt() + 1) % source.names().size());
+        assertEquals(Source.OFF, p.source);
+        assertSame(GradientTest.GREYS, p.gradient);
+        assertTrue(p.reverse);
+        assertEquals(Paint.Flow.ALONG, p.flow);
+        source = (Option.Cycler) PaintOptions.of(p, false, true).getFirst();
+        assertFalse(source.names().contains("curvegen.paint.source.gradient"));
     }
 
     @Test

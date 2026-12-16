@@ -1,3 +1,11 @@
+# 3.1.0
+
+Curve Generator 3.1.0 redraws every screen of the mod. The main menu, settings, presets, the block and colour pickers, painting and the pattern library share one style, and each screen fits at 1280×720 with GUI scale 3 in every language the mod supports. The radial menu spaces its labels evenly around a ring, and the editor card in the world shows its keys as key caps. This version is for Minecraft 26.4 on Fabric and NeoForge.
+
+## Features
+
+- A new look for every screen. The main menu groups its options beside the preview, which zooms onto a 3D shape after a fit unless you have turned or moved the view. The block picker sizes its grid to each block family, opens at your current block, and takes typing, arrow keys and Enter. Number boxes have step buttons and say why a value is out of range. Delete stays greyed out for half a second, so a double click can't delete a preset or pattern. The radial menu's centre takes you back, so no wedge is spent on Back, and the editor card names the resize handles as corners, edges and faces (#135)
+
 # 3.0.1
 
 Curve Generator 3.0.1 brings the mod to Minecraft 26.4 on Fabric and NeoForge. It also fixes painting along small or broken-up 2D curves, torus size edits, dragging in the editor and command replies during placement.
