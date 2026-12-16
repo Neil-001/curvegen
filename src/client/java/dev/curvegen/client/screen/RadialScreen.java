@@ -137,7 +137,7 @@ public class RadialScreen extends Screen {
             case Option.Number n -> new Wedge(tr(n.label()), InputScreen.fmt(n.get().getAsDouble()), n.off() == null ? null : tr(n.off()), null, null,
                     d -> Editor.edit(group, () -> n.set().accept(n.stepped(n.get().getAsDouble(), d))), Stay.NEVER,
                     () -> minecraft.gui.setScreen(InputScreen.number(tr(n.label()), n,
-                            v -> Editor.edit(null, () -> n.set().accept(v)))));
+                            v -> Editor.edit(null, () -> n.set().accept(v))).ignoring(CurveGenClient.RADIAL)));
             case Option.Cycler c -> {
                 IntConsumer step = d -> Editor.edit(group, () -> c.set().accept(Math.floorMod(c.get().getAsInt() + d, c.names().size())));
                 String key = c.names().get(c.get().getAsInt());
@@ -148,7 +148,7 @@ public class RadialScreen extends Screen {
             case Option.Text t -> new Wedge(tr(t.label()), t.get().get(), t.off() == null ? null : tr(t.off()), null, null, null, Stay.NEVER,
                     () -> minecraft.gui.setScreen(InputScreen.text(tr(t.label()), t.get().get(),
                             tr(S.gen == Gen.EQUATION3 ? "curvegen.screen.anything_in_x_y_and_z_with_or_where" : "curvegen.screen.equation_2d_tooltip"),
-                            v -> Lang.text(t.check().apply(v)), v -> Editor.edit(null, () -> t.set().accept(v)))));
+                            v -> Lang.text(t.check().apply(v)), v -> Editor.edit(null, () -> t.set().accept(v))).ignoring(CurveGenClient.RADIAL)));
             case Option.Action a -> new Wedge(tr(a.label()), null, a.off() == null ? null : tr(a.off()), null, null, null, Stay.CLICK, () -> Editor.edit(null, a.run()));
         };
     }
