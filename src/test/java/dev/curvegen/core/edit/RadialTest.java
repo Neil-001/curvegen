@@ -219,7 +219,7 @@ class RadialTest {
                                 int x = i + di, y = j + dj;
                                 if (x < 0 || y < 0 || x >= size || y >= size) continue;
                                 int other = ring[y * size + x];
-                                assertTrue(other < 0 || other == w, "scale " + scale + ", " + n + " wedges: wedges " + w + " and " + other + " touch at " + i + ", " + j);
+                                if (other >= 0 && other != w) fail("scale " + scale + ", " + n + " wedges: wedges " + w + " and " + other + " touch at " + i + ", " + j);
                             }
                     }
             }
