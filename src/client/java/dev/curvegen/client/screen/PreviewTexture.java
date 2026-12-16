@@ -55,7 +55,7 @@ public final class PreviewTexture implements AutoCloseable {
                 int p = r.at(i, j);
                 if (p == Pieces.EMPTY) continue;
                 int entry = paintColour == null ? -1 : painted.at(j * r.nx() + i);
-                int rgb = entry >= 0 && paintColour[entry] != -1 ? paintColour[entry] : colorFor(p, colors, choice), edge = edge(rgb);
+                int rgb = entry >= 0 && paintColour[entry] != -1 ? paintColour[entry] : colorFor(p, colors, choice), edge = darken(rgb, 0.55f);
                 int ox = i * sub, oy = (r.ny() - 1 - j) * sub;
                 boolean[] in = shape(p), border = sub >= 8 ? Silhouette.outline(in, sub) : null;
                 for (int y = 0; y < sub; y++)
@@ -121,13 +121,6 @@ public final class PreviewTexture implements AutoCloseable {
             }
             run += len;
         }
-    }
-
-    /** A block's outline: darker for light blocks, lighter for dark ones so they stand out from the background. */
-    static int edge(int argb) {
-        int r = (argb >> 16) & 0xFF, g = (argb >> 8) & 0xFF, b = argb & 0xFF;
-        if (r * 2126 + g * 7152 + b * 722 >= 70 * 10000) return darken(argb, 0.55f);
-        return 0xFF000000 | (r + (255 - r) * 2 / 5) << 16 | (g + (255 - g) * 2 / 5) << 8 | (b + (255 - b) * 2 / 5);
     }
 
     static int darken(int argb, float f) {

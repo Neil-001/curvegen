@@ -970,7 +970,7 @@ public class CurveScreen extends ControlScreen {
         ctx.fill(x, y, x + ICON, y + ICON, PreviewTexture.BG);
         int[][] rects = ICON_RECTS[p];
         if (rects == null) rects = ICON_RECTS[p] = Silhouette.rects(p, ICON);
-        int fill = PreviewTexture.colorFor(p, colors), dark = PreviewTexture.edge(fill);
+        int fill = PreviewTexture.colorFor(p, colors), dark = PreviewTexture.darken(fill, 0.55f);
         if (dim) { fill = (fill & 0xFFFFFF) | 0x58000000; dark = (dark & 0xFFFFFF) | 0x58000000; }
         for (int[] r : rects) ctx.fill(x + r[0], y + r[1], x + r[2], y + r[3], r[4] == 1 ? dark : fill);
     }

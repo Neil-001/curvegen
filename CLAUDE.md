@@ -20,7 +20,7 @@ Run focused tests with `./gradlew :fabric:test --tests '<class>'`. Use `./gradle
 
 ## UI and tests
 
-- Grey out inapplicable controls and explain why in a tooltip. Use plain, sentence case copy. Use translation keys for player-facing text.
+- Grey out inapplicable controls and explain why in a tooltip. Use plain, sentence case copy. Pair an input with its action as “Enter to confirm” or “Esc to cancel”, not “Esc cancels”. Use translation keys for player-facing text.
 - Use `ControlScreen`'s controls for options and numeric input. Size buttons with `tw(...)` and the fitting loops in `CurveScreen.init`. The UI must fit at 427 pixels wide, as at 1280×720 with GUI scale 3. Make room within the layout for new controls.
 - Test new core logic. Keep reference values unless the intended output changes. For a visual fix, check that other cases still render as before. `SilhouetteTest` compares pixels across pieces.
 
