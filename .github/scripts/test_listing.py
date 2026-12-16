@@ -48,9 +48,12 @@ class GalleryReadme(unittest.TestCase):
 
 @unittest.skipUnless(curseforge, "needs the markdown package")
 class CurseForgePage(unittest.TestCase):
-    def test_a_centred_block_becomes_centred_paragraphs(self):
-        html = curseforge.render("<center>\n\nOne.\n\nTwo.\n\n</center>\n\nThree.\n")
-        self.assertEqual(html, f"{curseforge.CENTRE}One.</p>\n{curseforge.CENTRE}Two.</p>\n<p>Three.</p>\n")
+    def test_paragraph_breaks_survive_when_curseforge_flattens_the_badges_and_intro(self):
+        badges = '<a href="/a"><img src="a.png"></a>\n<a href="/b"><img src="b.png"></a>'
+        html = curseforge.render(f"<center>\n\nBanner.\n\n{badges}\n\n</center>\n\nIntro.\n\nKeys.\n\n## Features\n")
+        self.assertEqual(html, f"{curseforge.CENTRE}Banner.</p>\n<br>\n"
+                               f"{curseforge.CENTRE}{badges}</p>\n<br>\n"
+                               "<p>Intro.</p>\n<br>\n<p>Keys.</p>\n<h2>Features</h2>\n")
 
     def test_an_item_indented_by_two_spaces_is_nested(self):
         html = curseforge.render("- **Outer**\n  - Inner.\n")

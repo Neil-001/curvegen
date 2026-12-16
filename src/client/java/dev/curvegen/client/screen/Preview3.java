@@ -76,6 +76,36 @@ final class Preview3 implements AutoCloseable {
         cam.tx -= pad; cam.ty -= pad; cam.tz -= pad;
     }
 
+    void tighten(short[] grid, int nx, int ny, int nz, int air, List<double[]> handles, int x0, int y0, int x1, int y1) {
+        double[] b = {Double.POSITIVE_INFINITY, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY, Double.NEGATIVE_INFINITY};
+        Orbit v = shifted(cam, meshPad);
+        for (int z = 0; z < nz; z++)
+            for (int x = 0; x < nx; x++) {
+                int lo = -1, hi = -1;
+                for (int y = 0; y < ny; y++)
+                    if (grid[(y * nz + z) * nx + x] != air) { if (lo < 0) lo = y; hi = y; }
+                if (lo < 0) continue;
+                for (int c = 0; c < 8; c++) grow(b, v.project(x + (c & 1), (c & 2) == 0 ? lo : hi + 1, z + ((c >> 2) & 1)));
+            }
+        if (showWires) {
+            Orbit w = shifted(cam, wirePad);
+            for (double[] line : wires)
+                for (int p = 0; p + 2 < line.length; p += 3) grow(b, w.project(line[p], line[p + 1], line[p + 2]));
+        }
+        if (handles != null) for (double[] h : handles) grow(b, cam.project(h[0], h[1], h[2]));
+        if (b[0] > b[2]) return;
+        double roomX = x1 - x0 - 24, roomY = y1 - y0 - 24, k = Math.min(roomX / Math.max(1, b[2] - b[0]), roomY / Math.max(1, b[3] - b[1]));
+        k = Math.clamp(k, Orbit.MIN_SCALE / cam.scale, Orbit.MAX_SCALE / cam.scale);
+        double cx = cam.ox + k * ((b[0] + b[2]) / 2 - cam.ox), cy = cam.oy + k * ((b[1] + b[3]) / 2 - cam.oy);
+        cam.scale *= k;
+        cam.ox += (x0 + x1) / 2.0 - cx;
+        cam.oy += (y0 + y1) / 2.0 - cy;
+    }
+
+    private static void grow(double[] b, double[] s) {
+        b[0] = Math.min(b[0], s[0]); b[1] = Math.min(b[1], s[1]); b[2] = Math.max(b[2], s[0]); b[3] = Math.max(b[3], s[1]);
+    }
+
     void draw(GuiGraphicsExtractor ctx, int x0, int y0, int x1, int y1) {
         int gw = x1 - x0, gh = y1 - y0;
         if (gw <= 0 || gh <= 0) return;
