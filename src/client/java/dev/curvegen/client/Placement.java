@@ -12,14 +12,20 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Predicate;
 import net.minecraft.ChatFormatting;
+import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.commands.arguments.blocks.BlockStateParser;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.TextColor;
 import net.minecraft.network.chat.contents.PlainTextContents;
 import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.util.FastColor.ARGB32;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.FallingBlock;
 import net.minecraft.world.level.block.LiquidBlock;
@@ -61,7 +67,12 @@ public final class Placement {
         if (!sending) REPLIES.other(command);
     }
 
-    public static boolean hidesFeedback(Component message, boolean overlay) { return !overlay && hides(REPLIES, message); }
+    public static boolean hidesFeedback(Component message, boolean overlay) {
+        if (!overlay) return hides(REPLIES, message);
+        if (!(message.getContents() instanceof TranslatableContents t) || !t.getKey().startsWith("curvegen.")) return false;
+        say(message);
+        return true;
+    }
 
     static boolean hides(CommandReplies replies, Component message) {
         if (message.getContents() instanceof TranslatableContents t) {
@@ -186,8 +197,47 @@ public final class Placement {
         }
     }
 
+    private static final long SHOWN_MS = 2400, FADE_MS = 600;
+    private static Component message;
+    private static long messageAt;
+
     public static void say(Component t) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player != null) mc.getChatListener().handleSystemMessage(t, true);
+        if (mc.player == null) return;
+        message = t;
+        messageAt = Util.getMillis();
+        mc.gui.setOverlayMessage(Component.empty(), false);
+        mc.getNarrator().say(t);
+    }
+
+    private static List<FormattedCharSequence> messageLines(GuiGraphics dc, Font font) {
+        List<FormattedCharSequence> lines = font.split(Component.literal(message.getString()), dc.guiWidth() - 24);
+        return lines.size() > 3 ? lines.subList(0, 3) : lines;
+    }
+
+    public static int messageTop(GuiGraphics dc) {
+        int lines = message == null ? 1 : Math.max(1, messageLines(dc, Minecraft.getInstance().font).size());
+        return dc.guiHeight() - 66 - lines * 10;
+    }
+
+    public static void renderMessage(GuiGraphics dc) {
+        if (message == null) return;
+        long age = Util.getMillis() - messageAt;
+        if (age > SHOWN_MS + FADE_MS) { message = null; return; }
+        float alpha = age <= SHOWN_MS ? 1 : 1 - (float) (age - SHOWN_MS) / FADE_MS;
+        if (alpha <= 0.05f) return;
+        Font font = Minecraft.getInstance().font;
+        List<FormattedCharSequence> lines = messageLines(dc, font);
+        int w = 0;
+        for (FormattedCharSequence line : lines) w = Math.max(w, font.width(line));
+        TextColor own = message.getStyle().getColor();
+        int colour = own != null ? own.getValue() : 0xFFFFFF;
+        int h = lines.size() * 10 + 6, x = (dc.guiWidth() - w) / 2, y = dc.guiHeight() - 62 - lines.size() * 10;
+        int a = Math.round(alpha * 255);
+        dc.fill(x - 6, y - 4, x + w + 6, y - 4 + h, ARGB32.color(Math.round(alpha * 0xC0), 0x101216));
+        dc.renderOutline(x - 6, y - 4, w + 12, h, ARGB32.color(Math.round(alpha * 0x55), 0xFFFFFF));
+        if (own != null) dc.fill(x - 6, y - 4, x - 4, y - 4 + h, ARGB32.color(a, colour));
+        for (int k = 0; k < lines.size(); k++)
+            dc.drawString(font, lines.get(k), x + (w - font.width(lines.get(k))) / 2, y + k * 10, ARGB32.color(a, colour));
     }
 }

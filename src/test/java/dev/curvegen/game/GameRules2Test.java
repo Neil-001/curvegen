@@ -75,7 +75,7 @@ class GameRules2Test {
                     base.fence = set.contains("fence"); base.pane = set.contains("pane"); base.wall = set.contains("wall");
                 }
                 base.chain = base.rod = chains && set.equals("all");
-                BlockChoices.noShelves(base);   // this game has none, and the client never solves with them
+                BlockChoices.noShelves(base);
                 base.floor = (k & 1) != 0;
                 base.depth = depths[k / 2 % depths.length];
                 base.fullConnects = k < 2 * depths.length;

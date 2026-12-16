@@ -52,6 +52,8 @@ def render(text):
     html = "\n".join(part for part in parts if part)
     if "<center>" in html or "</center>" in html:
         sys.exit("a <center> tag isn't on a line of its own, or its block isn't closed")
+    # CurseForge can run adjacent paragraphs together, leaving the first words beside the last badge.
+    html = re.sub(r"</p>\n(?=<p[ >])", "</p>\n<br>\n", html)
     for pattern, replacement in FOR_CURSEFORGE:
         html = re.sub(pattern, replacement, html)
     return html + "\n"

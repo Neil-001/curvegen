@@ -1,5 +1,6 @@
 package dev.curvegen.client.edit;
 
+import dev.curvegen.client.Lang;
 import dev.curvegen.core.Message;
 import dev.curvegen.core.ShapeSettings;
 import dev.curvegen.core.paint.Catalog;
@@ -7,6 +8,7 @@ import dev.curvegen.core.paint.Paint;
 import dev.curvegen.core.edit.Option;
 import dev.curvegen.core.edit.Orient;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.BooleanSupplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.state.BlockState;
@@ -19,6 +21,14 @@ public interface EditShape {
     static EditShape of(ShapeSettings s) { return s.is3d() ? new Shape3D(s) : new Shape2D(s); }
 
     static boolean supports(ShapeSettings.Gen gen) { return gen != null; }
+
+    static String title(ShapeSettings settings, int[] size) {
+        String kind = Lang.tr("curvegen.radial.kind." + settings.gen.name().toLowerCase(Locale.ROOT));
+        String format = !settings.is3d() && settings.floor
+                ? (size[2] == 1 ? "curvegen.editor.shape.flat_layer" : "curvegen.editor.shape.flat_layers")
+                : "curvegen.editor.shape.dimensions";
+        return Lang.tr(format, kind, size[0], size[1], size[2]);
+    }
 
     int[] size();
 
