@@ -3,6 +3,7 @@ package dev.curvegen.client.screen;
 import static dev.curvegen.client.Lang.tr;
 
 import dev.curvegen.client.CurveGenClient;
+import dev.curvegen.client.Lang;
 import dev.curvegen.client.ModSettings;
 import java.util.ArrayList;
 import java.util.List;
@@ -20,12 +21,11 @@ import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.options.controls.KeyBindsList;
 import net.minecraft.client.gui.screens.options.controls.KeyBindsScreen;
-import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 
 public class SettingsScreen extends ControlScreen {
-    private static final int M = 6, GAP = 8, ROW = 22, HEAD = 16, INSET = 5, GROUP_GAP = 6, CTRL = 72, FOOTER = 36;
+    private static final int M = 6, GAP = 8, ROW = 22, HEAD = 16, INSET = 5, GROUP_GAP = 6, FOOTER = 36;
     private static final int CARD = 0xF015181D, EDGE = 0xFF3A424D, HEADING = 0xFFFFFFFF, LABEL = 0xFFC8CED6;
     private static String defaults;
 
@@ -46,7 +46,7 @@ public class SettingsScreen extends ControlScreen {
         }
     }
     private final List<NumberField> numbers = new ArrayList<>();
-    private int colW, rowX, rowY, top;
+    private int colW, controlW, rowX, rowY, top;
     private Button reset;
 
     public SettingsScreen(Screen parent) {
@@ -68,6 +68,15 @@ public class SettingsScreen extends ControlScreen {
         numbers.clear();
         cards.clear();
         colW = Math.min(220, (width - 2 * M - GAP) / 2);
+        Function<Boolean, Component> opens = v -> Component.translatable(v ? "curvegen.screen.as_a_toggle" : "curvegen.screen.while_held");
+        Function<Boolean, Component> ring = v -> Component.translatable(v ? "curvegen.screen.round" : "curvegen.screen.stretched");
+        Component edit = Component.translatable("curvegen.screen.edit_order");
+        controlW = Math.max(72, font.width(edit) + 8);
+        for (boolean v : List.of(false, true)) {
+            controlW = Math.max(controlW, font.width(Lang.optionStatus(v)) + 8);
+            controlW = Math.max(controlW, font.width(opens.apply(v)) + 8);
+            controlW = Math.max(controlW, font.width(ring.apply(v)) + 8);
+        }
         int left = (width - 2 * colW - GAP) / 2, right = left + colW + GAP;
         int colH = Math.max(cardH(4) + cardH(2), cardH(3) + cardH(3)) + GROUP_GAP;
         top = Math.max(24, 24 + (height - 30 - FOOTER - colH) / 2);
@@ -98,13 +107,13 @@ public class SettingsScreen extends ControlScreen {
 
         card(right, top + cardH(3) + GROUP_GAP, 3, tr("curvegen.screen.radial_menu"));
         choice(tr("curvegen.screen.menu_opens"), tr("curvegen.screen.hold_the_menu_stays_open_while_you_hold_its"), List.of(false, true),
-                ModSettings.radialToggle, v -> Component.translatable(v ? "curvegen.screen.as_a_toggle" : "curvegen.screen.while_held"), v -> ModSettings.radialToggle = v);
+                ModSettings.radialToggle, opens, v -> ModSettings.radialToggle = v);
         choice(tr("curvegen.screen.ring_shape"), tr("curvegen.screen.stretched_the_ring_in_the_middle_of_the_radial"), List.of(false, true),
-                ModSettings.radialRound, v -> Component.translatable(v ? "curvegen.screen.round" : "curvegen.screen.stretched"), v -> ModSettings.radialRound = v);
+                ModSettings.radialRound, ring, v -> ModSettings.radialRound = v);
         String orderTip = tr(ModSettings.radialOrder.isEmpty()
                 ? "curvegen.screen.the_wedges_are_in_their_default_order" : "curvegen.screen.the_wedges_are_in_a_custom_order");
-        Button order = Button.builder(Component.translatable("curvegen.screen.edit_order"),
-                _ -> minecraft.gui.setScreen(new WedgeOrderScreen(this))).bounds(controlX(), rowY, CTRL, 20).build();
+        Button order = Button.builder(edit,
+                _ -> minecraft.gui.setScreen(new WedgeOrderScreen(this))).bounds(controlX(), rowY, controlW, 20).build();
         row(tr("curvegen.screen.wedge_order"), orderTip, order);
 
         int by = top + colH + FOOTER - 20, pad = 16, end = right + colW;
@@ -126,7 +135,7 @@ public class SettingsScreen extends ControlScreen {
         rowY = y + HEAD;
     }
 
-    private int controlX() { return rowX + colW - INSET - CTRL; }
+    private int controlX() { return rowX + colW - INSET - controlW; }
 
     private void row(String label, String tip, AbstractWidget control) {
         control.setTooltip(Tooltip.create(Component.literal(tip)));
@@ -135,7 +144,7 @@ public class SettingsScreen extends ControlScreen {
     }
 
     private void label(String label, String tip) {
-        labels.add(new Label(rowX + INSET, rowY, colW - 3 * INSET - CTRL, label, tip));
+        labels.add(new Label(rowX + INSET, rowY, colW - 3 * INSET - controlW, label, tip));
         rowY += ROW;
     }
 
@@ -143,26 +152,26 @@ public class SettingsScreen extends ControlScreen {
                         double step, double min, double max, double scale, boolean integer) {
         DoubleSupplier shown = () -> get.getAsDouble() * scale;
         String value = integer ? String.valueOf(Math.round(shown.getAsDouble())) : coord(shown.getAsDouble());
-        EditBox field = spin(controlX(), rowY, CTRL, 20, value, v -> {
+        EditBox field = spin(controlX(), rowY, controlW, 20, value, v -> {
             try {
                 double d = Double.parseDouble(v.trim());
                 if (Double.isFinite(d)) set.accept(Math.max(min, Math.min(max, integer ? Math.rint(d) : d)) / scale);
             } catch (NumberFormatException _) { }
         }, shown, step, min, max, () -> true, integer);
-        field.setTooltip(Tooltip.create(Component.literal(tip)));
+        fieldTip(field, Tooltip.create(Component.literal(tip)));
         numbers.add(new NumberField(field, min, max, integer));
         label(label, tip);
     }
 
     private void toggle(String label, String tip, boolean initial, Consumer<Boolean> onChange) {
-        choice(label, tip, List.of(true, false), initial, CommonComponents::optionStatus, onChange);
+        choice(label, tip, List.of(true, false), initial, Lang::optionStatus, onChange);
     }
 
     private <T> void choice(String label, String tip, List<T> values, T initial, Function<T, Component> names, Consumer<T> onChange) {
         // A tooltip from the builder survives value changes; setTooltip alone is reset on each cycle.
         CycleButton<T> b = CycleButton.builder(names, initial).withValues(values).displayOnlyValue()
                 .withTooltip(_ -> Tooltip.create(Component.literal(tip)))
-                .create(controlX(), rowY, CTRL, 20, Component.literal(label), (_, v) -> onChange.accept(v));
+                .create(controlX(), rowY, controlW, 20, Component.literal(label), (_, v) -> onChange.accept(v));
         reverse.put(b, () -> {
             T prev = values.get((values.indexOf(b.getValue()) - 1 + values.size()) % values.size());
             b.setValue(prev);
@@ -207,13 +216,11 @@ public class SettingsScreen extends ControlScreen {
         ctx.centeredText(font, title, width / 2, Math.max(9, top - 18), 0xFFFFFFFF);
         int mx = ctx.mouseX(), my = ctx.mouseY();
         for (Label l : labels) {
-            String text = l.text;
-            boolean clipped = font.width(text) > l.w;
-            if (clipped) text = font.plainSubstrByWidth(text, l.w - font.width("…")) + "…";
+            String text = TwoLines.clip(font, l.text, l.w);
             ctx.text(font, text, l.x, l.y + 6, LABEL, false);
             if (mx >= l.x && mx < l.x + l.w && my >= l.y && my < l.y + 20) {
                 List<FormattedCharSequence> tip = new ArrayList<>();
-                if (clipped) tip.addAll(font.split(Component.literal(l.text), 200));
+                if (!text.equals(l.text)) tip.addAll(font.split(Component.literal(l.text), 200));
                 tip.addAll(font.split(Component.literal(l.tip), 200));
                 ctx.setTooltipForNextFrame(font, tip, mx, my);
             }

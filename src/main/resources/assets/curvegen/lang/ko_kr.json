@@ -1006,6 +1006,7 @@
   "curvegen.screen.family_in_use": "%s: 켜짐. 가장 잘 맞는 곳에 사용합니다.",
   "curvegen.screen.family_not_in_use": "%s: 꺼짐. 사용하지 않습니다.",
   "curvegen.screen.back_to_shape": "도형으로 돌아가기",
+  "curvegen.screen.back_to_shape_short": "뒤로",
   "curvegen.screen.status_2d_tip": "블록은 곡선을 완벽히 따라갈 수 없습니다. 이상적인 모양보다 블록이 모자라거나 넘치는 면적과 전체 면적에 대한 비율입니다.",
   "curvegen.screen.status_3d_tip": "블록은 곡면을 완벽히 따라갈 수 없습니다. 이상적인 모양보다 블록이 모자라거나 넘치는 부피와 전체 부피에 대한 비율입니다. 얇은 모양일수록 비율이 높게 나옵니다.",
   "curvegen.screen.paint_shortcut_tip": "블록 탭의 선택 위에 모양을 블록 단위로 칠합니다.",

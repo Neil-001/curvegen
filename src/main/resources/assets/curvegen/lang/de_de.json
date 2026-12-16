@@ -1006,6 +1006,7 @@
   "curvegen.screen.family_in_use": "%s: an. Die Form nutzt sie dort, wo sie am besten passen.",
   "curvegen.screen.family_not_in_use": "%s: aus. Die Form nutzt sie nicht.",
   "curvegen.screen.back_to_shape": "Zurück zur Form",
+  "curvegen.screen.back_to_shape_short": "Zurück",
   "curvegen.screen.status_2d_tip": "Blöcke können einer Kurve nur begrenzt folgen. Das ist die Fläche, die die Blöcke gegenüber der idealen Form verfehlen oder zu viel bedecken, und ihr Anteil an der Fläche der Form.",
   "curvegen.screen.status_3d_tip": "Blöcke können einer Oberfläche nur begrenzt folgen. Das ist das Volumen, das die Blöcke gegenüber der idealen Form verfehlen oder zu viel füllen, und sein Anteil am Volumen der Form. Dünne Formen zeigen einen höheren Anteil.",
   "curvegen.screen.paint_shortcut_tip": "Bemalt die Form Block für Block über die Auswahl im Tab Blöcke.",
