@@ -22,7 +22,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -145,11 +144,13 @@ public final class Capture {
 
     public static void render(SubmitNodeCollector out, PoseStack ms, Vec3 cam) {
         Minecraft mc = Minecraft.getInstance();
-        if (first == null || mc.player == null) return;
-        BlockPos other = second != null ? second : looking(mc);
-        if (other == null) other = first;
-        BlockPos lo = min(first, other);
-        int[] size = size(first, other);
+        if (step == Step.OFF || mc.player == null) return;
+        BlockPos corner = first != null ? first : looking(mc);
+        if (corner == null) return;
+        BlockPos other = second != null ? second : first != null ? looking(mc) : corner;
+        if (other == null) other = corner;
+        BlockPos lo = min(corner, other);
+        int[] size = size(corner, other);
         Flatten.Frame f = frame(mc, lo, size);
         int colour = f.width(size) > Pattern.MAX || f.height(size) > Pattern.MAX ? TOO_BIG : LINE;
         Vector3fc forward = mc.gameRenderer.mainCamera().forwardVector();
@@ -172,18 +173,23 @@ public final class Capture {
     }
 
     public static void renderHud(GuiGraphicsExtractor dc) {
+        renderCaptureHud(dc);
+        if (isActive()) Placement.renderMessage(dc);
+    }
+
+    private static void renderCaptureHud(GuiGraphicsExtractor dc) {
         Minecraft mc = Minecraft.getInstance();
         if ((step != Step.FIRST && step != Step.SECOND) || mc.player == null || mc.gui.screen() != null) return;
         var font = mc.font;
-        String cancel = Editor.key(CurveGenClient.CANCEL);
-        Component hint = Lang.component(step == Step.FIRST ? "curvegen.capture.hint_first" : "curvegen.capture.hint_second", REACH, cancel);
-        int y = 6;
-        for (var line : font.split(hint, dc.guiWidth() - 12)) {
-            dc.fill(4, y - 2, 8 + font.width(line), y + 10, 0x90000000);
-            dc.text(font, line, 6, y, 0xFFFFFFFF);
-            y += 13;
-        }
-        if (step != Step.SECOND) return;
+        boolean firstStep = step == Step.FIRST;
+        new HudPanel()
+                .title(tr("curvegen.capture.title"))
+                .line(tr(firstStep ? "curvegen.capture.step_first" : "curvegen.capture.step_second"), HudPanel.TEXT)
+                .line(tr("curvegen.capture.reach", REACH), HudPanel.MUTED)
+                .row().hint(tr(firstStep ? "curvegen.capture.key_stop" : "curvegen.capture.key_back", HudPanel.FIRST),
+                        HudPanel.key(Editor.key(CurveGenClient.CANCEL)))
+                .fill().maxBottom(dc.guiHeight() / 2 - 8).render(dc, 4, 4, Math.min(dc.guiWidth() - 8, 260));
+        if (firstStep) return;
         BlockPos other = looking(mc);
         if (other == null) return;
         int[] size = size(first, other);
@@ -191,13 +197,7 @@ public final class Capture {
         int w = f.width(size), h = f.height(size), d = size[f.depth()];
         boolean big = w > Pattern.MAX || h > Pattern.MAX;
         String text = d > 1 ? tr("curvegen.capture.size_deep", w, h, d) : tr("curvegen.capture.size", w, h);
-        int tx = dc.guiWidth() / 2 + 8, ty = dc.guiHeight() / 2 + 6;
-        dc.fill(tx - 2, ty - 2, tx + font.width(text) + 2, ty + 10, 0x90000000);
-        dc.text(font, text, tx, ty, big ? TOO_BIG : 0xFFFFFFFF);
-        if (big) {
-            String why = tr("curvegen.capture.size_limit", Pattern.MAX);
-            dc.fill(tx - 2, ty + 11, tx + font.width(why) + 2, ty + 23, 0x90000000);
-            dc.text(font, why, tx, ty + 13, TOO_BIG);
-        }
+        if (big) text += '\n' + tr("curvegen.capture.size_limit", Pattern.MAX);
+        HudPanel.label(dc, font, text, dc.guiWidth() / 2, Placement.messageTop(dc) - 4, big ? TOO_BIG : LINE, false);
     }
 }

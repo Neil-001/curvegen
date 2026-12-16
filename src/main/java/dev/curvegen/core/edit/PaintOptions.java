@@ -29,9 +29,14 @@ public final class PaintOptions {
             case OFF -> out.addAll(pattern(p, "curvegen.paint.off_tip"));
             case PATTERN -> out.addAll(pattern(p, null));
             case MIX -> out.addAll(pattern(p, MIX_OFF));
-            case GRADIENT -> out.addAll(gradient(p, p.gradient == null ? NO_GRADIENT : null, wraps));
+            case GRADIENT -> out.addAll(gradient(p, gradientOff(p, gradients), wraps));
         }
         return out;
+    }
+
+    public static String gradientOff(Paint p, boolean gradients) {
+        if (!gradients) return "curvegen.paint.needs_chroma";
+        return p.gradient == null ? NO_GRADIENT : null;
     }
 
     private static List<Option> gradient(Paint p, String off, boolean wraps) {
