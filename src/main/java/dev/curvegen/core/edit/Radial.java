@@ -10,7 +10,14 @@ public final class Radial {
             EDIT = List.of("options", "blocks", "paint", "presets", "export", "full", "place", "cancel");
 
     public static final int LABEL_W = 80, LABEL_H = 24, MAX_WEDGES = 12, GAP = 8, SPOKE = 12, APART = 12;
-    public static final int RING = 34, RING_MAX = 48, RING_IN = 14, FOOT = 40;
+    public static final int RING = 34, RING_MAX = 48, RING_IN = 14, FOOT = 40, HOTBAR = 25;
+
+    /** Reserves two lines for every wedge on the page, over the hotbar only on short screens. */
+    public static int footerBottom(int height, int[][] at) {
+        int low = 0;
+        for (int[] a : at) low = Math.max(low, height / 2 + a[1] + LABEL_H);
+        return height - HOTBAR - 20 - 3 < low + 2 ? height - 2 : height - HOTBAR;
+    }
 
     public static String name(String id) {
         return switch (id) {

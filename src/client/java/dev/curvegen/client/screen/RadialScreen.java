@@ -50,7 +50,7 @@ public class RadialScreen extends Screen {
     }
 
     private static final int TEXT = 0xFFFFFFFF, VALUE = 0xFFFFE08A, OFF = 0xFFC4C9D2, MUTED = 0xFF8E98A4, PANEL = 0xF0101317,
-            HOT_PANEL = 0xF02C4A78, HOT_WEDGE = 0xFF4F80C8, HOT_OFF = 0xFF4A525C, HOTBAR = 25, EDGE = 0xFF5A6472, PLACE = 0xFF9CE89C, DISCARD = 0xFFFFA0A0;
+            HOT_PANEL = 0xF02C4A78, HOT_WEDGE = 0xFF4F80C8, HOT_OFF = 0xFF4A525C, EDGE = 0xFF5A6472, PLACE = 0xFF9CE89C, DISCARD = 0xFFFFA0A0;
 
     private record Group(Object menu, String label) {}
 
@@ -189,7 +189,7 @@ public class RadialScreen extends Screen {
     private Radial.Layout layout() {
         if (layout == null || layoutFor != wedges.size() || layoutW != width || layoutH != height) {
             layout = Radial.layout(wedges.size(), width, height);
-            footerBottom = footerBottom(height, layout.at());
+            footerBottom = Radial.footerBottom(height, layout.at());
             layoutFor = wedges.size(); layoutW = width; layoutH = height;
         }
         return layout;
@@ -287,13 +287,6 @@ public class RadialScreen extends Screen {
     private int ringFor, ringScale, ringRadius;
     private double ringStretch;
     private boolean ringRound;
-
-    /** Reserves two lines for every wedge on the page, over the hotbar only on short screens. */
-    public static int footerBottom(int height, int[][] at) {
-        int low = 0;
-        for (int[] a : at) low = Math.max(low, height / 2 + a[1] + Radial.LABEL_H);
-        return height - HOTBAR - 20 - 3 < low + 2 ? height - 2 : height - HOTBAR;
-    }
 
     /** Marks each pixel of the ring's box as outside it, in the hub, or in the disc behind the wedges and their seams. */
     private static byte[] zones(double stretch, boolean round, int scale, int radius) {

@@ -4,7 +4,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import dev.curvegen.client.screen.RadialScreen;
 import dev.curvegen.core.Pieces.Family;
 import dev.curvegen.core.ShapeSettings;
 import dev.curvegen.core.paint.Paint;
@@ -334,7 +333,7 @@ class RadialTest {
             for (int n = 1; n <= Radial.MAX_WEDGES; n++) {
                 int[][] labels = Radial.layout(n, width, height).at();
                 int low = Arrays.stream(labels).mapToInt(a -> height / 2 + a[1] + Radial.LABEL_H).max().orElseThrow();
-                int bottom = RadialScreen.footerBottom(height, labels);
+                int bottom = Radial.footerBottom(height, labels);
                 String where = width + " wide, " + n + " wedges";
                 for (int lines : new int[]{1, 2}) {
                     int top = bottom - lines * 10 - 3;
