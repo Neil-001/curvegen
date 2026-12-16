@@ -6,6 +6,12 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.network.chat.Style;
 
 record TwoLines(List<String> lines, boolean cut) {
+    static String clip(Font font, String text, int width) {
+        if (font.width(text) <= width) return text;
+        int room = width - font.width("…");
+        return room < 0 ? "" : font.plainSubstrByWidth(text, room).stripTrailing() + "…";
+    }
+
     static TwoLines of(Font font, String text, int width) {
         record Line(int start, int end) {}
         List<Line> lines = new ArrayList<>();
@@ -13,7 +19,7 @@ record TwoLines(List<String> lines, boolean cut) {
         if (lines.size() <= 2) return new TwoLines(lines.stream().map(line -> text.substring(line.start, line.end)).toList(), false);
         Line first = lines.getFirst();
         String rest = text.substring(first.end).stripLeading().replace('\n', ' ');
-        return new TwoLines(List.of(text.substring(first.start, first.end), font.plainSubstrByWidth(rest, width - font.width("…")) + "…"), true);
+        return new TwoLines(List.of(text.substring(first.start, first.end), clip(font, rest, width)), true);
     }
 
     int width(Font font) {

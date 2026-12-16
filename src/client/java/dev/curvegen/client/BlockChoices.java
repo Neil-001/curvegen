@@ -131,7 +131,7 @@ public final class BlockChoices {
 
     public static Map<String, String> capture(ShapeSettings s) {
         Map<String, String> d = PresetData.captureBlocks(s, f -> CHOICE.containsKey(f) ? BuiltInRegistries.BLOCK.getKey(CHOICE.get(f)).toString() : null);
-        d.values().removeIf(java.util.Objects::isNull);   // no shelf block, though "shelfUsed" stays, as false
+        d.values().removeIf(java.util.Objects::isNull);
         return d;
     }
 
@@ -145,7 +145,7 @@ public final class BlockChoices {
 
     public static Map<String, String> captureChoices(ShapeSettings s, Map<Family, Block> choice) {
         Map<String, String> d = PresetData.captureBlocks(s, f -> choice.containsKey(f) ? BuiltInRegistries.BLOCK.getKey(choice.get(f)).toString() : null);
-        d.values().removeIf(java.util.Objects::isNull);   // no shelf block, though "shelfUsed" stays, as false
+        d.values().removeIf(java.util.Objects::isNull);
         return d;
     }
 
@@ -155,7 +155,7 @@ public final class BlockChoices {
     }
 
     private static void choose(Map<Family, Block> choice, Family f, String id) {
-        if (f == Family.SHELF) return;   // this game has none
+        if (f == Family.SHELF) return;
         ResourceLocation key = ResourceLocation.tryParse(id);
         if (key == null || !BuiltInRegistries.BLOCK.containsKey(key)) return;
         Block b = BuiltInRegistries.BLOCK.get(key);
@@ -272,7 +272,7 @@ public final class BlockChoices {
     public static BlockState stateFor3(int piece, Block block) {
         if (piece == Pieces3.AIR) return Blocks.AIR.defaultBlockState();
         Block b = block != null ? block : CHOICE.get(Pieces3.FAMILY[piece]);
-        if (b == null) return Blocks.AIR.defaultBlockState();   // a family this game lacks, which the solver never uses
+        if (b == null) return Blocks.AIR.defaultBlockState();
         BlockState s = b.defaultBlockState();
         String props = Pieces3.props(piece);
         if (!props.isEmpty())

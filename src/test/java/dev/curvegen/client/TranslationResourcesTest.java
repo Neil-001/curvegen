@@ -23,7 +23,7 @@ class TranslationResourcesTest {
     private static Map<String, String> read(Path file) throws Exception {
         Map<String, String> entries = new HashMap<>();
         try (var reader = new JsonReader(Files.newBufferedReader(file))) {
-            reader.setLenient(false);   // 1.21.1's Gson has no Strictness
+            reader.setLenient(false);
             reader.beginObject();
             while (reader.hasNext()) {
                 String key = reader.nextName();
