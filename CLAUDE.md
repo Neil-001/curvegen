@@ -12,7 +12,7 @@ Both jars target 1.21.11 only. Minecraft 1.21.11 is obfuscated: use Mojang's nam
 
 ## Boundaries
 
-- Read the package guide before editing code in a package that has one. Keep decisions and their reasons in `CLAUDE.md`, with a relative `AGENTS.md` symlink. Leave details the code already makes clear in the code.
+- Read the package guide before editing code in a package that has one. Keep decisions and their reasons in `CLAUDE.md`, with a relative `AGENTS.md` symlink. Leave details the code already makes clear in the code. Java sources take no comments, Javadoc included, and `SourceCommentTest` fails the build on one.
 - Both loaders compile the shared `src/main` and `src/client` trees. Keep client classes out of common code and Minecraft imports out of `core`, including `core/edit` and `core/paint`. Keep loader imports in their own source trees. Shared client code uses `ClientPlatform`. Update both loaders when changing it or adding a hook.
 - Keep optional Mod Menu references in `ModMenuIntegration` and Chroma Studio references in `ChromaBridge`. Both loaders compile against `chromastudio_version` from its GitHub releases tagged `+mc1.21.11`. Use `-PwithChroma` to add Chroma Studio to a dev client.
 - Keep the 2D and 3D solvers independent. `Settle2D` uses `Solver3.settle` only after a 2D solve to settle around pattern holes. Run `GameRules2Test` after changes to `Settle2D`, 2D block states or `Solver3`'s game rules. Run `GameRules3Test` after changes to `Pieces3` or `Solver3`'s game rules. The [core guide](src/main/java/dev/curvegen/core/CLAUDE.md) covers refinement and new 3D shapes.
@@ -22,7 +22,7 @@ Both jars target 1.21.11 only. Minecraft 1.21.11 is obfuscated: use Mojang's nam
 
 ## UI and tests
 
-- Grey out inapplicable controls and explain why in a tooltip. Use plain, sentence case copy. Use translation keys for player-facing text.
+- Grey out inapplicable controls and explain why in a tooltip. Use plain, sentence case copy. Pair an input with its action as “Enter to confirm” or “Esc to cancel”, not “Esc cancels”. Use translation keys for player-facing text.
 - Use `ControlScreen`'s controls for options and numeric input. Size buttons with `tw(...)` and the fitting loops in `CurveScreen.init`. The UI must fit at 427 pixels wide, as at 1280×720 with GUI scale 3. Make room within the layout for new controls.
 - Test new core logic. Keep reference values unless the intended output changes. For a visual fix, check that other cases still render as before. `SilhouetteTest` compares pixels across pieces.
 
@@ -33,8 +33,11 @@ Both jars target 1.21.11 only. Minecraft 1.21.11 is obfuscated: use Mojang's nam
 The shared code is `main`'s with these changes, and a port keeps them:
 
 - Screens and HUD: `GuiGraphics` instead of `GuiGraphicsExtractor`, with `render`, `renderBackground`, `renderContents` and `renderDefaultSprite` for the `extract…` methods, and `drawString`, `drawWordWrap`, `drawCenteredString`, `renderOutline` and `renderItem` for `text`, `textWithWordWrap`, `centeredText`, `outline` and `item`.
-- `minecraft.setScreen`, `mc.screen` and `mc.getOverlay()` for `mc.gui.setScreen`, `mc.gui.screen()` and `mc.gui.overlay()`; `gameRenderer.getMainCamera()`; `options.hideGui` for `gui.hud.isHidden()`; `getChatListener().handleSystemMessage(t, true)` and `displayClientMessage(…, true)` for the overlay messages.
+- `minecraft.setScreen`, `mc.screen` and `mc.getOverlay()` for `mc.gui.setScreen`, `mc.gui.screen()` and `mc.gui.overlay()`; `gameRenderer.getMainCamera()`; `options.hideGui` for `gui.hud.isHidden()`; `mc.gui.setOverlayMessage` for `gui.hud.setOverlayMessage`; `displayClientMessage(…, true)` for the server's overlay messages.
 - Keys are `InputConstants.Type.KEYSYM`. A key bound by scancode can't be polled, so `StepHold`, `InputScreen` and `RadialScreen` go by key releases for those.
+- Helpers that 26.4 hands only the graphics take the mouse position too, such as `NameDialogScreen.frame` and `ConfirmDialogScreen.Row`. `frame` draws the parent screen with the mouse at (-1, -1) where 26.4 uses `extractWithoutMouse`.
+- 1.21.11's `KeyEvent` can't tell a repeat from a press, so the dialogs use `SelectionRepeats` for `event.repeat() && event.isSelection()`. It counts a selection key that is down when the dialog opens, or that was pressed and not yet released, as repeating. 26.4's `EditBox` also takes the first Enter after arrow keys reach it, to start editing. `ArrowFocus` does that for `NameDialogScreen`'s field and `PresetsScreen`'s search box.
+- 1.21.11's widgets have no `extractTooltipForNextRenderPass` to override. `InputScreen` sets its positioned field tooltip after `super.render`, replacing the vanilla one, while the field is hovered or focused from the keyboard. `RadialScreen` hands its key to `InputScreen.ignoring` only while the key is still down, because a scancode key can't be polled for its release.
 - Block models: `BlockModelPart`, `getBlockModelShaper().getBlockModel`, `BakedQuad.sprite()` and `ClientPlatform.particleIcon` in `ColorIndex`; tints from `BlockColors.getColor`. NeoForge's world-aware model methods get `EmptyBlockAndTintGetter.INSTANCE`.
 - 1.21.11's `SubmitNodeCollector` has no phase after translucent terrain, and NeoForge has no event that hands it over. So `Editor.render(poseStack, camera)` runs after entities (Fabric's `WorldRenderEvents.AFTER_ENTITIES`, NeoForge's `RenderLevelStageEvent.AfterEntities`), queues everything with `Hologram.submit` and draws what goes under the water at once, and `Hologram.drawAfterWater` draws the rest at the end of the main pass (`END_MAIN`, `AfterTripwireBlocks`). With improved transparency, water draws into its own target, so the after-water part draws into that target (`Hologram.overWater`). `Capture.render` doesn't have a hook of its own: `Editor.render` calls it, so its outline goes in the same queues.
 - 1.21.11 keeps the field of view to itself, so `Editor.halfViewHeight` works it out from a projected point, and `Capture` uses the same.

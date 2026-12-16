@@ -11,17 +11,20 @@ import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 
-public class BlockPickerScreen extends Screen {
+public class BlockPickerScreen extends ControlScreen {
     private enum Sort { NAME, COLOUR }
 
     private final Screen parent;
@@ -32,8 +35,14 @@ public class BlockPickerScreen extends Screen {
     private String query = "";
     private static Sort sort = Sort.NAME;
     private int scroll;
+    private int cursor = -1;
+    private EditBox search;
+    private AccentButton cancel;
+    private boolean moved;
 
-    private static final int CELL = 20, M = 8;
+    static final int BORDER = NameDialogScreen.FRAME, TEXT = 0xFFFFFFFF, SECONDARY = 0xFFC8CED6, DIM = 0xFF9AA5B3,
+            CURRENT = 0xFFFFB84D, TILE = 0xFF414A56, TILE_HOVER = 0xFF5C6878, TILE_EDGE = 0xFF4C5664;
+    private static final int CELL = 22, MARGIN = 6, PAD = 8, HEADER = 50, FOOTER = 30, MIN_W = 360, BAR = 6, MAX_COLS = 22;
 
     public BlockPickerScreen(Screen parent, Family family, Consumer<Block> onPick) {
         super(Component.translatable("curvegen.screen.choose_s", BlockChoices.familyName(family)));
@@ -45,19 +54,61 @@ public class BlockPickerScreen extends Screen {
         return BlockChoices.pickedColor >= 0 ? BlockChoices.pickedColor : ColorIndex.of(BlockChoices.CHOICE.get(family));
     }
 
+    private int panelX() { return (width - panelW()) / 2; }
+    private int panelW() { return cols() * CELL - 2 + 2 * PAD + (scrolls() ? BAR : 0); }
+    private int fitRows() { return Math.max(1, (height - 2 * MARGIN - HEADER - FOOTER) / CELL); }
+    private boolean scrolls() { return (all.size() + columns(false) - 1) / columns(false) > fitRows(); }
+    private int cols() { return columns(scrolls()); }
+    private int columns(boolean bar) {
+        int want = Math.min(MAX_COLS, Math.max((int) Math.ceil(Math.sqrt(all.size() * 4.0)), (MIN_W - 2 * PAD + 2) / CELL));
+        return Math.max(1, Math.min(want, (width - 2 * MARGIN - 2 * PAD + 2 - (bar ? BAR : 0)) / CELL));
+    }
+    private int maxRows() { return Math.min(fitRows(), Math.max(2, (all.size() + cols() - 1) / cols())); }
+    private int rows() { return query.isBlank() ? maxRows() : Math.min(maxRows(), Math.max(2, (shown.size() + cols() - 1) / cols())); }
+    private int panelH() { return HEADER + rows() * CELL + FOOTER; }
+    private int panelY() { return (height - HEADER - maxRows() * CELL - FOOTER) / 2; }
+    private int gridX() { return panelX() + PAD; }
+    private int gridY() { return panelY() + HEADER; }
+    private int footerY() { return panelY() + panelH() - FOOTER + 5; }
+    private int maxScroll() { return Math.max(0, (shown.size() + cols() - 1) / cols() - rows()); }
+
     @Override
     protected void init() {
-        EditBox search = new EditBox(font, M, 24, 180, 20, Component.translatable("curvegen.screen.search"));
-        search.setHint(Component.translatable("curvegen.screen.search_blocks"));
+        int x = panelX() + PAD, y = panelY() + 22, right = panelX() + panelW() - PAD;
+        Component sortLabel = Component.translatable("curvegen.screen.sort");
+        int sortW = 0;
+        for (Sort s : Sort.values()) sortW = Math.max(sortW, font.width(CommonComponents.optionNameValue(sortLabel, sortName(s))) + 20);
+        sortW = Math.min(sortW, (right - x) / 2);
+        search = new EditBox(font, x, y, right - x - sortW - 6, 20, Component.translatable("curvegen.screen.search_blocks"));
+        search.setMaxLength(64);
         search.setValue(query);
-        search.setResponder(v -> { query = v; scroll = 0; refilter(); });
+        search.setResponder(v -> { query = v; scroll = 0; cursor = -1; moved = true; refilter(); });
         addRenderableWidget(search);
-        setInitialFocus(search);
-        addRenderableWidget(CycleButton.<Sort>builder(s -> Component.literal(s == Sort.NAME ? tr("curvegen.screen.name") : tr("curvegen.screen.closest_colour")), sort)
-                .withValues(Sort.values())
-                .create(M + 186, 24, 140, 20, Component.translatable("curvegen.screen.sort"), (button, v) -> { sort = v; refilter(); }));
-        addRenderableWidget(Button.builder(Component.translatable("curvegen.screen.cancel"), b -> onClose()).bounds(width - M - 80, height - 26, 80, 20).build());
+        search.setHint(Component.translatable("curvegen.screen.search_blocks").withColor(DIM & 0xFFFFFF));
+        CycleButton<Sort> sorter = cycler(List.of(Sort.values()), sort, BlockPickerScreen::sortName, right - sortW, y, sortW,
+                sortLabel.getString(), Tooltip.create(Component.translatable("curvegen.screen.sort_tip")), v -> { sort = v; cursor = -1; refilter(); });
+        addRenderableWidget(sorter);
+        int cancelW = Math.max(60, tw(tr("curvegen.screen.cancel")) + 20);
+        cancel = addRenderableWidget(new AccentButton(right - cancelW, footerY(), cancelW, Component.translatable("curvegen.screen.cancel"),
+                AccentButton.SECONDARY, this::onClose));
         refilter();
+        int at = cursor >= 0 ? cursor : moved ? -1 : shown.indexOf(BlockChoices.CHOICE.get(family));
+        if (at >= 0) scroll = Math.max(0, Math.min(maxScroll(), at / cols() - rows() / 2));
+    }
+
+    @Override
+    protected void setInitialFocus() {
+        if (!query.isEmpty() && cursor < 0) setInitialFocus(search);
+    }
+
+    @Override
+    public void setFocused(net.minecraft.client.gui.components.events.GuiEventListener focused) {
+        super.setFocused(focused);
+        if (focused != null) cursor = -1;
+    }
+
+    private static Component sortName(Sort s) {
+        return Component.translatable(s == Sort.NAME ? "curvegen.screen.name" : "curvegen.screen.closest_colour");
     }
 
     private void refilter() {
@@ -70,63 +121,170 @@ public class BlockPickerScreen extends Screen {
             int ref = reference();
             shown.sort(Comparator.comparingDouble(b -> ColorIndex.distance(ColorIndex.of(b), ref)));
         }
+        scroll = Math.min(scroll, maxScroll());
     }
 
-    private int cols() { return Math.max(1, (width - 2 * M) / CELL); }
-    private int gridTop() { return 52; }
-    private int gridBottom() { return height - 32; }
-    private int visibleRows() { return Math.max(1, (gridBottom() - gridTop()) / CELL); }
+    private int tileAt(double mx, double my) {
+        int gx = gridX(), gy = gridY(), cols = cols();
+        if (mx < gx || my < gy) return -1;
+        int c = (int) ((mx - gx) / CELL), r = (int) ((my - gy) / CELL);
+        if (c >= cols || r >= rows() || mx - gx - c * CELL >= CELL - 2 || my - gy - r * CELL >= CELL - 2) return -1;
+        int n = (r + scroll) * cols + c;
+        return n < shown.size() ? n : -1;
+    }
 
     @Override
     public void render(GuiGraphics ctx, int mx, int my, float delta) {
+        cancel.setY(footerY());
         super.render(ctx, mx, my, delta);
-        ctx.drawString(font, title, M, 8, 0xFFFFFFFF);
-        String info = tr("curvegen.screen.s_of_s_blocks", shown.size(), all.size());
-        ctx.drawString(font, info, width - M - font.width(info), 30, 0xFF9AA5B3, false);
+        int px = panelX(), py = panelY(), pw = panelW(), ph = panelH();
 
-        int cols = cols(), top = gridTop();
+        String count = query.isBlank() ? tr("curvegen.screen.s_blocks", all.size()) : tr("curvegen.screen.s_of_s_blocks", shown.size(), all.size());
+        int countX = px + pw - PAD - font.width(count);
+        ctx.drawString(font, count, countX, py + 8, SECONDARY, false);
+        String name = BlockChoices.familyName(family), shownName = TwoLines.clip(font, name, countX - 8 - px - PAD);
+        ctx.drawString(font, shownName, px + PAD, py + 8, TEXT);
+        if (!name.equals(shownName) && mx >= px + PAD && mx < countX - 8 && my >= py + 6 && my < py + 18)
+            ctx.setTooltipForNextFrame(font, Component.literal(name), mx, my);
+
+        int cols = cols(), gx = gridX(), gy = gridY(), rows = rows();
         Block current = BlockChoices.CHOICE.get(family);
-        Block hovered = null;
-        int maxScroll = Math.max(0, (shown.size() + cols - 1) / cols - visibleRows());
-        scroll = Math.min(scroll, maxScroll);
+        int hovered = tileAt(mx, my);
         for (int n = scroll * cols; n < shown.size(); n++) {
             int r = n / cols - scroll, c = n % cols;
-            if (r >= visibleRows()) break;
-            int x = M + c * CELL, y = top + r * CELL;
+            if (r >= rows) break;
+            int x = gx + c * CELL, y = gy + r * CELL;
             Block b = shown.get(n);
-            int rgb = ColorIndex.of(b);
-            ctx.fill(x, y, x + CELL - 2, y + CELL - 2, 0xFF000000 | rgb);
-            ctx.fill(x + 1, y + 1, x + CELL - 3, y + CELL - 3, 0xC0202428);
-            if (b == current) ctx.renderOutline(x - 1, y - 1, CELL, CELL, 0xFFFFB84D);
-            boolean over = mx >= x && mx < x + CELL - 2 && my >= y && my < y + CELL - 2;
-            if (over) { ctx.fill(x, y, x + CELL - 2, y + CELL - 2, 0x40FFFFFF); hovered = b; }
-            ctx.renderItem(new ItemStack(b), x + 1, y + 1);
+            ctx.fill(x, y, x + CELL - 2, y + CELL - 2, n == hovered || n == cursor ? TILE_HOVER : TILE);
+            ctx.renderOutline(x, y, CELL - 2, CELL - 2, TILE_EDGE);
+            ctx.renderItem(new ItemStack(b), x + (CELL - 18) / 2, y + (CELL - 18) / 2);
+            if (b == current) {
+                ctx.renderOutline(x - 1, y - 1, CELL, CELL, CURRENT);
+                ctx.renderOutline(x, y, CELL - 2, CELL - 2, CURRENT);
+            }
+            if (n == cursor) {
+                ctx.renderOutline(x - 1, y - 1, CELL, CELL, TEXT);
+                ctx.renderOutline(x, y, CELL - 2, CELL - 2, TEXT);
+            }
+            else if (n == hovered) ctx.renderOutline(x, y, CELL - 2, CELL - 2, TEXT);
         }
-        if (shown.isEmpty()) ctx.drawString(font, tr("curvegen.screen.no_blocks_match_your_search"), M, top + 4, 0xFF9AA5B3, false);
+        if (shown.isEmpty()) {
+            int cy = gy + rows * CELL / 2 - 10;
+            ctx.drawCenteredString(font, tr("curvegen.screen.no_blocks_match_your_search"), px + pw / 2, cy, TEXT);
+            ctx.drawCenteredString(font, tr("curvegen.screen.try_another_name"), px + pw / 2, cy + 12, DIM);
+        }
+        int maxScroll = maxScroll();
         if (maxScroll > 0) {
-            int h = gridBottom() - top, bar = Math.max(10, h * visibleRows() / (maxScroll + visibleRows()));
-            int by = top + (h - bar) * scroll / maxScroll;
-            ctx.fill(width - 4, by, width - 2, by + bar, 0x80FFFFFF);
+            int sx = px + pw - PAD - 4, h = rows * CELL - 2, bar = Math.max(10, h * rows / (maxScroll + rows));
+            int by = gy + (h - bar) * scroll / maxScroll;
+            ctx.fill(sx, gy, sx + 4, gy + h, 0xFF353D47);
+            ctx.renderOutline(sx - 1, gy - 1, 6, h + 2, BORDER);
+            ctx.fill(sx, by, sx + 4, by + bar, SECONDARY);
         }
-        if (hovered != null)
-            ctx.setTooltipForNextFrame(font, Component.literal(hovered.getName().getString() + "  #" + String.format("%06X", ColorIndex.of(hovered))), mx, my);
+
+        int focus = hovered >= 0 ? hovered : cursor;
+        int fy = footerY(), cancelX = cancel.getX(), avail = cancelX - 8 - (px + PAD), textX = px + PAD + 24;
+        String focusText = focus >= 0 ? tr("curvegen.screen.highlighted_s", shown.get(focus).getName().getString()) : "";
+        String action = tr(hovered >= 0 ? "curvegen.screen.click_to_use_it" : "curvegen.screen.press_enter_to_use_it");
+        int rightW = focus < 0 ? 0 : Math.min(avail / 2 - 32, Math.max(font.width(focusText), font.width(action)));
+        int leftW = avail - 24 - (focus < 0 ? 0 : rightW + 24 + 20);
+        ctx.fill(px + PAD, fy + 1, px + PAD + 18, fy + 19, TILE);
+        ctx.renderItem(new ItemStack(current), px + PAD + 1, fy + 2);
+        ctx.renderOutline(px + PAD, fy + 1, 18, 18, CURRENT);
+        ctx.drawString(font, TwoLines.clip(font, tr("curvegen.screen.current_s", current.getName().getString()), leftW), textX, focus >= 0 ? fy + 6 : fy + 1, TEXT);
+        String help = tr(cursor < 0 && !query.isBlank() && !shown.isEmpty() ? "curvegen.screen.press_down_to_browse_the_results" : "curvegen.screen.click_a_block_to_use_it");
+        if (focus < 0) ctx.drawString(font, TwoLines.clip(font, help, leftW), textX, fy + 11, DIM, false);
+        int rx = cancelX - 14 - rightW;
+        if (focus >= 0) {
+            Block b = shown.get(focus);
+            int ix = rx - 24;
+            ctx.fill(ix, fy + 1, ix + 18, fy + 19, TILE_HOVER);
+            ctx.renderItem(new ItemStack(b), ix + 1, fy + 2);
+            ctx.renderOutline(ix, fy + 1, 18, 18, TEXT);
+            ctx.drawString(font, TwoLines.clip(font, focusText, rightW), rx, fy + 1, TEXT);
+            ctx.drawString(font, TwoLines.clip(font, action, rightW), rx, fy + 11, DIM, false);
+        }
+
+        if (hovered >= 0) {
+            Block b = shown.get(hovered);
+            String tile = b.getName().getString() + "  " + String.format(Locale.ROOT, "#%06X", ColorIndex.of(b));
+            ctx.setTooltipForNextFrame(font.split(Component.literal(font.width(action) > rightW ? tile + '\n' + action : tile), 240), mx, my);
+        } else if (mx >= textX && mx < textX + leftW && my >= fy && my < fy + 20) {
+            String currentText = tr("curvegen.screen.current_s", current.getName().getString());
+            if (font.width(currentText) > leftW || focus < 0 && font.width(help) > leftW)
+                ctx.setTooltipForNextFrame(font.split(Component.literal(focus < 0 ? currentText + '\n' + help : currentText), 240), mx, my);
+        } else if (focus >= 0 && (font.width(focusText) > rightW || font.width(action) > rightW) && mx >= rx && mx < rx + rightW && my >= fy && my < fy + 20) {
+            ctx.setTooltipForNextFrame(font.split(Component.literal(focusText + '\n' + action), 240), mx, my);
+        }
+    }
+
+    @Override
+    public void renderBackground(GuiGraphics ctx, int mx, int my, float delta) {
+        super.renderBackground(ctx, mx, my, delta);
+        NameDialogScreen.panel(ctx, panelX(), panelY(), panelW(), panelH());
     }
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubled) {
-        double mx = event.x(), my = event.y();
         if (super.mouseClicked(event, doubled)) return true;
-        int cols = cols(), c = (int) ((mx - M) / CELL), r = (int) ((my - gridTop()) / CELL);
-        if (mx < M || c >= cols || my < gridTop() || r >= visibleRows()) return false;
-        int n = (r + scroll) * cols + c;
-        if (n >= 0 && n < shown.size()) { onPick.accept(shown.get(n)); onClose(); return true; }
+        int n = tileAt(event.x(), event.y());
+        if (n >= 0) { pick(n); return true; }
         return false;
     }
 
+    private void pick(int n) { onPick.accept(shown.get(n)); onClose(); }
+
     @Override
     public boolean mouseScrolled(double mx, double my, double h, double v) {
-        scroll = Math.max(0, scroll - (int) Math.signum(v));
+        scroll = Math.max(0, Math.min(maxScroll(), scroll - (int) Math.signum(v)));
+        moved = true;
         return true;
+    }
+
+    @Override
+    public boolean keyPressed(KeyEvent event) {
+        if (cursor < 0) {
+            if ((search.isFocused() || getFocused() == null) && event.isDown() && !shown.isEmpty()) {
+                int at = shown.indexOf(BlockChoices.CHOICE.get(family));
+                moveCursor(at >= scroll * cols() && at < (scroll + rows()) * cols() ? at : scroll * cols());
+                return true;
+            }
+            return super.keyPressed(event);
+        }
+        int cols = cols();
+        if (event.isConfirmation()) { pick(cursor); return true; }
+        if (event.isEscape()) return super.keyPressed(event);
+        if (event.key() == com.mojang.blaze3d.platform.InputConstants.KEY_BACKSPACE) { toSearch(); return search.keyPressed(event); }
+        if (event.isLeft()) moveCursor(Math.max(0, cursor - 1));
+        else if (event.isRight()) moveCursor(Math.min(shown.size() - 1, cursor + 1));
+        else if (event.isDown()) moveCursor(Math.min(shown.size() - 1, cursor + cols));
+        else if (event.isUp()) {
+            if (cursor < cols) toSearch();
+            else moveCursor(cursor - cols);
+        } else return super.keyPressed(event);
+        return true;
+    }
+
+    @Override
+    public boolean charTyped(CharacterEvent event) {
+        if (cursor >= 0 || getFocused() == null) { toSearch(); return search.charTyped(event); }
+        return super.charTyped(event);
+    }
+
+    private void toSearch() {
+        cursor = -1;
+        setFocused(search);
+    }
+
+    private void moveCursor(int n) {
+        if (cursor < 0) setFocused(null);
+        cursor = n;
+        moved = true;
+        int row = n / cols();
+        if (row < scroll) scroll = row;
+        else if (row >= scroll + rows()) scroll = row - rows() + 1;
+        Block b = shown.get(n);
+        minecraft.getNarrator().saySystemNow(Component.literal(b.getName().getString()));
     }
 
     @Override

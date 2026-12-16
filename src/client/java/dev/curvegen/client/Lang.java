@@ -33,6 +33,10 @@ public final class Lang {
         return component(message.key(), message.args().toArray());
     }
 
+    public static Component optionStatus(boolean on) {
+        return component(on ? "curvegen.choice.on" : "curvegen.choice.off");
+    }
+
     public static String tr(String key, Object... args) { return component(key, args).getString(); }
 
     public static String text(Message message) { return message == null ? null : component(message).getString(); }
