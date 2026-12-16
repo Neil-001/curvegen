@@ -72,6 +72,9 @@ dependencies {
 
 test {
 	useJUnitPlatform()
+	// SourceCommentTest reads these trees. A comment leaves the compiled classes as they were, so they are inputs of their own.
+	inputs.files(['src', 'fabric/src', 'neoforge/src', 'listing/art'].collect { rootProject.fileTree(it) { include '**/*.java' } })
+		.withPathSensitivity(PathSensitivity.RELATIVE)
 	testLogging {
 		events "failed"
 		exceptionFormat = "full"
