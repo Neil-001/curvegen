@@ -10,7 +10,7 @@ Run focused tests with `./gradlew :fabric:test --tests '<class>'`. Use `./gradle
 
 ## Boundaries
 
-- Read the package guide before editing code in a package that has one. Keep decisions and their reasons in `CLAUDE.md`, with a relative `AGENTS.md` symlink. Leave details the code already makes clear in the code.
+- Read the package guide before editing code in a package that has one. Keep decisions and their reasons in `CLAUDE.md`, with a relative `AGENTS.md` symlink. Leave details the code already makes clear in the code. Java sources take no comments, Javadoc included, and `SourceCommentTest` fails the build on one.
 - Both loaders compile the shared `src/main` and `src/client` trees. Keep client classes out of common code and Minecraft imports out of `core`, including `core/edit` and `core/paint`. Keep loader imports in their own source trees. Shared client code uses `ClientPlatform`. Update both loaders when changing it or adding a hook.
 - Keep optional Mod Menu references in `ModMenuIntegration` and Chroma Studio references in `ChromaBridge`. Use `-PwithChroma` to add Chroma Studio to a dev client.
 - Keep the 2D and 3D solvers independent. `Settle2D` uses `Solver3.settle` only after a 2D solve to settle around pattern holes. Run `GameRules2Test` after changes to `Settle2D`, 2D block states or `Solver3`'s game rules. Run `GameRules3Test` after changes to `Pieces3` or `Solver3`'s game rules. The [core guide](src/main/java/dev/curvegen/core/CLAUDE.md) covers refinement and new 3D shapes.

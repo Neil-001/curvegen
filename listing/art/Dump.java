@@ -10,7 +10,6 @@ import java.io.IOException;
 import java.util.Arrays;
 import java.util.StringJoiner;
 
-/** Sends render.py the fixed artwork, then solves each 19 × 19 animation stencil it sends back. */
 public class Dump {
     public static void main(String[] args) throws IOException {
         StringJoiner pieces = new StringJoiner(",", "[", "]");
