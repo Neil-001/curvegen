@@ -36,6 +36,7 @@ import dev.curvegen.core.Solver3;
 import dev.curvegen.core.edit.Edit3D;
 import dev.curvegen.core.edit.HandleMath;
 import dev.curvegen.core.edit.Orient;
+import dev.curvegen.core.edit.PreviewFit;
 import dev.curvegen.core.edit.Stepper;
 import dev.curvegen.core.paint.Catalog;
 import dev.curvegen.core.paint.Paint;
@@ -44,7 +45,6 @@ import dev.curvegen.core.paint.Painter2D;
 import dev.curvegen.core.paint.Solve3Painter;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -451,7 +451,7 @@ public class CurveScreen extends ControlScreen {
         mode3d = S.is3d();
         remember();
         pointScroll = 0;
-        dirty = true; autoFit = true; fit3 = true;
+        dirty = true; autoFit = true; fit3.request();
         rebuildWidgets();
         flash(noGradient ? tr("curvegen.paint.preset_no_gradient") : tr("curvegen.screen.loaded_preset_s", p.name));
     }
@@ -462,7 +462,7 @@ public class CurveScreen extends ControlScreen {
         if (g != null) {
             S.gen = g;
             remember();
-            dirty = true; autoFit = true; fit3 = true;
+            dirty = true; autoFit = true; fit3.request();
             if (mode3d) pointScroll = 0;
         }
         rebuildWidgets();
@@ -477,7 +477,7 @@ public class CurveScreen extends ControlScreen {
         S.gen = three ? last3d : last2d;
         if (tab != Tab.BLOCKS && tab != Tab.COUNT) tab = tabFor(S.gen);
         pointScroll = 0; countScroll = 0;
-        dirty = true; textureDirty = true; autoFit = true; fit3 = true;
+        dirty = true; textureDirty = true; autoFit = true; fit3.request();
         rebuildWidgets();
     }
 
@@ -1281,8 +1281,8 @@ public class CurveScreen extends ControlScreen {
     private AtomicBoolean cancel3;
     private long droppingSince;
     private static final long DROP_FOR = 400;
-    private boolean fit3 = true, tighten3, relist, orbiting;
-    private int[] fitted;
+    private final PreviewFit fit3 = new PreviewFit();
+    private boolean relist, orbiting;
     private Shape3 live3;
     private ShapeSettings liveFor;
     private double[] grab;
@@ -1348,15 +1348,12 @@ public class CurveScreen extends ControlScreen {
         else preview3.palette(Preview3.palette(colors, BlockChoices.CHOICE, S.topColours));
         preview3.showWires(showCurve);
         int pad = shape.pad();
-        int[] dims = {shape.nx() - 2 * pad, shape.ny() - 2 * pad, shape.nz() - 2 * pad, cx1() - cx0(), py1() - cy0()};
-        if (fit3 || !Arrays.equals(dims, fitted)) {
-            fit3 = false; fitted = dims;
+        int[] size = {shape.nx() - 2 * pad, shape.ny() - 2 * pad, shape.nz() - 2 * pad}, room = {cx1() - cx0(), py1() - cy0()};
+        if (fit3.refit(size, room, shape.error() == null))
             preview3.fit(shape.nx(), shape.ny(), shape.nz(), pad, cx0(), cy0() + 12, cx1(), py1());
-            tighten3 = true;
-        }
         Solver3.Result r = solved3 == null || job3 != null || dirty ? null : solved3.result;
-        if (tighten3 && dragPoint < 0 && r != null && r.nx() == shape.nx() && r.ny() == shape.ny() && r.nz() == shape.nz()) {
-            tighten3 = false;
+        if (dragPoint < 0 && r != null && r.nx() == shape.nx() && r.ny() == shape.ny() && r.nz() == shape.nz() && fit3.zoom(r)) {
+            preview3.fit(shape.nx(), shape.ny(), shape.nz(), pad, cx0(), cy0() + 12, cx1(), py1());
             preview3.tighten(r.grid(), r.nx(), r.ny(), r.nz(), Pieces3.AIR, points3(), cx0(), cy0() + 12, cx1(), py1());
         }
     }
@@ -1426,10 +1423,10 @@ public class CurveScreen extends ControlScreen {
             if (k >= 0) {
                 double[] p = pts.get(k), s = preview3.cam.project(p[0], p[1], p[2]);
                 dragPoint = k;
-                tighten3 = false;
+                fit3.moved();
                 grab = new double[]{s[0] - mx, s[1] - my, s[2]};
                 if (k < pointScroll || k >= pointScroll + listVisible) { pointScroll = Math.max(0, k - listVisible / 2); relist = true; }
-            } else if (doubled) fit3 = true;
+            } else if (doubled) fit3.request();
             else orbiting = true;
             return true;
         }
@@ -1451,8 +1448,8 @@ public class CurveScreen extends ControlScreen {
             dirty = true;
             return true;
         }
-        if (orbiting) { preview3.cam.orbit(dx, dy); tighten3 = false; return true; }
-        if (panning) { preview3.cam.pan(dx, dy); tighten3 = false; return true; }
+        if (orbiting) { preview3.cam.orbit(dx, dy); fit3.moved(); return true; }
+        if (panning) { preview3.cam.pan(dx, dy); fit3.moved(); return true; }
         return false;
     }
 
@@ -1954,7 +1951,7 @@ public class CurveScreen extends ControlScreen {
         if (mode3d) {
             if (mx < cx0() || mx >= cx1() || my < cy0() || my >= py1()) return super.mouseScrolled(mx, my, h, v);
             preview3.cam.zoom(mx, my, Math.pow(1.15, v));
-            tighten3 = false;
+            fit3.moved();
             return true;
         }
         if (mx >= cx0() && mx < cx1() && my >= cy0() && my < py1() && result != null) {

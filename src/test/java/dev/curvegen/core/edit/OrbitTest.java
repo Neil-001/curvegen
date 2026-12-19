@@ -158,4 +158,55 @@ class OrbitTest {
         assertTrue(o.same(o.copy()));
         assertFalse(o.same(big));
     }
+
+    @Test
+    void aimingKeepsEveryPointWhereItWas() {
+        Orbit o = some(), a = some();
+        a.aim(3, -2, 14);
+        assertArrayEquals(new double[]{3, -2, 14}, new double[]{a.tx, a.ty, a.tz}, EPS);
+        for (double[] p : new double[][]{{0, 0, 0}, {10, 5, 8}, {-4, 7, 30}}) {
+            double[] s = o.project(p[0], p[1], p[2]), t = a.project(p[0], p[1], p[2]);
+            assertEquals(s[0], t[0], 1e-9);
+            assertEquals(s[1], t[1], 1e-9);
+        }
+    }
+
+    @Test
+    void aZoomOntoAnOffCentreShapeKeepsItInViewWhileTurning() {
+        int nx = 129, ny = 9, nz = 9, x0 = 220, y0 = 40, x1 = 420, y1 = 200;
+        short[] grid = new short[nx * ny * nz];
+        for (int y = 0; y < ny; y++)
+            for (int z = 0; z < nz; z++)
+                for (int x = 0; x < 4; x++) grid[(y * nz + z) * nx + x] = 1;
+        Orbit o = new Orbit();
+        o.fit(nx, ny, nz, x0, y0, x1, y1, 6);
+        o.tighten(grid, nx, ny, nz, 0, 0, List.of(), 0, null, x0, y0, x1, y1);
+        assertTrue(o.scale > 8, "the zoom should magnify the thin slab");
+        double[] c = o.project(2, 4.5, 4.5);
+        assertEquals((x0 + x1) / 2.0, c[0], 6);
+        assertEquals((y0 + y1) / 2.0, c[1], 6);
+        for (int step = 0; step < 100; step++) {
+            o.orbit(step < 50 ? 2 : -4, step % 3 == 0 ? 1 : 0);
+            c = o.project(2, 4.5, 4.5);
+            assertTrue(c[0] > x0 && c[0] < x1 && c[1] > y0 && c[1] < y1, "the shape left the view at step " + step);
+        }
+    }
+
+    @Test
+    void aFreshFitAndZoomFollowsBlocksThatMovedWithinTheGrid() {
+        int nx = 129, ny = 9, nz = 9, x0 = 220, y0 = 40, x1 = 420, y1 = 200;
+        Orbit o = new Orbit();
+        for (int from : new int[]{0, 125}) {
+            short[] grid = new short[nx * ny * nz];
+            for (int y = 0; y < ny; y++)
+                for (int z = 0; z < nz; z++)
+                    for (int x = from; x < from + 4; x++) grid[(y * nz + z) * nx + x] = 1;
+            o.fit(nx, ny, nz, x0, y0, x1, y1, 6);
+            o.tighten(grid, nx, ny, nz, 0, 0, List.of(), 0, null, x0, y0, x1, y1);
+            assertEquals(from + 2, o.tx, EPS);
+            double[] c = o.project(from + 2, 4.5, 4.5);
+            assertEquals((x0 + x1) / 2.0, c[0], 1e-6);
+            assertEquals((y0 + y1) / 2.0, c[1], 1e-6);
+        }
+    }
 }
