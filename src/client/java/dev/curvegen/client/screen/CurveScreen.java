@@ -1358,7 +1358,7 @@ public class CurveScreen extends ControlScreen {
         }
         Solver3.Result r = solved3 == null || job3 != null || dirty ? null : solved3.result;
         if (follow3 && r != zoomed && dragPoint < 0 && r != null && r.nx() == shape.nx() && r.ny() == shape.ny() && r.nz() == shape.nz()) {
-            if (zoomed != null) preview3.fit(shape.nx(), shape.ny(), shape.nz(), pad, cx0(), cy0() + 12, cx1(), py1());
+            preview3.fit(shape.nx(), shape.ny(), shape.nz(), pad, cx0(), cy0() + 12, cx1(), py1());
             zoomed = r;
             preview3.tighten(r.grid(), r.nx(), r.ny(), r.nz(), Pieces3.AIR, points3(), cx0(), cy0() + 12, cx1(), py1());
         }

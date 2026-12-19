@@ -85,19 +85,16 @@ public final class Orbit {
     public void tighten(short[] grid, int nx, int ny, int nz, int air, int pad, List<double[]> lines, int linePad, List<double[]> handles,
                         double x0, double y0, double x1, double y1) {
         double[] b = {Double.POSITIVE_INFINITY, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY, Double.NEGATIVE_INFINITY};
-        double[] box = {Double.POSITIVE_INFINITY, Double.POSITIVE_INFINITY, Double.POSITIVE_INFINITY,
-                Double.NEGATIVE_INFINITY, Double.NEGATIVE_INFINITY, Double.NEGATIVE_INFINITY};
+        int[] box = {nx, ny, nz, 0, 0, 0};
         for (int z = 0; z < nz; z++)
             for (int x = 0; x < nx; x++) {
                 int lo = -1, hi = -1;
                 for (int y = 0; y < ny; y++)
                     if (grid[(y * nz + z) * nx + x] != air) { if (lo < 0) lo = y; hi = y; }
                 if (lo < 0) continue;
-                for (int c = 0; c < 8; c++) {
-                    double[] p = {x + (c & 1) - pad, ((c & 2) == 0 ? lo : hi + 1) - pad, z + ((c >> 2) & 1) - pad};
-                    grow(b, project(p[0], p[1], p[2]));
-                    for (int a = 0; a < 3; a++) { box[a] = Math.min(box[a], p[a]); box[a + 3] = Math.max(box[a + 3], p[a]); }
-                }
+                box[0] = Math.min(box[0], x); box[1] = Math.min(box[1], lo); box[2] = Math.min(box[2], z);
+                box[3] = Math.max(box[3], x + 1); box[4] = Math.max(box[4], hi + 1); box[5] = Math.max(box[5], z + 1);
+                for (int c = 0; c < 8; c++) grow(b, project(x + (c & 1) - pad, ((c & 2) == 0 ? lo : hi + 1) - pad, z + ((c >> 2) & 1) - pad));
             }
         for (double[] line : lines)
             for (int p = 0; p + 2 < line.length; p += 3) grow(b, project(line[p] - linePad, line[p + 1] - linePad, line[p + 2] - linePad));
@@ -109,7 +106,7 @@ public final class Orbit {
         scale *= k;
         ox += (x0 + x1) / 2.0 - cx;
         oy += (y0 + y1) / 2.0 - cy;
-        if (box[0] <= box[3]) aim((box[0] + box[3]) / 2, (box[1] + box[4]) / 2, (box[2] + box[5]) / 2);
+        if (box[0] < box[3]) aim((box[0] + box[3]) / 2.0 - pad, (box[1] + box[4]) / 2.0 - pad, (box[2] + box[5]) / 2.0 - pad);
     }
 
     public void aim(double x, double y, double z) {
