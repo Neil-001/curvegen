@@ -82,6 +82,45 @@ public final class Orbit {
         scale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, Math.min(roomX / (2 * across), roomY / (2 * high))));
     }
 
+    public void tighten(short[] grid, int nx, int ny, int nz, int air, int pad, List<double[]> lines, int linePad, List<double[]> handles,
+                        double x0, double y0, double x1, double y1) {
+        double[] b = {Double.POSITIVE_INFINITY, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY, Double.NEGATIVE_INFINITY};
+        double[] box = {Double.POSITIVE_INFINITY, Double.POSITIVE_INFINITY, Double.POSITIVE_INFINITY,
+                Double.NEGATIVE_INFINITY, Double.NEGATIVE_INFINITY, Double.NEGATIVE_INFINITY};
+        for (int z = 0; z < nz; z++)
+            for (int x = 0; x < nx; x++) {
+                int lo = -1, hi = -1;
+                for (int y = 0; y < ny; y++)
+                    if (grid[(y * nz + z) * nx + x] != air) { if (lo < 0) lo = y; hi = y; }
+                if (lo < 0) continue;
+                for (int c = 0; c < 8; c++) {
+                    double[] p = {x + (c & 1) - pad, ((c & 2) == 0 ? lo : hi + 1) - pad, z + ((c >> 2) & 1) - pad};
+                    grow(b, project(p[0], p[1], p[2]));
+                    for (int a = 0; a < 3; a++) { box[a] = Math.min(box[a], p[a]); box[a + 3] = Math.max(box[a + 3], p[a]); }
+                }
+            }
+        for (double[] line : lines)
+            for (int p = 0; p + 2 < line.length; p += 3) grow(b, project(line[p] - linePad, line[p + 1] - linePad, line[p + 2] - linePad));
+        if (handles != null) for (double[] h : handles) grow(b, project(h[0], h[1], h[2]));
+        if (b[0] > b[2]) return;
+        double roomX = x1 - x0 - 24, roomY = y1 - y0 - 24, k = Math.min(roomX / Math.max(1, b[2] - b[0]), roomY / Math.max(1, b[3] - b[1]));
+        k = Math.clamp(k, MIN_SCALE / scale, MAX_SCALE / scale);
+        double cx = ox + k * ((b[0] + b[2]) / 2 - ox), cy = oy + k * ((b[1] + b[3]) / 2 - oy);
+        scale *= k;
+        ox += (x0 + x1) / 2.0 - cx;
+        oy += (y0 + y1) / 2.0 - cy;
+        if (box[0] <= box[3]) aim((box[0] + box[3]) / 2, (box[1] + box[4]) / 2, (box[2] + box[5]) / 2);
+    }
+
+    public void aim(double x, double y, double z) {
+        double[] s = project(x, y, z);
+        tx = x; ty = y; tz = z; ox = s[0]; oy = s[1];
+    }
+
+    private static void grow(double[] b, double[] s) {
+        b[0] = Math.min(b[0], s[0]); b[1] = Math.min(b[1], s[1]); b[2] = Math.max(b[2], s[0]); b[3] = Math.max(b[3], s[1]);
+    }
+
     public int pick(List<double[]> points, double sx, double sy, double radius) {
         int best = -1;
         double bestDistance = Double.POSITIVE_INFINITY, bestDepth = Double.POSITIVE_INFINITY;
