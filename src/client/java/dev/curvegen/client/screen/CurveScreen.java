@@ -1348,8 +1348,8 @@ public class CurveScreen extends ControlScreen {
         else preview3.palette(Preview3.palette(colors, BlockChoices.CHOICE, S.topColours));
         preview3.showWires(showCurve);
         int pad = shape.pad();
-        int[] dims = {shape.nx() - 2 * pad, shape.ny() - 2 * pad, shape.nz() - 2 * pad, cx1() - cx0(), py1() - cy0()};
-        if (fit3.refit(dims, shape.error() == null))
+        int[] size = {shape.nx() - 2 * pad, shape.ny() - 2 * pad, shape.nz() - 2 * pad}, room = {cx1() - cx0(), py1() - cy0()};
+        if (fit3.refit(size, room, shape.error() == null))
             preview3.fit(shape.nx(), shape.ny(), shape.nz(), pad, cx0(), cy0() + 12, cx1(), py1());
         Solver3.Result r = solved3 == null || job3 != null || dirty ? null : solved3.result;
         if (dragPoint < 0 && r != null && r.nx() == shape.nx() && r.ny() == shape.ny() && r.nz() == shape.nz() && fit3.zoom(r)) {
