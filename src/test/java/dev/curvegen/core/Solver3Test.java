@@ -267,7 +267,8 @@ class Solver3Test {
                         int run = sh.uniform(i, j, k);
                         for (int q = 0; q < Math.abs(run) && i + q < sh.nx(); q++, skipped++)
                             for (int c = 0; c < 125; c++) {
-                                double v = sh.field(i + q + (c % 5) / 4.0, j + (c / 5 % 5) / 4.0, k + (c / 25) / 4.0);
+                                int layer = c / 25;
+                                double v = sh.field(i + q + (c % 5) / 4.0, j + (c / 5 % 5) / 4.0, k + layer / 4.0);
                                 assertEquals(run > 0, v >= sh.lo() && v <= sh.hi(), "cell " + (i + q) + "," + j + "," + k);
                             }
                     }

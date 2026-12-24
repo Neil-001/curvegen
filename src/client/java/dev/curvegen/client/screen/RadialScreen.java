@@ -206,7 +206,8 @@ public class RadialScreen extends Screen {
 
     private int hovered(double mx, double my) {
         boolean round = ModSettings.radialRound;
-        int label = Radial.labelAt(layout().at(), mx - width / 2, my - height / 2);
+        int midX = width / 2, midY = height / 2;
+        int label = Radial.labelAt(layout().at(), mx - midX, my - midY);
         if (label >= 0) return label;
         return Radial.wedgeAt(mx - Radial.centre(width, round), my - Radial.centre(height, round), wedges.size(), Radial.RING_IN, stretch(), round);
     }

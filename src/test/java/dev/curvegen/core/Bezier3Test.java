@@ -21,7 +21,10 @@ class Bezier3Test {
         Random r = new Random(seed);
         ShapeSettings s = new ShapeSettings();
         s.gen = ShapeSettings.Gen.SURFACE; s.sRows = rows; s.sCols = cols; s.sPts.clear();
-        for (int k = 0; k < rows * cols; k++) s.sPts.add(new double[]{k % cols * 30.0 / (cols - 1), 2 + r.nextDouble() * 8, k / cols * 30.0 / (rows - 1)});
+        for (int k = 0; k < rows * cols; k++) {
+            int row = k / cols;
+            s.sPts.add(new double[]{k % cols * 30.0 / (cols - 1), 2 + r.nextDouble() * 8, row * 30.0 / (rows - 1)});
+        }
         return s;
     }
 
@@ -155,7 +158,8 @@ class Bezier3Test {
         for (double[] uv : new double[][]{{0, 0}, {1, 0}, {0, 1}, {1, 1}, {0.4, 0}, {0.7, 1}})
             assertEquals(0, gap(Bezier3.patchPoint(start.sPts, 5, 4, uv[0], uv[1]), Bezier3.patchPoint(s.sPts, 4, 4, uv[0], uv[1])), 1e-9);
         assertTrue(apart(start, s) < 1.5, "moved " + apart(start, s));
-        assertTrue(Bezier3.removeColumn(s) && Bezier3.removeColumn(s));
+        assertTrue(Bezier3.removeColumn(s));
+        assertTrue(Bezier3.removeColumn(s));
         assertFalse(Bezier3.removeColumn(s), "two columns is the fewest");
         assertEquals(2, s.sCols); assertEquals(8, s.sPts.size());
     }
