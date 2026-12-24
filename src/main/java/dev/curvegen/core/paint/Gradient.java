@@ -25,26 +25,50 @@ public final class Gradient implements Palette {
         cells = new Cell[steps.size()];
         for (int k = 0; k < cells.length; k++) {
             Step s = steps.get(k);
-            if (s.block == null || Cell.parse(s.block) == null || Cell.parse(s.block).state() == null) throw new IllegalArgumentException();
+            if (s.block == null
+                    || Cell.parse(s.block) == null
+                    || Cell.parse(s.block).state() == null) throw new IllegalArgumentException();
             cells[k] = new Cell(s.block, s.ideal & 0xFFFFFF);
         }
     }
 
-    public List<Stop> stops() { return stops; }
-    public List<Step> steps() { return steps; }
+    public List<Stop> stops() {
+        return stops;
+    }
 
-    @Override public int paletteSize() { return cells.length; }
-    @Override public Cell cell(int index) { return cells[index]; }
-    @Override public int count(int index) { return 1; }
+    public List<Step> steps() {
+        return steps;
+    }
+
+    @Override
+    public int paletteSize() {
+        return cells.length;
+    }
+
+    @Override
+    public Cell cell(int index) {
+        return cells[index];
+    }
+
+    @Override
+    public int count(int index) {
+        return 1;
+    }
 
     public Map<String, String> encode() {
         Map<String, String> d = new LinkedHashMap<>();
         d.put("name", name);
         StringBuilder b = new StringBuilder();
-        for (Stop s : stops) b.append(b.isEmpty() ? "" : " ").append(hex(s.rgb)).append(s.block == null ? "" : "@" + s.block);
+        for (Stop s : stops)
+            b.append(b.isEmpty() ? "" : " ").append(hex(s.rgb)).append(s.block == null ? "" : "@" + s.block);
         d.put("stops", b.toString());
         b.setLength(0);
-        for (Step s : steps) b.append(b.isEmpty() ? "" : " ").append(hex(s.ideal)).append('@').append(s.block).append(s.byHand ? "!" : "");
+        for (Step s : steps)
+            b.append(b.isEmpty() ? "" : " ")
+                    .append(hex(s.ideal))
+                    .append('@')
+                    .append(s.block)
+                    .append(s.byHand ? "!" : "");
         d.put("steps", b.toString());
         return d;
     }
@@ -82,7 +106,9 @@ public final class Gradient implements Palette {
         return c != null && c.state() != null;
     }
 
-    private static String hex(int rgb) { return String.format(Locale.ROOT, "#%06x", rgb & 0xFFFFFF); }
+    private static String hex(int rgb) {
+        return String.format(Locale.ROOT, "#%06x", rgb & 0xFFFFFF);
+    }
 
     private static int colour(String t) {
         if (!t.startsWith("#") || t.length() != 7) throw new IllegalArgumentException();
@@ -95,5 +121,7 @@ public final class Gradient implements Palette {
     }
 
     @Override
-    public int hashCode() { return (name.hashCode() * 31 + stops.hashCode()) * 31 + steps.hashCode(); }
+    public int hashCode() {
+        return (name.hashCode() * 31 + stops.hashCode()) * 31 + steps.hashCode();
+    }
 }

@@ -13,7 +13,8 @@ class Preview3Test {
 
     private static short[] grid(int nx, int ny, int nz, int... cells) {
         short[] g = new short[nx * ny * nz];
-        for (int k = 0; k < cells.length; k += 4) g[(cells[k + 1] * nz + cells[k + 2]) * nx + cells[k]] = (short) cells[k + 3];
+        for (int k = 0; k < cells.length; k += 4)
+            g[(cells[k + 1] * nz + cells[k + 2]) * nx + cells[k]] = (short) cells[k + 3];
         return g;
     }
 
@@ -29,7 +30,8 @@ class Preview3Test {
         assertEquals(6, m.faces());
         for (int d = 0; d < 6; d++) {
             assertEquals(1, m.count[d]);
-            assertArrayEquals(new float[]{0, 0, 1, 1, Mesh3.SIGN[d] > 0 ? 1 : 0}, java.util.Arrays.copyOf(m.rects[d], 5));
+            assertArrayEquals(
+                    new float[] {0, 0, 1, 1, Mesh3.SIGN[d] > 0 ? 1 : 0}, java.util.Arrays.copyOf(m.rects[d], 5));
         }
     }
 
@@ -65,7 +67,8 @@ class Preview3Test {
                 for (int q = 0; q < m.count[d]; q++) {
                     assertEquals(Pieces3.FAMILY[s].ordinal(), m.family[d][q]);
                     for (int k = 0; k < 5; k++) assertTrue(m.rects[d][q * 5 + k] >= 0 && m.rects[d][q * 5 + k] <= 1);
-                    assertTrue(m.rects[d][q * 5] < m.rects[d][q * 5 + 2] && m.rects[d][q * 5 + 1] < m.rects[d][q * 5 + 3]);
+                    assertTrue(
+                            m.rects[d][q * 5] < m.rects[d][q * 5 + 2] && m.rects[d][q * 5 + 1] < m.rects[d][q * 5 + 3]);
                 }
         }
     }
@@ -73,7 +76,9 @@ class Preview3Test {
     @Test
     void aSolvedSphereShowsOnlyItsSkin() {
         ShapeSettings s = new ShapeSettings();
-        s.gen = ShapeSettings.Gen.ELLIPSOID; s.e3W = s.e3H = s.e3D = 33; s.e3Mode = ShapeSettings.EllipseMode.FILLED;
+        s.gen = ShapeSettings.Gen.ELLIPSOID;
+        s.e3W = s.e3H = s.e3D = 33;
+        s.e3Mode = ShapeSettings.EllipseMode.FILLED;
         Solver3.Result r = Solver3.run(s);
         int blocks = 0;
         for (int p = 1; p < Pieces3.COUNT; p++) blocks += r.counts()[p];
@@ -104,11 +109,14 @@ class Preview3Test {
         int[] perBlock = new int[r.grid().length];
         int n = 0;
         for (short c : r.grid()) if (c != Pieces3.AIR) perBlock[n++] = Pieces3.FAMILY[c].ordinal();
-        for (double yaw : new double[]{20, 135, 250}) {
+        for (double yaw : new double[] {20, 135, 250}) {
             Orbit o = lookingAt(yaw, 35, 4, 120);
-            o.tx = r.nx() / 2.0; o.ty = r.ny() / 2.0; o.tz = r.nz() / 2.0;
+            o.tx = r.nx() / 2.0;
+            o.ty = r.ny() / 2.0;
+            o.tz = r.nz() / 2.0;
             Raster3 a = new Raster3(120, 120), b = new Raster3(120, 120);
-            a.clear(BG); b.clear(BG);
+            a.clear(BG);
+            b.clear(BG);
             a.draw(m, o, p);
             b.draw(m, o, p, perBlock);
             assertArrayEquals(a.argb, b.argb);
@@ -117,8 +125,11 @@ class Preview3Test {
 
     private static Orbit lookingAt(double yaw, double pitch, double scale, int size) {
         Orbit o = new Orbit();
-        o.yaw = Math.toRadians(yaw); o.pitch = Math.toRadians(pitch); o.scale = scale;
-        o.tx = o.ty = o.tz = 0.5; o.ox = o.oy = size / 2.0;
+        o.yaw = Math.toRadians(yaw);
+        o.pitch = Math.toRadians(pitch);
+        o.scale = scale;
+        o.tx = o.ty = o.tz = 0.5;
+        o.ox = o.oy = size / 2.0;
         return o;
     }
 
@@ -133,7 +144,10 @@ class Preview3Test {
             for (int x = 0; x < 40; x++) {
                 boolean in = x >= 18 && x < 22 && y >= 18 && y < 22;
                 assertEquals(in ? south : BG, r.argb[y * 40 + x], x + ", " + y);
-                if (in) { n++; assertEquals(-0.5f, r.depthAt(x, y), 1e-6f); }
+                if (in) {
+                    n++;
+                    assertEquals(-0.5f, r.depthAt(x, y), 1e-6f);
+                }
             }
         assertEquals(16, n);
         assertEquals(Float.POSITIVE_INFINITY, r.depthAt(0, 0));
@@ -147,12 +161,14 @@ class Preview3Test {
         r.draw(m, lookingAt(45, 30, 4, 64), palette(0xFFFFFF));
         Set<Integer> seen = new HashSet<>();
         for (int c : r.argb) seen.add(c);
-        assertEquals(Set.of(BG, Raster3.shade(0xFFFFFF, 1f), Raster3.shade(0xFFFFFF, 0.82f), Raster3.shade(0xFFFFFF, 0.62f)), seen);
+        assertEquals(
+                Set.of(BG, Raster3.shade(0xFFFFFF, 1f), Raster3.shade(0xFFFFFF, 0.82f), Raster3.shade(0xFFFFFF, 0.62f)),
+                seen);
     }
 
     @Test
     void theNearerBlockHidesTheOneBehindWhicheverIsDrawnFirst() {
-        for (int near : new int[]{Pieces3.FULL, Pieces3.SLAB_B}) {
+        for (int near : new int[] {Pieces3.FULL, Pieces3.SLAB_B}) {
             short[] g = grid(1, 1, 3, 0, 0, 0, Pieces3.FULL, 0, 0, 2, near);
             Mesh3 m = new Mesh3(g, 1, 1, 3);
             Raster3 r = new Raster3(40, 40);
@@ -172,11 +188,17 @@ class Preview3Test {
         short[] g = new short[20 * 20];
         java.util.Arrays.fill(g, (short) Pieces3.FULL);
         Mesh3 m = new Mesh3(g, 20, 1, 20);
-        for (double scale : new double[]{0.4, 0.9, 1.3, 3.7, 11}) {
+        for (double scale : new double[] {0.4, 0.9, 1.3, 3.7, 11}) {
             Raster3 r = new Raster3(64, 64);
             r.clear(BG);
             Orbit o = new Orbit();
-            o.yaw = 0.6; o.pitch = 0.9; o.scale = scale; o.tx = 10; o.ty = 1; o.tz = 10; o.ox = o.oy = 32;
+            o.yaw = 0.6;
+            o.pitch = 0.9;
+            o.scale = scale;
+            o.tx = 10;
+            o.ty = 1;
+            o.tz = 10;
+            o.ox = o.oy = 32;
             r.draw(m, o, palette(0x808080));
             for (int y = 0; y < 64; y++)
                 for (int x = 0; x < 64; x++) {
@@ -184,7 +206,8 @@ class Preview3Test {
                     double[] f = o.forward();
                     double t = (1 - p[1]) / f[1];
                     double wx = p[0] + t * f[0], wz = p[2] + t * f[2];
-                    if (wx > 0.01 && wx < 19.99 && wz > 0.01 && wz < 19.99) assertNotEquals(BG, r.argb[y * 64 + x], "hole at " + x + ", " + y + " at scale " + scale);
+                    if (wx > 0.01 && wx < 19.99 && wz > 0.01 && wz < 19.99)
+                        assertNotEquals(BG, r.argb[y * 64 + x], "hole at " + x + ", " + y + " at scale " + scale);
                 }
         }
     }
@@ -197,11 +220,22 @@ class Preview3Test {
         Raster3 r = new Raster3(64, 16);
         r.clear(BG);
         Orbit o = new Orbit();
-        o.yaw = 0; o.pitch = 0; o.scale = 16; o.tx = 0; o.ty = 0; o.tz = 0; o.ox = 0; o.oy = 16;
+        o.yaw = 0;
+        o.pitch = 0;
+        o.scale = 16;
+        o.tx = 0;
+        o.ty = 0;
+        o.tz = 0;
+        o.ox = 0;
+        o.oy = 16;
         r.draw(m, o, palette(0xFFFFFF));
         int face = Raster3.shade(0xFFFFFF, 0.82f);
         int lines = 0;
-        for (int x = 0; x < 64; x++) if (r.argb[8 * 64 + x] != face) { lines++; assertEquals(0, x % 16); }
+        for (int x = 0; x < 64; x++)
+            if (r.argb[8 * 64 + x] != face) {
+                lines++;
+                assertEquals(0, x % 16);
+            }
         assertEquals(4, lines);
     }
 
@@ -265,17 +299,23 @@ class Preview3Test {
 
     @Test
     void rowsAreNamedAsABuilderWouldSayIt() {
-        assertEquals(Message.of("curvegen.count3.stairs.upright.straight"), Count3.name(Pieces3.stair(0, Pieces3.E, Pieces3.STRAIGHT)));
-        assertEquals(Message.of("curvegen.count3.stairs.inverted.inner"), Count3.name(Pieces3.stair(1, Pieces3.N, Pieces3.INNER_RIGHT)));
+        assertEquals(
+                Message.of("curvegen.count3.stairs.upright.straight"),
+                Count3.name(Pieces3.stair(0, Pieces3.E, Pieces3.STRAIGHT)));
+        assertEquals(
+                Message.of("curvegen.count3.stairs.inverted.inner"),
+                Count3.name(Pieces3.stair(1, Pieces3.N, Pieces3.INNER_RIGHT)));
         assertEquals(Message.of("curvegen.count3.connector.post"), Count3.name(Pieces3.FENCE));
         assertEquals(Message.of("curvegen.count3.connector.corner"), Count3.name(Pieces3.PANE + 3));
         assertEquals(Message.of("curvegen.count3.connector.straight"), Count3.name(Pieces3.FENCE + 5));
         assertEquals(Message.of("curvegen.count3.connector.three"), Count3.name(Pieces3.FENCE + 7));
-        assertEquals(Message.of("curvegen.count3.connector.straight.no_post"), Count3.name(Pieces3.wall(1, 0, 2, 0, false)));
+        assertEquals(
+                Message.of("curvegen.count3.connector.straight.no_post"), Count3.name(Pieces3.wall(1, 0, 2, 0, false)));
         assertEquals(Message.of("curvegen.count3.connector.straight"), Count3.name(Pieces3.wall(1, 0, 1, 0, true)));
         assertEquals(Message.of("curvegen.count3.connector.post"), Count3.name(Pieces3.WALL_POST));
         assertEquals(Message.of("curvegen.count3.chain.y"), Count3.name(Pieces3.CHAIN + 1));
         for (Count3.Group g : Count3.GROUPS)
-            if (g.family() == Family.STAIRS && g.name().key().endsWith(".straight")) assertEquals(192, Count3.silhouette(g.icon()));
+            if (g.family() == Family.STAIRS && g.name().key().endsWith(".straight"))
+                assertEquals(192, Count3.silhouette(g.icon()));
     }
 }

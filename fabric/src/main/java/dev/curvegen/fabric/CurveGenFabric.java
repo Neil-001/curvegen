@@ -10,6 +10,7 @@ public class CurveGenFabric implements ModInitializer {
     @Override
     public void onInitialize() {
         PayloadTypeRegistry.serverboundPlay().register(PlaceBlocksPayload.ID, PlaceBlocksPayload.CODEC);
-        ServerPlayNetworking.registerGlobalReceiver(PlaceBlocksPayload.ID, (payload, context) -> CurveGen.place(context.player(), payload));
+        ServerPlayNetworking.registerGlobalReceiver(
+                PlaceBlocksPayload.ID, (payload, context) -> CurveGen.place(context.player(), payload));
     }
 }

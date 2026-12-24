@@ -1,9 +1,9 @@
 package dev.curvegen.core;
 
-import org.junit.jupiter.api.Test;
-
 import static dev.curvegen.core.Pieces3.*;
 import static org.junit.jupiter.api.Assertions.*;
+
+import org.junit.jupiter.api.Test;
 
 class Rules3Test {
     private static int at(Solver3.Result r, int x, int y, int z) {
@@ -33,8 +33,10 @@ class Rules3Test {
             for (int z = 0; z < 16; z++)
                 for (int x = 0; x < 16; x++) {
                     boolean post = x >= 6 && x < 10 && z >= 6 && z < 10;
-                    boolean arm = (side(s, N) > 0 && x >= 6 && x < 10 && z < 10) || (side(s, S) > 0 && x >= 6 && x < 10 && z >= 6)
-                            || (side(s, W) > 0 && z >= 6 && z < 10 && x < 10) || (side(s, E) > 0 && z >= 6 && z < 10 && x >= 6);
+                    boolean arm = (side(s, N) > 0 && x >= 6 && x < 10 && z < 10)
+                            || (side(s, S) > 0 && x >= 6 && x < 10 && z >= 6)
+                            || (side(s, W) > 0 && z >= 6 && z < 10 && x < 10)
+                            || (side(s, E) > 0 && z >= 6 && z < 10 && x >= 6);
                     v[z * 16 + x] = post || arm;
                 }
         }
@@ -47,11 +49,13 @@ class Rules3Test {
         int front = at(r, x + DX[f], y, z + DZ[f]), back = at(r, x - DX[f], y, z - DZ[f]);
         if (isStairs(front) && half(front) == half(s) && facing(front) % 2 != f % 2) {
             int ff = facing(front), side = at(r, x - DX[ff], y, z - DZ[ff]);
-            if (!(isStairs(side) && facing(side) == f && half(side) == half(s))) return ff == left ? OUTER_LEFT : OUTER_RIGHT;
+            if (!(isStairs(side) && facing(side) == f && half(side) == half(s)))
+                return ff == left ? OUTER_LEFT : OUTER_RIGHT;
         }
         if (isStairs(back) && half(back) == half(s) && facing(back) % 2 != f % 2) {
             int bf = facing(back), side = at(r, x + DX[bf], y, z + DZ[bf]);
-            if (!(isStairs(side) && facing(side) == f && half(side) == half(s))) return bf == left ? INNER_LEFT : INNER_RIGHT;
+            if (!(isStairs(side) && facing(side) == f && half(side) == half(s)))
+                return bf == left ? INNER_LEFT : INNER_RIGHT;
         }
         return STRAIGHT;
     }
@@ -84,11 +88,15 @@ class Rules3Test {
                         if (!isWall(s)) continue;
                         walls++;
                         int above = at(r, x, y + 1, z);
-                        int n = on[N] ? (floorCovers(above, 7, 0, 9, 9) ? 2 : 1) : 0, e = on[E] ? (floorCovers(above, 7, 7, 16, 9) ? 2 : 1) : 0;
-                        int so = on[S] ? (floorCovers(above, 7, 7, 9, 16) ? 2 : 1) : 0, w = on[W] ? (floorCovers(above, 0, 7, 9, 9) ? 2 : 1) : 0;
+                        int n = on[N] ? (floorCovers(above, 7, 0, 9, 9) ? 2 : 1) : 0,
+                                e = on[E] ? (floorCovers(above, 7, 7, 16, 9) ? 2 : 1) : 0;
+                        int so = on[S] ? (floorCovers(above, 7, 7, 9, 16) ? 2 : 1) : 0,
+                                w = on[W] ? (floorCovers(above, 0, 7, 9, 9) ? 2 : 1) : 0;
                         boolean post;
                         if (isWall(above) && up(above)) post = true;
-                        else if ((n == 0 && e == 0 && so == 0 && w == 0) || (n == 0) != (so == 0) || (e == 0) != (w == 0)) post = true;
+                        else if ((n == 0 && e == 0 && so == 0 && w == 0)
+                                || (n == 0) != (so == 0)
+                                || (e == 0) != (w == 0)) post = true;
                         else if ((n == 2 && so == 2) || (e == 2 && w == 2)) post = false;
                         else post = floorCovers(above, 7, 7, 9, 9);
                         assertEquals(wall(n, e, so, w, post), s, where + " under " + name(above));
@@ -96,8 +104,10 @@ class Rules3Test {
                         if (!post) noPost++;
                     }
         }
-        assertTrue(connectors > 5000 && walls > 2000 && tall > 300 && noPost > 100 && corners > 2000,
-                connectors + " connectors, " + walls + " walls, " + tall + " tall, " + noPost + " without a post, " + corners + " corner stairs");
+        assertTrue(
+                connectors > 5000 && walls > 2000 && tall > 300 && noPost > 100 && corners > 2000,
+                connectors + " connectors, " + walls + " walls, " + tall + " tall, " + noPost + " without a post, "
+                        + corners + " corner stairs");
     }
 
     @Test
@@ -113,7 +123,10 @@ class Rules3Test {
                     int st = r.at(x, y, z);
                     if (!isConnector(st)) continue;
                     for (int d = 0; d < 4; d++)
-                        if (at(r, x + DX[d], y, z + DZ[d]) == FULL) { beside++; assertEquals(0, side(st, d)); }
+                        if (at(r, x + DX[d], y, z + DZ[d]) == FULL) {
+                            beside++;
+                            assertEquals(0, side(st, d));
+                        }
                 }
         assertTrue(beside > 0);
     }

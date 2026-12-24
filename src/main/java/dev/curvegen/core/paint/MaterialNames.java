@@ -10,12 +10,25 @@ import java.util.Set;
 public final class MaterialNames {
     private MaterialNames() {}
 
-    private static final Map<Family, String> SUFFIX = new EnumMap<>(Map.of(Family.SLAB, "_slab", Family.STAIRS, "_stairs",
-            Family.WALL, "_wall", Family.FENCE, "_fence", Family.TRAPDOOR, "_trapdoor", Family.SHELF, "_shelf", Family.PANE, "_pane"));
+    private static final Map<Family, String> SUFFIX = new EnumMap<>(Map.of(
+            Family.SLAB,
+            "_slab",
+            Family.STAIRS,
+            "_stairs",
+            Family.WALL,
+            "_wall",
+            Family.FENCE,
+            "_fence",
+            Family.TRAPDOOR,
+            "_trapdoor",
+            Family.SHELF,
+            "_shelf",
+            Family.PANE,
+            "_pane"));
 
     static List<String> stems(String path) {
         List<String> out = new ArrayList<>();
-        for (String[] r : new String[][]{{"_planks", ""}, {"_bricks", "_brick"}, {"_tiles", "_tile"}, {"_block", ""}})
+        for (String[] r : new String[][] {{"_planks", ""}, {"_bricks", "_brick"}, {"_tiles", "_tile"}, {"_block", ""}})
             if (path.endsWith(r[0])) out.add(path.substring(0, path.length() - r[0].length()) + r[1]);
         out.add(path);
         return out;

@@ -1,8 +1,8 @@
 package dev.curvegen.core;
 
-import org.junit.jupiter.api.Test;
-
 import static org.junit.jupiter.api.Assertions.*;
+
+import org.junit.jupiter.api.Test;
 
 class ParserTest {
     private static double f(String src, double x) throws Expr.ParseException {

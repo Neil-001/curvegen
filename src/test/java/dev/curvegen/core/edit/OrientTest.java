@@ -32,11 +32,11 @@ class OrientTest {
     void sizesAndPointsGoThereAndBack() {
         Orient o = new Orient(Orient.WEST, Orient.SOUTH, Orient.UP);
         int[] own = {7, 3, 2};
-        assertArrayEquals(new int[]{7, 2, 3}, o.worldSize(own));
+        assertArrayEquals(new int[] {7, 2, 3}, o.worldSize(own));
         assertArrayEquals(own, o.ownSize(o.worldSize(own)));
         double[] p = {1, 0.5, 2};
         double[] w = o.toWorld(p, own);
-        assertArrayEquals(new double[]{6, 2, 0.5}, w, 1e-12);
+        assertArrayEquals(new double[] {6, 2, 0.5}, w, 1e-12);
         assertArrayEquals(p, o.toOwn(w, own), 1e-12);
         assertEquals(1, o.ownAxis(2));
     }
@@ -45,9 +45,9 @@ class OrientTest {
     void cellsFillTheWorldBox() {
         Orient o = new Orient(Orient.WEST, Orient.UP, Orient.NORTH);
         int[] own = {4, 3, 2};
-        assertArrayEquals(new int[]{3, 0, 1}, o.cell(0, 0, 0, own));
-        assertArrayEquals(new int[]{0, 2, 0}, o.cell(3, 2, 1, own));
-        assertArrayEquals(new int[]{4, 0, 1}, o.cell(-1, 0, 0, own), "a cell outside the box stays outside it");
+        assertArrayEquals(new int[] {3, 0, 1}, o.cell(0, 0, 0, own));
+        assertArrayEquals(new int[] {0, 2, 0}, o.cell(3, 2, 1, own));
+        assertArrayEquals(new int[] {4, 0, 1}, o.cell(-1, 0, 0, own), "a cell outside the box stays outside it");
     }
 
     @Test
