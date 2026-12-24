@@ -114,7 +114,7 @@ public final class PatternStore {
 
     public static List<Saved> list() {
         List<Saved> out = new ArrayList<>(all());
-        out.sort(Comparator.comparing((Saved s) -> !s.pinned).thenComparing(s -> -s.saved));
+        out.sort(Comparator.comparing((Saved s) -> !s.pinned).thenComparingLong(s -> -s.saved));
         return out;
     }
 

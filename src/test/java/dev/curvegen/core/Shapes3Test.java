@@ -48,7 +48,10 @@ class Shapes3Test {
         ShapeSettings s = new ShapeSettings();
         s.gen = ShapeSettings.Gen.SURFACE; s.sW = w; s.sH = h; s.sD = d; s.sRows = rows; s.sCols = cols; s.sT = thickness;
         s.sPts.clear();
-        for (int k = 0; k < rows * cols; k++) s.sPts.add(new double[]{k % cols * (double) w / (cols - 1), heights[k % heights.length], k / cols * (double) d / (rows - 1)});
+        for (int k = 0; k < rows * cols; k++) {
+            int row = k / cols;
+            s.sPts.add(new double[]{k % cols * (double) w / (cols - 1), heights[k % heights.length], row * (double) d / (rows - 1)});
+        }
         return s;
     }
 
@@ -61,7 +64,7 @@ class Shapes3Test {
 
     private static ShapeSettings skew(double thickness) {
         ShapeSettings s = bumpy(30, 16, thickness, 5);
-        for (int k = 0; k < 16; k++) { double[] p = s.sPts.get(k); p[0] = 3.3 + k % 4 * 6.1 + k / 4 * 2.2; p[2] = 2.7 + k / 4 * 7.3; p[1] = 3 + k % 4 * 2.1 + p[1] / 5; }
+        for (int k = 0; k < 16; k++) { double[] p = s.sPts.get(k); int row = k / 4; p[0] = 3.3 + k % 4 * 6.1 + row * 2.2; p[2] = 2.7 + row * 7.3; p[1] = 3 + k % 4 * 2.1 + p[1] / 5; }
         return s;
     }
 
@@ -631,7 +634,8 @@ class Shapes3Test {
                         if (sh.uniform(i, j, k) != 0) continue;
                         sh.lattice(i, j, k, fast);
                         for (int q = 0; q < 125; q++) {
-                            double slow = sh.field(i + q % 5 / 4.0, j + q / 25 / 4.0, k + q / 5 % 5 / 4.0);
+                            int layer = q / 25;
+                            double slow = sh.field(i + q % 5 / 4.0, j + layer / 4.0, k + q / 5 % 5 / 4.0);
                             if (Double.isNaN(slow) || Double.isNaN(fast[q])) continue;
                             assertEquals(slow, fast[q], 5e-3, "cell " + i + "," + j + "," + k + ", sample " + q);
                             compared++;
@@ -684,7 +688,7 @@ class Shapes3Test {
                 sh.lattice(i, j, k, lattice);
                 int qa = (int) Math.round((p[0] + 1 - i) * 4), qb = (int) Math.round((p[1] + 1 - j) * 4), qc = (int) Math.round((p[2] + 1 - k) * 4);
                 double v = lattice[(qb * 5 + qc) * 5 + qa];
-                if (v == v) assertTrue(Math.abs(v) <= 0.25, "sample by u " + a / 400.0 + ", v " + b / 12.0 + " is " + v);
+                if (!Double.isNaN(v)) assertTrue(Math.abs(v) <= 0.25, "sample by u " + a / 400.0 + ", v " + b / 12.0 + " is " + v);
             }
         double exact = area(s), built = Solver3.run(s).volume();
         assertTrue(built > exact * 0.85 && built < exact * 1.01, built + " against " + exact);
@@ -730,12 +734,12 @@ class Shapes3Test {
                             t.lattice(i, j, k, world);
                             sh.lattice(cell[0], cell[1], cell[2], own);
                             double sumWorld = 0, sumOwn = 0;
-                            for (int q = 0; q < 125; q++) { if (world[q] == world[q]) sumWorld += world[q]; if (own[q] == own[q]) sumOwn += own[q]; }
+                            for (int q = 0; q < 125; q++) { if (!Double.isNaN(world[q])) sumWorld += world[q]; if (!Double.isNaN(own[q])) sumOwn += own[q]; }
                             assertEquals(sumOwn, sumWorld, 1e-9, what);
                             assertEquals(sh.follows(own), t.follows(world), what);
                             double[] p = o.toOwn(new double[]{i + .25, j + t.inset(), k + t.inset()}, size);
                             double direct = sh.field(p[0], p[1], p[2]);
-                            if (direct == direct && world[1] == world[1]) assertEquals(direct, world[1], 5e-3, what);
+                            if (!Double.isNaN(direct) && !Double.isNaN(world[1])) assertEquals(direct, world[1], 5e-3, what);
                         }
             }
         }
@@ -810,7 +814,10 @@ class Shapes3Test {
         for (int k = 0; k < 7; k++) s.pts3.add(new double[]{k * 7.5, 20 - k * 2.25, k % 3 * 10.125});
         s.sW = 44; s.sH = 9; s.sD = 31; s.sT = 1.75; s.sRows = 3; s.sCols = 5;
         s.sPts.clear();
-        for (int k = 0; k < 15; k++) s.sPts.add(new double[]{k % 5 * 11, k * 0.5625, k / 5 * 15.5});
+        for (int k = 0; k < 15; k++) {
+            int row = k / 5;
+            s.sPts.add(new double[]{k % 5 * 11, k * 0.5625, row * 15.5});
+        }
         ShapeSettings c = s.copy();
         assertTrue(s.same(c));
         for (ShapeSettings.Gen gen : new ShapeSettings.Gen[]{ShapeSettings.Gen.EQUATION3, ShapeSettings.Gen.BEZIER3, ShapeSettings.Gen.SURFACE}) {

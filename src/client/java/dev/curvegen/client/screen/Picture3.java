@@ -23,8 +23,8 @@ final class Picture3 implements AutoCloseable {
 
     void poll(ShapeSettings s) {
         if (job != null && job.isDone()) {
-            CurveScreen.Solved3 r = null;
-            try { r = job.get(); } catch (Exception ignored) { }
+            CurveScreen.Solved3 r;
+            try { r = job.get(); } catch (Exception ignored) { r = null; }
             job = null;
             if (r != null) {
                 solved = r; solvedFor = solving;

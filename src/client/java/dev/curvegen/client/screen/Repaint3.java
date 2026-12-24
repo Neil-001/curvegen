@@ -27,8 +27,8 @@ final class Repaint3 {
     boolean poll(Solve3Painter solve, boolean fullConnects, ShapeSettings s) {
         boolean done = false;
         if (job != null && job.isDone()) {
-            View v = null;
-            try { v = job.get(); } catch (Exception ignored) { }
+            View v;
+            try { v = job.get(); } catch (Exception ignored) { v = null; }
             shown = v; shownSolve = jobSolve; shownPaint = jobPaint; shownChoices = jobChoices; shownTop = jobTop; shownMatcher = jobMatcher;
             job = null;
             done = true;

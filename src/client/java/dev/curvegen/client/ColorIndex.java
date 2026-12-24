@@ -76,9 +76,12 @@ public final class ColorIndex {
                 return (rr << 16) | (gg << 8) | bb;
             }
         } catch (Exception ignored) {
+            return mapColor(state);
         }
-        return state.getMapColor(EmptyBlockGetter.INSTANCE, BlockPos.ZERO).col;
+        return mapColor(state);
     }
+
+    private static int mapColor(BlockState state) { return state.getMapColor(EmptyBlockGetter.INSTANCE, BlockPos.ZERO).col; }
 
     private static int tint(BlockState state, int index) {
         try {

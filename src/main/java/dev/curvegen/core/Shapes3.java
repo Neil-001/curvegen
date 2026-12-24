@@ -255,7 +255,7 @@ public final class Shapes3 {
             for (int q = 0; q < 125; q++) {
                 int a = q % 5, b = q / 25, c = q / 5 % 5;
                 double v = distance(i + (a == 0 ? INSET : a == 4 ? 1 - INSET : a * .25), j + (b == 0 ? INSET : b == 4 ? 1 - INSET : b * .25), k + (c == 0 ? INSET : c == 4 ? 1 - INSET : c * .25), half + 0.5, touch);
-                if (touch[3] != 0 && v == v) {
+                if (touch[3] != 0 && !Double.isNaN(v)) {
                     if (first == null) first = touch.clone();
                     v = touch[0] * first[0] + touch[1] * first[1] + touch[2] * first[2] < 0 ? -Math.abs(v) : Math.abs(v);
                 }
@@ -297,11 +297,11 @@ public final class Shapes3 {
                     }
                 }
                 double a = 0, fa = v, b = Math.min(1.5 * guess + 0.02, left), fb = raw(x + b * ux, y + b * uy, z + b * uz);
-                boolean crossed = fb == 0 || (fb == fb && (fb < 0) != (v < 0));
+                boolean crossed = fb == 0 || (!Double.isNaN(fb) && (fb < 0) != (v < 0));
                 boolean walk = false;
                 if (!crossed && !(Math.abs(fb - v * (1 - b / guess)) <= 0.5 * Math.abs(v))) {
                     double mid = raw(x + b / 2 * ux, y + b / 2 * uy, z + b / 2 * uz);
-                    if (mid == 0 || (mid == mid && (mid < 0) != (v < 0))) { b /= 2; fb = mid; crossed = true; }
+                    if (mid == 0 || (!Double.isNaN(mid) && (mid < 0) != (v < 0))) { b /= 2; fb = mid; crossed = true; }
                     else walk = !(Math.abs(fb) <= Math.abs(mid) && Math.abs(mid) <= Math.abs(v));
                 }
                 if (!crossed && guess < 0.1) {
@@ -315,7 +315,7 @@ public final class Shapes3 {
                             double ex = tx - x0, ey = ty - y0, ez = tz - z0;
                             if (touch != null) {
                                 double past = raw(tx + 2e-3 * wx, ty + 2e-3 * wy, tz + 2e-3 * wz);
-                                if (past == past && past != 0 && (past < 0) == (v < 0)) { touch[0] = ex; touch[1] = ey; touch[2] = ez; touch[3] = 1; }
+                                if (!Double.isNaN(past) && past != 0 && (past < 0) == (v < 0)) { touch[0] = ex; touch[1] = ey; touch[2] = ez; touch[3] = 1; }
                             }
                             return sign * Math.sqrt(ex * ex + ey * ey + ez * ez);
                         }
@@ -328,25 +328,25 @@ public final class Shapes3 {
                 if (walk) {
                     double end = b;
                     for (b = 0, fb = v; !crossed && b < end; ) {
-                        if (fb == fb) { a = b; fa = fb; }
+                        if (!Double.isNaN(fb)) { a = b; fa = fb; }
                         b = Math.min(b + 0.25, end);
                         fb = raw(x + b * ux, y + b * uy, z + b * uz);
-                        crossed = fb == 0 || (fb == fb && (fb < 0) != (v < 0));
+                        crossed = fb == 0 || (!Double.isNaN(fb) && (fb < 0) != (v < 0));
                     }
-                    for (int it = 0; fb != fb && !crossed && it < 14; it++) {
+                    for (int it = 0; Double.isNaN(fb) && !crossed && it < 14; it++) {
                         double m = (a + b) / 2, fm = raw(x + m * ux, y + m * uy, z + m * uz);
-                        if (fm != fm) b = m;
+                        if (Double.isNaN(fm)) b = m;
                         else if (fm == 0 || (fm < 0) != (v < 0)) { b = m; fb = fm; crossed = true; }
                         else { a = m; fa = fm; }
                     }
                 }
-                if (fb != fb || fb == Double.POSITIVE_INFINITY || fb == Double.NEGATIVE_INFINITY) return Double.NaN;
+                if (Double.isNaN(fb) || fb == Double.POSITIVE_INFINITY || fb == Double.NEGATIVE_INFINITY) return Double.NaN;
                 if (crossed) {
                     double near = 1e-4 * g, m = b, fm = fb;
                     for (int it = 0, kept = 0; it < 5 && Math.abs(fm) > near; it++) {
                         m = (a * fb - b * fa) / (fb - fa);
                         fm = raw(x + m * ux, y + m * uy, z + m * uz);
-                        if (fm != fm) return Double.NaN;
+                        if (Double.isNaN(fm)) return Double.NaN;
                         if ((fm < 0) == (fa < 0)) { a = m; fa = fm; if (kept == 1) fb /= 2; kept = 1; }
                         else { b = m; fb = fm; if (kept == -1) fa /= 2; kept = -1; }
                     }
@@ -357,7 +357,7 @@ public final class Shapes3 {
                             if (it == 8) earlier = Math.abs(fa) + Math.abs(fb);
                             m = (a + b) / 2;
                             fm = raw(x + m * ux, y + m * uy, z + m * uz);
-                            if (fm != fm) return Double.NaN;
+                            if (Double.isNaN(fm)) return Double.NaN;
                             if ((fm < 0) == (fa < 0)) { a = m; fa = fm; } else { b = m; fb = fm; }
                         }
                         if (!(Math.abs(fa) + Math.abs(fb) <= 0.5 * earlier)) return Double.NaN;
@@ -395,9 +395,9 @@ public final class Shapes3 {
                 double x = c == 8 ? i + .5 : i + ((c & 1) == 0 ? INSET : 1 - INSET), y = c == 8 ? j + .5 : j + ((c & 2) == 0 ? INSET : 1 - INSET),
                         z = c == 8 ? k + .5 : k + ((c & 4) == 0 ? INSET : 1 - INSET);
                 double v = raw(x, y, z);
-                if (v != v) undefined++;
+                if (Double.isNaN(v)) undefined++;
                 else if (wall) v = distance(x, y, z, half + R_CELL + 0.05);
-                if (v != v) { none++; continue; }
+                if (Double.isNaN(v)) { none++; continue; }
                 if (v == Double.POSITIVE_INFINITY || v == Double.NEGATIVE_INFINITY) return 0;
                 if (v >= lo && v <= hi) in++; else out++;
                 least = Math.min(least, v); most = Math.max(most, v);
@@ -409,7 +409,7 @@ public final class Shapes3 {
                 for (int q = 0; q < 125; q++) {
                     int a = q % 5, b = q / 25, c = q / 5 % 5;
                     double v = raw(i + (a == 0 ? INSET : a == 4 ? 1 - INSET : a * .25), j + (b == 0 ? INSET : b == 4 ? 1 - INSET : b * .25), k + (c == 0 ? INSET : c == 4 ? 1 - INSET : c * .25));
-                    if (v == v) return 0;
+                    if (!Double.isNaN(v)) return 0;
                 }
                 return -1;
             }
@@ -447,7 +447,7 @@ public final class Shapes3 {
                     if (at[axis] == 0 || at[axis] == 4) continue;
                     double before = t[q - step[axis]], here = t[q], after = t[q + step[axis]];
                     boolean inB = before >= lo && before <= hi, inH = here >= lo && here <= hi, inA = after >= lo && after <= hi;
-                    if (inB == inH && inH == inA && before == before && here == here && after == after) continue;
+                    if (inB == inH && inH == inA && !Double.isNaN(before) && !Double.isNaN(here) && !Double.isNaN(after)) continue;
                     if (!Double.isFinite(before) || !Double.isFinite(here) || !Double.isFinite(after)) return false;
                     double g2 = 0;
                     for (int ax = 0; ax < 3; ax++) {
@@ -519,7 +519,7 @@ public final class Shapes3 {
             for (int it = 0; it < 8; it++) {
                 double m = (a + b) / 2;
                 fm = raw(p[0] + (q[0] - p[0]) * m, p[1] + (q[1] - p[1]) * m, p[2] + (q[2] - p[2]) * m);
-                if (fm != fm) return null;
+                if (Double.isNaN(fm)) return null;
                 if ((fm <= 0) == (fp <= 0)) a = m; else b = m;
             }
             double m = (a + b) / 2;
@@ -905,7 +905,8 @@ public final class Shapes3 {
                 if (d < bestD) { bestD = d; best = b.coarse[items[q]]; }
             }
             int k = b.walk(best, x, y, z);
-            step(b, k % w, k / w, x, y, z, out);
+            int column = k % w, row = k / w;
+            step(b, column, row, x, y, z, out);
             out[3] = Math.sqrt(b.d2(k, x, y, z));
             double[] seenU = new double[4], seenV = new double[4], again = null;
             seenU[0] = out[5]; seenV[0] = out[6];
@@ -930,7 +931,8 @@ public final class Shapes3 {
                 if (otherD > within * within) break;
                 if (again == null) again = new double[7];
                 k = b.walk(other, x, y, z);
-                step(b, k % w, k / w, x, y, z, again);
+                column = k % w; row = k / w;
+                step(b, column, row, x, y, z, again);
                 seenU[seen] = again[5]; seenV[seen] = again[6];
                 again[3] = out[3] = Math.min(out[3], Math.sqrt(b.d2(k, x, y, z)));
                 if (Math.abs(again[0]) < Math.abs(out[0])) System.arraycopy(again, 0, out, 0, 7);
@@ -1038,7 +1040,7 @@ public final class Shapes3 {
             Built b = built();
             double[] at = b.at;
             int w = b.nu + 1;
-            double along = 0, across = 0, nx = 0, ny = 0, nz = 0;
+            double along = 0, across = 0, ny = 0, nz = 0;
             for (int a = 0; a <= b.nu; a++)
                 for (int v = 0; v < b.nv; v++) along += Math.sqrt(d2(at, (v * w + a) * 18, ((v + 1) * w + a) * 18));
             for (int v = 0; v <= b.nv; v++)
@@ -1046,7 +1048,6 @@ public final class Shapes3 {
             along /= b.nu + 1; across /= b.nv + 1;
             for (int k = 0; k < w * (b.nv + 1); k++) {
                 int o = k * 18;
-                nx -= at[o + 7] * at[o + 5] - at[o + 8] * at[o + 4];
                 ny -= at[o + 8] * at[o + 3] - at[o + 6] * at[o + 5];
                 nz -= at[o + 6] * at[o + 4] - at[o + 7] * at[o + 3];
             }
