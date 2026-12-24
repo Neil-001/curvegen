@@ -40,6 +40,8 @@ Port a tested release to each older line as one commit on top of that release, t
 
 Only `*/stable` branches publish. Keep `RELEASE_MAIN` unset here. Chroma Studio shares the release workflows and scripts but publishes from `main`. Apply changes to those files in both repositories.
 
+`.github/workflows/actions.lock` pins every action to a commit. After changing which actions a workflow uses, run `gh actions-lock --no-narrow` or GitHub refuses the run. `gh extension install github/gh-actions-lock` adds the command.
+
 1. Bump `mod_version` in `gradle.properties` and add `# <version>` at the top of `CHANGELOG.md`. Use `-beta.1` or `-alpha.1` for prereleases. Prepare current releases on `main` and older releases in a PR to their stable branch.
 2. After the release PR merges and stable's checks pass, run `gh workflow run release.yml --ref main -f branches=26.4/stable -f dry_run=true`. Check the summary's jars and notes, then run it again without `dry_run`.
 3. If the description or gallery changed, follow the [listing release steps](listing/README.md).
