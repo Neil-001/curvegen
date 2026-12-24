@@ -13,7 +13,11 @@ final class HeldKeys {
             if (InputConstants.isKeyDown(key)) down.add(key);
     }
 
-    boolean repeat(KeyEvent event) { return !down.add(event.input()); }
+    boolean repeat(KeyEvent event) {
+        return !down.add(event.input());
+    }
 
-    void release(KeyEvent event) { down.remove(event.input()); }
+    void release(KeyEvent event) {
+        down.remove(event.input());
+    }
 }

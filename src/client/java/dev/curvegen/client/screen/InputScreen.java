@@ -41,28 +41,48 @@ public class InputScreen extends ControlScreen {
     private KeyMapping held;
 
     private record Range(boolean whole, double min, double max, Option.Number option) {
-        boolean circular() { return option != null && option.round(); }
+        boolean circular() {
+            return option != null && option.round();
+        }
 
         double stepped(double value, int dir) {
             return option == null ? Stepper.step(value, dir * (whole ? 1 : 0.1), min, max) : option.stepped(value, dir);
         }
     }
 
-    private InputScreen(String title, String initial, String hint, Range range, UnaryOperator<String> check, Consumer<String> onConfirm) {
+    private InputScreen(
+            String title,
+            String initial,
+            String hint,
+            Range range,
+            UnaryOperator<String> check,
+            Consumer<String> onConfirm) {
         super(Component.literal(title));
-        this.initial = initial; this.hint = hint; this.range = range; this.check = check; this.onConfirm = onConfirm;
+        this.initial = initial;
+        this.hint = hint;
+        this.range = range;
+        this.check = check;
+        this.onConfirm = onConfirm;
     }
 
-    public static InputScreen number(String title, String initial, boolean whole, double min, double max, DoubleConsumer onConfirm) {
+    public static InputScreen number(
+            String title, String initial, boolean whole, double min, double max, DoubleConsumer onConfirm) {
         return number(title, initial, new Range(whole, min, max, null), onConfirm);
     }
 
     public static InputScreen number(String title, Option.Number option, DoubleConsumer onConfirm) {
-        return number(title, fmt(option.get().getAsDouble()), new Range(option.whole(), option.min(), option.max(), option), onConfirm);
+        return number(
+                title,
+                fmt(option.get().getAsDouble()),
+                new Range(option.whole(), option.min(), option.max(), option),
+                onConfirm);
     }
 
     private static InputScreen number(String title, String initial, Range range, DoubleConsumer onConfirm) {
-        String hint = tr(range.whole ? "curvegen.screen.a_whole_number_from_s_to_s" : "curvegen.screen.a_number_from_s_to_s", fmt(range.min), fmt(range.max));
+        String hint = tr(
+                range.whole ? "curvegen.screen.a_whole_number_from_s_to_s" : "curvegen.screen.a_number_from_s_to_s",
+                fmt(range.min),
+                fmt(range.max));
         return new InputScreen(title, initial, hint, range, v -> problem(v, range), v -> onConfirm.accept(parse(v)));
     }
 
@@ -89,22 +109,34 @@ public class InputScreen extends ControlScreen {
         return this;
     }
 
-    public static InputScreen text(String title, String initial, UnaryOperator<String> check, Consumer<String> onConfirm) {
+    public static InputScreen text(
+            String title, String initial, UnaryOperator<String> check, Consumer<String> onConfirm) {
         return text(title, initial, null, check, onConfirm);
     }
 
-    public static InputScreen text(String title, String initial, String hint, UnaryOperator<String> check, Consumer<String> onConfirm) {
+    public static InputScreen text(
+            String title, String initial, String hint, UnaryOperator<String> check, Consumer<String> onConfirm) {
         return new InputScreen(title, initial, hint, null, check, onConfirm);
     }
 
     public static String fmt(double v) {
         if (v == Math.rint(v)) return String.valueOf((long) v);
-        return String.format(java.util.Locale.ROOT, "%.4f", v).replaceAll("0+$", "").replaceAll("\\.$", "");
+        return String.format(java.util.Locale.ROOT, "%.4f", v)
+                .replaceAll("0+$", "")
+                .replaceAll("\\.$", "");
     }
 
-    private int w() { return Math.min(width - 12, range == null ? 300 : NameDialogScreen.W); }
-    private int x0() { return (width - w()) / 2; }
-    private int y0() { return (height - HEIGHT) / 2; }
+    private int w() {
+        return Math.min(width - 12, range == null ? 300 : NameDialogScreen.W);
+    }
+
+    private int x0() {
+        return (width - w()) / 2;
+    }
+
+    private int y0() {
+        return (height - HEIGHT) / 2;
+    }
 
     @Override
     protected void init() {
@@ -116,9 +148,13 @@ public class InputScreen extends ControlScreen {
             protected void extractTooltipForNextRenderPass(GuiGraphicsExtractor ctx, int mouseX, int mouseY) {
                 InputType input = minecraft.getLastInputType();
                 if (help != null && (input.isMouse() ? isHovered() : input.isKeyboard() && isFocused())) {
-                    ctx.setTooltipForNextFrame(font, help.toCharSequence(minecraft),
+                    ctx.setTooltipForNextFrame(
+                            font,
+                            help.toCharSequence(minecraft),
                             (width, _, _, _, w, h) -> new Vector2i((width - w) / 2, Math.max(6, y0() - h - 10)),
-                            mouseX, mouseY, false);
+                            mouseX,
+                            mouseY,
+                            false);
                 }
             }
         };
@@ -135,14 +171,22 @@ public class InputScreen extends ControlScreen {
             atMin = limitTip(false, range.min);
             atMax = limitTip(true, range.max);
             minus = addRenderableWidget(Button.builder(Component.literal("-"), _ -> nudge(-1))
-                    .bounds(x, field.getY(), STEP_W, 20).build());
+                    .bounds(x, field.getY(), STEP_W, 20)
+                    .build());
             plus = addRenderableWidget(Button.builder(Component.literal("+"), _ -> nudge(1))
-                    .bounds(field.getRight() + 2, field.getY(), STEP_W, 20).build());
+                    .bounds(field.getRight() + 2, field.getY(), STEP_W, 20)
+                    .build());
         }
         int by = y0() + HEIGHT - PAD - 20, bw = (room - 6) / 2;
-        apply = addRenderableWidget(new AccentButton(x, by, bw, Component.translatable("curvegen.screen.apply"), AccentButton.PRIMARY, this::submit));
-        addRenderableWidget(new AccentButton(x + bw + 6, by, bw, Component.translatable("curvegen.screen.cancel"),
-                AccentButton.SECONDARY, this::onClose));
+        apply = addRenderableWidget(new AccentButton(
+                x, by, bw, Component.translatable("curvegen.screen.apply"), AccentButton.PRIMARY, this::submit));
+        addRenderableWidget(new AccentButton(
+                x + bw + 6,
+                by,
+                bw,
+                Component.translatable("curvegen.screen.cancel"),
+                AccentButton.SECONDARY,
+                this::onClose));
         refresh(field.getValue());
     }
 
@@ -163,7 +207,9 @@ public class InputScreen extends ControlScreen {
     }
 
     @Override
-    protected void setInitialFocus() { setInitialFocus(field); }
+    protected void setInitialFocus() {
+        setInitialFocus(field);
+    }
 
     private void nudge(int dir) {
         double v = range.stepped(current(), dir);
@@ -172,7 +218,12 @@ public class InputScreen extends ControlScreen {
 
     @Override
     public boolean mouseScrolled(double mx, double my, double h, double v) {
-        if (range != null && v != 0 && mx >= minus.getX() && mx < plus.getRight() && my >= field.getY() && my < field.getBottom()) {
+        if (range != null
+                && v != 0
+                && mx >= minus.getX()
+                && mx < plus.getRight()
+                && my >= field.getY()
+                && my < field.getBottom()) {
             nudge(v > 0 ? 1 : -1);
             return true;
         }
@@ -202,8 +253,14 @@ public class InputScreen extends ControlScreen {
     public boolean keyPressed(KeyEvent event) {
         if (held != null && held.matches(event)) return true;
         boolean onField = getFocused() == null || getFocused() == field;
-        if (onField && event.isConfirmation()) { submit(); return true; }
-        if (onField && range != null && (event.isUp() || event.isDown())) { nudge(event.isUp() ? 1 : -1); return true; }
+        if (onField && event.isConfirmation()) {
+            submit();
+            return true;
+        }
+        if (onField && range != null && (event.isUp() || event.isDown())) {
+            nudge(event.isUp() ? 1 : -1);
+            return true;
+        }
         return super.keyPressed(event);
     }
 
@@ -228,9 +285,25 @@ public class InputScreen extends ControlScreen {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor ctx, int mx, int my, float delta) {
-        NameDialogScreen.frame(ctx, mx, my, delta, null, font, width, height, x0(), y0(), w(), HEIGHT, title, NameDialogScreen.BAND, false);
+        NameDialogScreen.frame(
+                ctx,
+                mx,
+                my,
+                delta,
+                null,
+                font,
+                width,
+                height,
+                x0(),
+                y0(),
+                w(),
+                HEIGHT,
+                title,
+                NameDialogScreen.BAND,
+                false);
         super.extractRenderState(ctx, mx, my, delta);
-        if (problem != null) ctx.outline(field.getX() - 1, field.getY() - 1, field.getWidth() + 2, field.getHeight() + 2, ERROR);
+        if (problem != null)
+            ctx.outline(field.getX() - 1, field.getY() - 1, field.getWidth() + 2, field.getHeight() + 2, ERROR);
         int x = x0() + PAD, y = field.getBottom() + 4;
         if (notes != null) {
             for (String line : notes.lines()) {
@@ -238,14 +311,23 @@ public class InputScreen extends ControlScreen {
                 y += LINE;
             }
             if (notes.cut() && mx >= x && mx < x + w() - 2 * PAD && my >= field.getBottom() && my < y)
-                ctx.setTooltipForNextFrame(font.split(Component.literal(problem == null ? hint : problem), 240), mx, my);
+                ctx.setTooltipForNextFrame(
+                        font.split(Component.literal(problem == null ? hint : problem), 240), mx, my);
         }
-        ctx.text(font, tr(problem == null ? "curvegen.screen.enter_confirms_esc_cancels" : "curvegen.screen.escape_to_cancel"), x, y, NOTE, false);
+        ctx.text(
+                font,
+                tr(problem == null ? "curvegen.screen.enter_confirms_esc_cancels" : "curvegen.screen.escape_to_cancel"),
+                x,
+                y,
+                NOTE,
+                false);
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor ctx, int mx, int my, float delta) { }
+    public void extractBackground(GuiGraphicsExtractor ctx, int mx, int my, float delta) {}
 
     @Override
-    public boolean isPauseScreen() { return false; }
+    public boolean isPauseScreen() {
+        return false;
+    }
 }

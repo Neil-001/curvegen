@@ -14,7 +14,10 @@ public class Dump {
     public static void main(String[] args) throws IOException {
         StringJoiner pieces = new StringJoiner(",", "[", "]");
         for (int p = 0; p < Pieces.COUNT; p++) {
-            pieces.add(Pieces.RECTS[p] == null ? "null" : "[\"" + colour(p) + "\"," + Arrays.deepToString(Pieces.RECTS[p]) + "]");
+            pieces.add(
+                    Pieces.RECTS[p] == null
+                            ? "null"
+                            : "[\"" + colour(p) + "\"," + Arrays.deepToString(Pieces.RECTS[p]) + "]");
         }
         System.out.println(pieces);
 
@@ -24,7 +27,8 @@ public class Dump {
         icon.bLW = 1.4;
         icon.shelf = false;
         icon.pts.clear();
-        for (double[] point : new double[][]{{7, 10}, {3, 9.5}, {3.5, 18.5}, {15.5, 17.5}, {15.5, 6.5}, {9.5, 3.5}, {4, 2}})
+        for (double[] point :
+                new double[][] {{7, 10}, {3, 9.5}, {3.5, 18.5}, {15.5, 17.5}, {15.5, 6.5}, {9.5, 3.5}, {4, 2}})
             icon.pts.add(point);
         Solver.Result logo = Solver.run(icon);
         System.out.println(Arrays.toString(logo.grid()));
@@ -68,12 +72,13 @@ public class Dump {
             case Pieces.TD_T -> "f782ca";
             case Pieces.TD_L -> "ff5776";
             case Pieces.TD_R -> "ffa469";
-            default -> switch (Pieces.FAMILY[p]) {
-                case PANE -> "45d7cf";
-                case WALL -> "9899d5";
-                case FENCE -> "f9db68";
-                default -> "acbdd3";
-            };
+            default ->
+                switch (Pieces.FAMILY[p]) {
+                    case PANE -> "45d7cf";
+                    case WALL -> "9899d5";
+                    case FENCE -> "f9db68";
+                    default -> "acbdd3";
+                };
         };
     }
 
@@ -89,7 +94,8 @@ public class Dump {
                 for (int x = 0; x < r.nx(); x++, i++) {
                     int piece = r.grid()[i];
                     if (piece != Pieces3.AIR)
-                        blocks.add("[" + (x - 9) + "," + (y - 2) + "," + (z - 9) + "," + Arrays.deepToString(Pieces3.BOXES[piece]) + "]");
+                        blocks.add("[" + (x - 9) + "," + (y - 2) + "," + (z - 9) + ","
+                                + Arrays.deepToString(Pieces3.BOXES[piece]) + "]");
                 }
         return blocks.toString();
     }

@@ -2,10 +2,10 @@ package dev.curvegen.client.screen;
 
 import static dev.curvegen.client.Lang.tr;
 
-import dev.curvegen.client.chroma.Chroma;
 import dev.curvegen.client.BlockChoices;
 import dev.curvegen.client.Lang;
 import dev.curvegen.client.PaintBlocks;
+import dev.curvegen.client.chroma.Chroma;
 import dev.curvegen.core.ShapeSettings;
 import dev.curvegen.core.Solver;
 import dev.curvegen.core.paint.Catalog;
@@ -31,14 +31,23 @@ public final class PaintPicture {
     private final Picture3 picture3 = new Picture3();
     private boolean is3d;
 
-    public boolean line() { return !is3d && result != null && result.target().error == null && result.target().centre != null; }
+    public boolean line() {
+        return !is3d && result != null && result.target().error == null && result.target().centre != null;
+    }
 
-    public Painted painted() { return is3d ? picture3.painted() : painted; }
-    public Paint paintedFor() { return is3d ? picture3.paintedFor() : paintedFor; }
+    public Painted painted() {
+        return is3d ? picture3.painted() : painted;
+    }
+
+    public Paint paintedFor() {
+        return is3d ? picture3.paintedFor() : paintedFor;
+    }
 
     public String error() {
         if (is3d) return picture3.error() == null ? null : Lang.text(picture3.error());
-        return paintedResult != null && paintedResult.target().error != null ? Lang.text(paintedResult.target().error) : null;
+        return paintedResult != null && paintedResult.target().error != null
+                ? Lang.text(paintedResult.target().error)
+                : null;
     }
 
     private static boolean sameShape(ShapeSettings want, ShapeSettings s) {
@@ -51,9 +60,16 @@ public final class PaintPicture {
 
     public void poll(ShapeSettings want) {
         is3d = want.is3d();
-        if (is3d) { picture3.poll(want); return; }
+        if (is3d) {
+            picture3.poll(want);
+            return;
+        }
         if (solveJob != null && solveJob.isDone()) {
-            try { result = solveJob.get(); } catch (Exception _) { result = null; }
+            try {
+                result = solveJob.get();
+            } catch (Exception _) {
+                result = null;
+            }
             solvedFor = solving;
             solveJob = null;
         }
@@ -63,19 +79,31 @@ public final class PaintPicture {
             solveJob = CurveScreen.EXEC.submit(() -> Solver.run(s));
         }
         if (paintJob != null && paintJob.isDone()) {
-            try { painted = paintJob.get(); } catch (Exception _) { painted = null; }
-            paintedFor = paintingFor; paintedResult = paintingResult; paintedMatcher = paintingMatcher;
+            try {
+                painted = paintJob.get();
+            } catch (Exception _) {
+                painted = null;
+            }
+            paintedFor = paintingFor;
+            paintedResult = paintingResult;
+            paintedMatcher = paintingMatcher;
             paintJob = null;
             dirty = true;
         }
-        if (paintJob == null && solveJob == null && result != null && (paintedResult != result || !paintedFor.same(want.paint)
-                || want.paint.on() && paintedMatcher != Chroma.matcherVersion())) {
+        if (paintJob == null
+                && solveJob == null
+                && result != null
+                && (paintedResult != result
+                        || !paintedFor.same(want.paint)
+                        || want.paint.on() && paintedMatcher != Chroma.matcherVersion())) {
             Paint paint = want.paint.copy();
             Solver.Result r = result;
             int depth = solvedFor.depth;
             boolean connects = solvedFor.fullConnects;
             Catalog catalog = paint.on() ? PaintBlocks.catalog(want) : null;
-            paintingFor = paint; paintingResult = r; paintingMatcher = Chroma.matcherVersion();
+            paintingFor = paint;
+            paintingResult = r;
+            paintingMatcher = Chroma.matcherVersion();
             paintJob = CurveScreen.EXEC.submit(() -> Painter2D.paint(r, depth, paint, connects, catalog));
         }
         if (paintedResult != null && texture.id() == null) dirty = true;
@@ -107,19 +135,35 @@ public final class PaintPicture {
             m.translate(ox, oy);
             float s = z / texture.sub;
             m.scale(s, s);
-            ctx.blit(RenderPipelines.GUI_TEXTURED, texture.id(), 0, 0, 0f, 0f, texture.width, texture.height, texture.width, texture.height);
+            ctx.blit(
+                    RenderPipelines.GUI_TEXTURED,
+                    texture.id(),
+                    0,
+                    0,
+                    0f,
+                    0f,
+                    texture.width,
+                    texture.height,
+                    texture.width,
+                    texture.height);
             m.popMatrix();
             ctx.disableScissor();
         }
     }
 
-    private static void note(GuiGraphicsExtractor ctx, Font font, String text, int x0, int y0, int x1, int y1, int colour) {
+    private static void note(
+            GuiGraphicsExtractor ctx, Font font, String text, int x0, int y0, int x1, int y1, int colour) {
         var lines = font.split(Component.literal(text), x1 - x0 - 16);
         int y = (y0 + y1) / 2 - lines.size() * 9 / 2;
-        for (var l : lines) { ctx.centeredText(font, l, (x0 + x1) / 2, y, colour); y += 9; }
+        for (var l : lines) {
+            ctx.centeredText(font, l, (x0 + x1) / 2, y, colour);
+            y += 9;
+        }
     }
 
-    public void orbit(double dx, double dy) { picture3.orbit(dx, dy); }
+    public void orbit(double dx, double dy) {
+        picture3.orbit(dx, dy);
+    }
 
     public void close() {
         texture.close();

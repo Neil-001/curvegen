@@ -3,10 +3,10 @@ package dev.curvegen.client.edit;
 import dev.curvegen.client.Lang;
 import dev.curvegen.core.Message;
 import dev.curvegen.core.ShapeSettings;
-import dev.curvegen.core.paint.Catalog;
-import dev.curvegen.core.paint.Paint;
 import dev.curvegen.core.edit.Option;
 import dev.curvegen.core.edit.Orient;
+import dev.curvegen.core.paint.Catalog;
+import dev.curvegen.core.paint.Paint;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.BooleanSupplier;
@@ -18,9 +18,13 @@ public interface EditShape {
 
     record Content(List<Placed> blocks, List<BlockPos> carve, boolean topColours, Message error) {}
 
-    static EditShape of(ShapeSettings s) { return s.is3d() ? new Shape3D(s) : new Shape2D(s); }
+    static EditShape of(ShapeSettings s) {
+        return s.is3d() ? new Shape3D(s) : new Shape2D(s);
+    }
 
-    static boolean supports(ShapeSettings.Gen gen) { return gen != null; }
+    static boolean supports(ShapeSettings.Gen gen) {
+        return gen != null;
+    }
 
     static String title(ShapeSettings settings, int[] size) {
         String kind = Lang.tr("curvegen.radial.kind." + settings.gen.name().toLowerCase(Locale.ROOT));
@@ -34,46 +38,87 @@ public interface EditShape {
 
     void resize(int[] want, boolean[] dragged);
 
-    default int[] bump(int axis, int side, int amount) { return null; }
+    default int[] bump(int axis, int side, int amount) {
+        return null;
+    }
 
-    default Orient orient(Orient current) { return current; }
+    default Orient orient(Orient current) {
+        return current;
+    }
 
-    default Orient tip(Orient current, int forward) { return current.tip(forward); }
+    default Orient tip(Orient current, int forward) {
+        return current.tip(forward);
+    }
 
-    default List<double[]> points() { return List.of(); }
+    default List<double[]> points() {
+        return List.of();
+    }
 
-    default int pointPlane() { return -1; }
+    default int pointPlane() {
+        return -1;
+    }
 
-    default int[] movePoint(int index, double[] to) { return null; }
+    default int[] movePoint(int index, double[] to) {
+        return null;
+    }
 
-    default boolean removePoint(int index) { return false; }
+    default boolean removePoint(int index) {
+        return false;
+    }
 
-    default int insertPoint(double[] at) { return -1; }
+    default int insertPoint(double[] at) {
+        return -1;
+    }
 
-    default int duplicatePoint(int index) { return -1; }
+    default int duplicatePoint(int index) {
+        return -1;
+    }
 
-    default int pointColumns() { return 0; }
-    default boolean removePoint(int index, boolean alt) { return removePoint(index); }
-    default int insertPoint(double[] at, boolean alt) { return insertPoint(at); }
-    default int duplicatePoint(int index, boolean alt) { return duplicatePoint(index); }
+    default int pointColumns() {
+        return 0;
+    }
 
-    default int[] settle() { return null; }
+    default boolean removePoint(int index, boolean alt) {
+        return removePoint(index);
+    }
 
-    default double[] lookAt(double[] origin, double[] dir) { return null; }
+    default int insertPoint(double[] at, boolean alt) {
+        return insertPoint(at);
+    }
+
+    default int duplicatePoint(int index, boolean alt) {
+        return duplicatePoint(index);
+    }
+
+    default int[] settle() {
+        return null;
+    }
+
+    default double[] lookAt(double[] origin, double[] dir) {
+        return null;
+    }
 
     double[] curve(Object solved);
 
     Object solve(ShapeSettings copy, Orient orient, BooleanSupplier cancelled);
 
-    default Object paint(Object solved, Paint paint, Catalog catalog) { return solved; }
+    default Object paint(Object solved, Paint paint, Catalog catalog) {
+        return solved;
+    }
 
-    default boolean solveUsesCarve() { return false; }
+    default boolean solveUsesCarve() {
+        return false;
+    }
 
-    default boolean solveUsesOrient() { return true; }
+    default boolean solveUsesOrient() {
+        return true;
+    }
 
     Content build(Object solved, Orient orient);
 
-    default List<Option> options() { return List.of(); }
+    default List<Option> options() {
+        return List.of();
+    }
 
     String describe();
 }

@@ -2,6 +2,7 @@ package dev.curvegen.client.screen;
 
 import static dev.curvegen.client.Lang.tr;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import dev.curvegen.client.CurveGenClient;
 import dev.curvegen.client.MixSources;
 import dev.curvegen.client.PaintBlocks;
@@ -16,14 +17,13 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.function.Consumer;
-import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
-import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.block.Block;
@@ -32,9 +32,13 @@ public class MixChooserScreen extends Screen {
     private static final int M = 8, ROW = 22, SWATCH = 18, TOP = 26, SEARCH = 26, HEADING = 0xFF8FB4E8;
     private final Screen parent;
     private final Consumer<Mix> onPick;
+
     private record Row(String text, boolean heading, Mix mix, Pattern pattern) {
-        static Row of(Mix m) { return new Row(null, false, m, null); }
+        static Row of(Mix m) {
+            return new Row(null, false, m, null);
+        }
     }
+
     private final List<Row> all = new ArrayList<>(), rows = new ArrayList<>();
     private EditBox search;
     private String query = "";
@@ -44,7 +48,8 @@ public class MixChooserScreen extends Screen {
 
     public MixChooserScreen(Screen parent, Consumer<Mix> onPick) {
         super(Component.translatable("curvegen.paint.mix_title"));
-        this.parent = parent; this.onPick = onPick;
+        this.parent = parent;
+        this.onPick = onPick;
         List<Mix> fromPatterns = new ArrayList<>();
         Map<Mix, Pattern> sources = new HashMap<>();
         List<Pattern> patterns = new ArrayList<>(MixSources.patterns.get());
@@ -52,16 +57,24 @@ public class MixChooserScreen extends Screen {
         if (!patterns.contains(own)) patterns.addFirst(own);
         for (Pattern p : patterns) {
             Mix m = Mix.of(p);
-            if (m != null && !fromPatterns.contains(m)) { fromPatterns.add(m); sources.put(m, p); }
+            if (m != null && !fromPatterns.contains(m)) {
+                fromPatterns.add(m);
+                sources.put(m, p);
+            }
         }
         List<Mix> palettes = MixSources.palettes.get();
         Mix current = CurveGenClient.SETTINGS.paint.mix;
-        if (!fromPatterns.contains(current) && (palettes == null || !palettes.contains(current))) all.add(Row.of(current));
+        if (!fromPatterns.contains(current) && (palettes == null || !palettes.contains(current)))
+            all.add(Row.of(current));
         all.add(new Row(tr("curvegen.paint.mix_patterns"), true, null, null));
         for (Mix m : fromPatterns) all.add(new Row(null, false, m, sources.get(m)));
         all.add(new Row(tr("curvegen.paint.mix_palettes"), true, null, null));
         if (palettes == null || palettes.isEmpty())
-            all.add(new Row(tr(palettes == null ? "curvegen.paint.mix_palettes_none" : "curvegen.paint.mix_palettes_empty"), false, null, null));
+            all.add(new Row(
+                    tr(palettes == null ? "curvegen.paint.mix_palettes_none" : "curvegen.paint.mix_palettes_empty"),
+                    false,
+                    null,
+                    null));
         else for (Mix m : palettes) all.add(Row.of(m));
         selected = current;
         refilter();
@@ -75,8 +88,12 @@ public class MixChooserScreen extends Screen {
             Row heading = null;
             for (Row row : all) {
                 if (row.heading) heading = row;
-                else if (row.mix != null && name(row.mix).toLowerCase(Locale.ROOT).contains(q)) {
-                    if (heading != null) { rows.add(heading); heading = null; }
+                else if (row.mix != null
+                        && name(row.mix).toLowerCase(Locale.ROOT).contains(q)) {
+                    if (heading != null) {
+                        rows.add(heading);
+                        heading = null;
+                    }
                     rows.add(row);
                 }
             }
@@ -84,17 +101,25 @@ public class MixChooserScreen extends Screen {
         }
         if (selectedRow() < 0) {
             selected = null;
-            for (Row row : rows) if (row.mix != null) { selected = row.mix; break; }
+            for (Row row : rows)
+                if (row.mix != null) {
+                    selected = row.mix;
+                    break;
+                }
         }
         scroll = Math.max(0, Math.min(scroll, rows.size() - visible()));
         refreshUse();
     }
 
-    static AbstractButton addButtons(Consumer<AbstractButton> add, Font font, int right, int y, Runnable use, Runnable cancel) {
-        int cw = Math.max(60, font.width(tr("curvegen.screen.cancel")) + 20), uw = Math.max(60, font.width(tr("curvegen.screen.use")) + 20);
-        AbstractButton useButton = new AccentButton(right - cw - 4 - uw, y, uw, Component.translatable("curvegen.screen.use"), AccentButton.PRIMARY, use);
+    static AbstractButton addButtons(
+            Consumer<AbstractButton> add, Font font, int right, int y, Runnable use, Runnable cancel) {
+        int cw = Math.max(60, font.width(tr("curvegen.screen.cancel")) + 20),
+                uw = Math.max(60, font.width(tr("curvegen.screen.use")) + 20);
+        AbstractButton useButton = new AccentButton(
+                right - cw - 4 - uw, y, uw, Component.translatable("curvegen.screen.use"), AccentButton.PRIMARY, use);
         add.accept(useButton);
-        add.accept(new AccentButton(right - cw, y, cw, Component.translatable("curvegen.screen.cancel"), AccentButton.SECONDARY, cancel));
+        add.accept(new AccentButton(
+                right - cw, y, cw, Component.translatable("curvegen.screen.cancel"), AccentButton.SECONDARY, cancel));
         return useButton;
     }
 
@@ -102,7 +127,9 @@ public class MixChooserScreen extends Screen {
         return event.isConfirmation() && !(screen.getFocused() instanceof AbstractButton);
     }
 
-    static String name(Mix m) { return PatternStore.shownName(m.name); }
+    static String name(Mix m) {
+        return PatternStore.shownName(m.name);
+    }
 
     static void drawSwatch(GuiGraphicsExtractor ctx, Mix m, int x, int y, int size) {
         ctx.fill(x - 1, y - 1, x + size + 1, y + size + 1, 0x40FFFFFF);
@@ -111,39 +138,72 @@ public class MixChooserScreen extends Screen {
         MixLayout scatter = new MixLayout(m, Arrange.SCATTER, MixLayout.MIN_PATCH, 0);
         for (int py = 0; py < size; py += 2)
             for (int px = 0; px < size; px += 2)
-                ctx.fill(x + px, y + py, x + Math.min(size, px + 2), y + Math.min(size, py + 2), colour[scatter.at(px, py, 0)]);
+                ctx.fill(
+                        x + px,
+                        y + py,
+                        x + Math.min(size, px + 2),
+                        y + Math.min(size, py + 2),
+                        colour[scatter.at(px, py, 0)]);
     }
 
     private static String tip(Mix m) {
         long total = 0;
         List<Integer> order = new ArrayList<>();
-        for (int k = 0; k < m.paletteSize(); k++) { total += m.count(k); order.add(k); }
+        for (int k = 0; k < m.paletteSize(); k++) {
+            total += m.count(k);
+            order.add(k);
+        }
         order.sort((a, b) -> Integer.compare(m.count(b), m.count(a)));
         StringBuilder s = new StringBuilder(name(m));
         for (int k : order) {
             Pattern.Cell c = m.cell(k);
             Block b = c.block() == null ? null : PaintBlocks.block(c.block());
-            String what = b != null ? b.getName().getString() : c.block() != null ? c.block() : String.format(java.util.Locale.ROOT, "#%06x", c.rgb());
+            String what = b != null
+                    ? b.getName().getString()
+                    : c.block() != null ? c.block() : String.format(java.util.Locale.ROOT, "#%06x", c.rgb());
             s.append('\n').append(tr("curvegen.paint.mix_share", what, Math.round(100.0 * m.count(k) / total)));
         }
         return s.toString();
     }
 
-    private int listW() { return Math.min(320, width - 2 * M); }
-    private int listX() { return (width - listW()) / 2; }
-    private int visible() { return Math.max(1, Math.min(all.size(), (height - 32 - SEARCH - TOP) / ROW)); }
-    private int listTop() { return top() + SEARCH; }
-    private int listBottom() { return listTop() + visible() * ROW; }
-    private int top() { return Math.max(TOP, (height - visible() * ROW - SEARCH - 26 + 16) / 2); }
+    private int listW() {
+        return Math.min(320, width - 2 * M);
+    }
+
+    private int listX() {
+        return (width - listW()) / 2;
+    }
+
+    private int visible() {
+        return Math.max(1, Math.min(all.size(), (height - 32 - SEARCH - TOP) / ROW));
+    }
+
+    private int listTop() {
+        return top() + SEARCH;
+    }
+
+    private int listBottom() {
+        return listTop() + visible() * ROW;
+    }
+
+    private int top() {
+        return Math.max(TOP, (height - visible() * ROW - SEARCH - 26 + 16) / 2);
+    }
 
     @Override
     protected void init() {
-        search = new EditBox(font, listX() - 2, top(), listW() + 4, 20, Component.translatable("curvegen.screen.search"));
+        search = new EditBox(
+                font, listX() - 2, top(), listW() + 4, 20, Component.translatable("curvegen.screen.search"));
         search.setHint(Component.translatable("curvegen.paint.mix_search").withColor(PatternLibraryScreen.MUTED));
         search.setValue(query);
-        search.setResponder(v -> { query = v; scroll = 0; refilter(); });
+        search.setResponder(v -> {
+            query = v;
+            scroll = 0;
+            refilter();
+        });
         addRenderableWidget(search);
-        useButton = addButtons(this::addRenderableWidget, font, listX() + listW() + 2, listBottom() + 8, this::use, this::onClose);
+        useButton = addButtons(
+                this::addRenderableWidget, font, listX() + listW() + 2, listBottom() + 8, this::use, this::onClose);
         refreshUse();
         scroll = Math.max(0, Math.min(scroll, rows.size() - visible()));
         int row = selectedRow();
@@ -151,10 +211,13 @@ public class MixChooserScreen extends Screen {
     }
 
     @Override
-    protected void setInitialFocus() { setInitialFocus(search); }
+    protected void setInitialFocus() {
+        setInitialFocus(search);
+    }
 
     private int selectedRow() {
-        for (int i = 0; i < rows.size(); i++) if (rows.get(i).mix != null && rows.get(i).mix.equals(selected)) return i;
+        for (int i = 0; i < rows.size(); i++)
+            if (rows.get(i).mix != null && rows.get(i).mix.equals(selected)) return i;
         return -1;
     }
 
@@ -162,8 +225,10 @@ public class MixChooserScreen extends Screen {
         if (useButton == null) return;
         boolean inUse = selected != null && selected.equals(CurveGenClient.SETTINGS.paint.mix);
         useButton.active = selected != null;
-        useButton.setTooltip(Tooltip.create(Component.translatable(selected == null ? "curvegen.paint.mix_no_match"
-                : inUse ? "curvegen.paint.chooser_in_use" : "curvegen.paint.mix_use_tip")));
+        useButton.setTooltip(Tooltip.create(Component.translatable(
+                selected == null
+                        ? "curvegen.paint.mix_no_match"
+                        : inUse ? "curvegen.paint.chooser_in_use" : "curvegen.paint.mix_use_tip")));
     }
 
     private void use() {
@@ -181,11 +246,17 @@ public class MixChooserScreen extends Screen {
 
     private void step(int dir) {
         for (int i = selectedRow() + dir; i >= 0 && i < rows.size(); i += dir)
-            if (rows.get(i).mix != null) { select(i); return; }
+            if (rows.get(i).mix != null) {
+                select(i);
+                return;
+            }
     }
 
     private int rowAt(double mx, double my) {
-        if (mx < listX() || mx >= listX() + listW() - (rows.size() > visible() ? 6 : 0) || my < listTop() || my >= listBottom()) return -1;
+        if (mx < listX()
+                || mx >= listX() + listW() - (rows.size() > visible() ? 6 : 0)
+                || my < listTop()
+                || my >= listBottom()) return -1;
         int i = scroll + (int) ((my - listTop()) / ROW);
         return i < rows.size() ? i : -1;
     }
@@ -214,11 +285,18 @@ public class MixChooserScreen extends Screen {
             if (m.equals(selected)) ctx.fill(x0, y, x1, y + ROW, PatternLibraryScreen.SELECTED);
             else if (i == hover) ctx.fill(x0, y, x1, y + ROW, PatternLibraryScreen.HOVERED);
             if (m.equals(current)) ctx.fill(x0, y, x0 + 2, y + ROW, PatternLibraryScreen.IN_USE);
-            if (row.pattern != null) PatternLibraryScreen.drawSwatch(ctx, row.pattern, x0 + 4, y + (ROW - SWATCH) / 2, SWATCH);
+            if (row.pattern != null)
+                PatternLibraryScreen.drawSwatch(ctx, row.pattern, x0 + 4, y + (ROW - SWATCH) / 2, SWATCH);
             else drawSwatch(ctx, m, x0 + 4, y + (ROW - SWATCH) / 2, SWATCH);
-            String n = name(m), count = m.paletteSize() == 1 ? tr("curvegen.paint.mix_count_one") : tr("curvegen.paint.mix_count", m.paletteSize());
+            String n = name(m),
+                    count =
+                            m.paletteSize() == 1
+                                    ? tr("curvegen.paint.mix_count_one")
+                                    : tr("curvegen.paint.mix_count", m.paletteSize());
             int sw = font.width(count), room = x1 - x0 - SWATCH - 14 - sw - 8;
-            if (m.equals(current)) room = PatternLibraryScreen.drawInUse(ctx, font, x0 + SWATCH + 10, x1 - 5 - sw - 8, y) - (x0 + SWATCH + 10);
+            if (m.equals(current))
+                room = PatternLibraryScreen.drawInUse(ctx, font, x0 + SWATCH + 10, x1 - 5 - sw - 8, y)
+                        - (x0 + SWATCH + 10);
             n = TwoLines.clip(font, n, room);
             ctx.text(font, n, x0 + SWATCH + 10, y + 7, PatternLibraryScreen.TEXT, false);
             ctx.text(font, count, x1 - 5 - sw, y + 7, PatternLibraryScreen.MUTED, false);
@@ -230,8 +308,13 @@ public class MixChooserScreen extends Screen {
             ctx.fill(edge - 4, by, edge - 1, by + bar, 0xC0FFFFFF);
         }
         Row over = hover >= 0 ? rows.get(hover) : null;
-        String tip = over == null || over.heading && font.width(over.text) <= x1 - x0 - 16 ? null : over.mix == null ? over.text
-                : over.mix.equals(current) ? tr("curvegen.patterns.in_use") + '\n' + tip(over.mix) : tip(over.mix);
+        String tip = over == null || over.heading && font.width(over.text) <= x1 - x0 - 16
+                ? null
+                : over.mix == null
+                        ? over.text
+                        : over.mix.equals(current)
+                                ? tr("curvegen.patterns.in_use") + '\n' + tip(over.mix)
+                                : tip(over.mix);
         if (tip != null) ctx.setTooltipForNextFrame(font.split(Component.literal(tip), 220), mx, my);
     }
 
@@ -256,11 +339,20 @@ public class MixChooserScreen extends Screen {
     @Override
     public boolean keyPressed(KeyEvent event) {
         switch (event.key()) {
-            case InputConstants.KEY_UP -> { step(-1); return true; }
-            case InputConstants.KEY_DOWN -> { step(1); return true; }
-            default -> { }
+            case InputConstants.KEY_UP -> {
+                step(-1);
+                return true;
+            }
+            case InputConstants.KEY_DOWN -> {
+                step(1);
+                return true;
+            }
+            default -> {}
         }
-        if (confirms(this, event)) { if (useButton.active) use(); return true; }
+        if (confirms(this, event)) {
+            if (useButton.active) use();
+            return true;
+        }
         return super.keyPressed(event);
     }
 
@@ -271,8 +363,12 @@ public class MixChooserScreen extends Screen {
     }
 
     @Override
-    public void onClose() { minecraft.gui.setScreen(parent); }
+    public void onClose() {
+        minecraft.gui.setScreen(parent);
+    }
 
     @Override
-    public boolean isPauseScreen() { return parent != null && parent.isPauseScreen(); }
+    public boolean isPauseScreen() {
+        return parent != null && parent.isPauseScreen();
+    }
 }

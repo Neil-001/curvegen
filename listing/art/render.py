@@ -9,6 +9,7 @@ from bisect import bisect_left
 from functools import cache
 from itertools import pairwise
 from math import cos, dist, pi, radians, sin
+from os import pathsep
 from pathlib import Path
 
 from PIL import Image, ImageChops, ImageColor, ImageDraw, ImageFilter, ImageFont
@@ -402,11 +403,12 @@ class Artwork:
 
 
 def main():
-    core = ROOT / "src/main/java/dev/curvegen/core"
+    subprocess.run([ROOT / "gradlew", ":core:classes"], cwd=ROOT, check=True)
+    core = ROOT / "core/build/classes/java/main"
     with tempfile.TemporaryDirectory() as classes:
-        subprocess.run(["javac", "-d", classes, *core.rglob("*.java"), *ART.rglob("*.java")], check=True)
+        subprocess.run(["javac", "-cp", core, "-d", classes, *ART.rglob("*.java")], check=True)
         with subprocess.Popen(
-            ["java", "-cp", classes, "Dump"], stdin=subprocess.PIPE, stdout=subprocess.PIPE
+            ["java", "-cp", f"{core}{pathsep}{classes}", "Dump"], stdin=subprocess.PIPE, stdout=subprocess.PIPE
         ) as solver:
             art = Artwork(solver)
             art.banner()

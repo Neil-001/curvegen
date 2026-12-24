@@ -11,6 +11,6 @@ pluginManagement {
 
 rootProject.name = 'curvegen'
 
-// The shared code is in the root src/ folder. Each loader's project compiles it together with its own entrypoints.
+include 'core'
 include 'fabric'
 include 'neoforge'
