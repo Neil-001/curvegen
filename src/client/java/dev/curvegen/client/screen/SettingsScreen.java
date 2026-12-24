@@ -38,12 +38,8 @@ public class SettingsScreen extends ControlScreen {
     private final List<Card> cards = new ArrayList<>();
     private record NumberField(EditBox field, double min, double max, boolean integer) {
         boolean unapplied() {
-            try {
-                double d = Double.parseDouble(field.getValue().trim());
-                return !Double.isFinite(d) || d < min || d > max || integer && d != Math.rint(d);
-            } catch (NumberFormatException ignored) {
-                return true;
-            }
+            double d = parseNumber(field.getValue());
+            return !Double.isFinite(d) || d < min || d > max || integer && d != Math.rint(d);
         }
     }
     private final List<NumberField> numbers = new ArrayList<>();
@@ -154,10 +150,8 @@ public class SettingsScreen extends ControlScreen {
         DoubleSupplier shown = () -> get.getAsDouble() * scale;
         String value = integer ? String.valueOf(Math.round(shown.getAsDouble())) : coord(shown.getAsDouble());
         EditBox field = spin(controlX(), rowY, controlW, 20, value, v -> {
-            try {
-                double d = Double.parseDouble(v.trim());
-                if (Double.isFinite(d)) set.accept(Math.max(min, Math.min(max, integer ? Math.rint(d) : d)) / scale);
-            } catch (NumberFormatException ignored) { }
+            double d = parseNumber(v);
+            if (Double.isFinite(d)) set.accept(Math.max(min, Math.min(max, integer ? Math.rint(d) : d)) / scale);
         }, shown, step, min, max, () -> true, integer);
         fieldTip(field, Tooltip.create(Component.literal(tip)));
         numbers.add(new NumberField(field, min, max, integer));

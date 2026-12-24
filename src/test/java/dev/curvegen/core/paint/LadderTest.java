@@ -110,7 +110,7 @@ class LadderTest {
     @Test
     void theMajorityOfAPatternsBlocksDecidesWhetherFencesAttach() {
         Pattern p = Pattern.of("t", new Cell[][]{{Cell.block(m("oak_leaves")), Cell.block(m("oak_leaves")), Cell.block(m("stone_bricks"))}});
-        assertEquals(Boolean.FALSE, Paint.connects(p, id -> !id.equals(m("oak_leaves"))));
+        assertEquals(false, Paint.connects(p, id -> !id.equals(m("oak_leaves"))));
         assertNull(Paint.connects(one(Cell.colour(0x123456)), unused -> true));
     }
 

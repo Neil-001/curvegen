@@ -20,12 +20,12 @@ abstract class MouseHandlerMixin {
     }
 
     @Inject(method = "onPress", at = @At("HEAD"), cancellable = true)
-    private void curvegen$onPress(long handle, int button, int action, int modifiers, CallbackInfo ci) {
+    void curvegen$onPress(long handle, int button, int action, int modifiers, CallbackInfo ci) {
         if (curvegen$inWorld(handle) && (Capture.mouseButton(button, action == 1) || Editor.mouseButton(button, action == 1))) ci.cancel();
     }
 
     @Inject(method = "onScroll", at = @At("HEAD"), cancellable = true)
-    private void curvegen$onScroll(long handle, double x, double y, CallbackInfo ci) {
+    void curvegen$onScroll(long handle, double x, double y, CallbackInfo ci) {
         if (curvegen$inWorld(handle) && Editor.mouseScroll(y)) ci.cancel();
     }
 }

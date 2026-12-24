@@ -37,6 +37,14 @@ abstract class ControlScreen extends Screen {
         return t.contains(".") ? t.replaceAll("0+$", "").replaceAll("\\.$", "") : t;
     }
 
+    static double parseNumber(String text) {
+        try {
+            return Double.parseDouble(text.trim());
+        } catch (NumberFormatException ignored) {
+            return Double.NaN;
+        }
+    }
+
     static final int ARROW_SLOT = 11;
 
     private record Spinner(EditBox field, Arrow up, Arrow down, DoubleSupplier value, double min, double max, BooleanSupplier enabled) {}

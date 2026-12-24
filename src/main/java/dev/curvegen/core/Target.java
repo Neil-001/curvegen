@@ -363,7 +363,8 @@ public final class Target {
         for (int[] edge : edges)
             for (int k = 0; k + 1 < edge.length; k++) {
                 int n0 = edge[k], n1 = edge[k + 1];
-                double x0 = (double) (n0 % cols) / r, y0 = (double) (n0 / cols) / r, x1 = (double) (n1 % cols) / r, y1 = (double) (n1 / cols) / r;
+                int row0 = n0 / cols, row1 = n1 / cols;
+                double x0 = (double) (n0 % cols) / r, y0 = (double) row0 / r, x1 = (double) (n1 % cols) / r, y1 = (double) row1 / r;
                 boolean in0 = st(V[n0], under) == 1, in1 = st(V[n1], under) == 1;
                 if (in0 && in1) { out.add(x0, y0, x1, y1); continue; }
                 if (in0 == in1) continue;

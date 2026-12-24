@@ -34,7 +34,7 @@ public final class Radial {
         return Math.floorMod((int) Math.round(turn * n), n);
     }
 
-    public static double centre(int size, boolean round) { return round ? size / 2 : size / 2.0; }
+    public static double centre(int size, boolean round) { return round ? Math.floorDiv(size, 2) : size / 2.0; }
 
     public static int ringHalf(double stretch, boolean round) { return ringHalf(stretch, round, 1); }
 
