@@ -19,8 +19,15 @@ import java.util.List;
 public final class ModSettings {
     private ModSettings() {}
 
-    public static final double HOLD_MIN = 0.5, HOLD_MAX = 10, BAR_DELAY_MAX = 5, HANDLE_MIN = 0.05, HANDLE_MAX = 1,
-            PICK_MIN = 0.1, PICK_MAX = 2, OPACITY_MIN = 0.1, OPACITY_MAX = 1;
+    public static final double HOLD_MIN = 0.5,
+            HOLD_MAX = 10,
+            BAR_DELAY_MAX = 5,
+            HANDLE_MIN = 0.05,
+            HANDLE_MAX = 1,
+            PICK_MIN = 0.1,
+            PICK_MAX = 2,
+            OPACITY_MIN = 0.1,
+            OPACITY_MAX = 1;
     public static final int BLOCK_LIMIT_MAX = 1_000_000;
 
     public static double holdSeconds;
@@ -36,7 +43,9 @@ public final class ModSettings {
     public static boolean showKeyHints;
     public static boolean showShapeInfo;
 
-    static { reset(); }
+    static {
+        reset();
+    }
 
     public static void reset() {
         holdSeconds = 3.0;
@@ -53,21 +62,31 @@ public final class ModSettings {
         showShapeInfo = true;
     }
 
-    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
+    private static final Gson GSON =
+            new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
 
-    private static Path file() { return CurveGenClient.platform.configDir().resolve("curvegen").resolve("settings.json"); }
+    private static Path file() {
+        return CurveGenClient.platform.configDir().resolve("curvegen").resolve("settings.json");
+    }
 
-    public static void load() { load(file()); }
-    public static void save() { save(file()); }
+    public static void load() {
+        load(file());
+    }
+
+    public static void save() {
+        save(file());
+    }
 
     public static void load(Path file) {
         reset();
         if (!Files.isRegularFile(file)) return;
         try {
             if (!read(Files.readString(file)))
-                dev.curvegen.CurveGen.LOGGER.warn(tr("curvegen.log.settings_invalid", file.getFileName().toString()));
+                dev.curvegen.CurveGen.LOGGER.warn(
+                        tr("curvegen.log.settings_invalid", file.getFileName().toString()));
         } catch (IOException e) {
-            dev.curvegen.CurveGen.LOGGER.warn(tr("curvegen.log.settings_read", file.getFileName().toString()), e);
+            dev.curvegen.CurveGen.LOGGER.warn(
+                    tr("curvegen.log.settings_read", file.getFileName().toString()), e);
         }
     }
 
@@ -102,7 +121,8 @@ public final class ModSettings {
         radialRound = flag(o, "radialRound", radialRound);
         if (o.get("radialOrder") instanceof JsonArray order)
             for (JsonElement e : order)
-                if (e.isJsonPrimitive() && e.getAsJsonPrimitive().isString() && !radialOrder.contains(e.getAsString())) radialOrder.add(e.getAsString());
+                if (e.isJsonPrimitive() && e.getAsJsonPrimitive().isString() && !radialOrder.contains(e.getAsString()))
+                    radialOrder.add(e.getAsString());
         handleSize = number(o, "handleSize", HANDLE_MIN, HANDLE_MAX, handleSize);
         pickRadius = number(o, "pickRadius", PICK_MIN, PICK_MAX, pickRadius);
         hologramOpacity = number(o, "hologramOpacity", OPACITY_MIN, OPACITY_MAX, hologramOpacity);
@@ -137,7 +157,11 @@ public final class ModSettings {
         JsonElement e = o.get(name);
         if (e == null || !e.isJsonPrimitive() || !e.getAsJsonPrimitive().isNumber()) return fallback;
         double v;
-        try { v = e.getAsDouble(); } catch (NumberFormatException ignored) { return fallback; }
+        try {
+            v = e.getAsDouble();
+        } catch (NumberFormatException ignored) {
+            return fallback;
+        }
         return v >= min && v <= max ? v : fallback;
     }
 

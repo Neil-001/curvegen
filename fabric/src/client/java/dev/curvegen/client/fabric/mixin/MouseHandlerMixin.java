@@ -13,19 +13,25 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(MouseHandler.class)
 abstract class MouseHandlerMixin {
-    @Shadow @Final private Minecraft minecraft;
+    @Shadow
+    @Final
+    private Minecraft minecraft;
 
     private boolean curvegen$inWorld(long handle) {
-        return handle != 0 && handle == minecraft.getWindow().getWindow() && minecraft.screen == null && minecraft.getOverlay() == null;
+        return handle != 0
+                && handle == minecraft.getWindow().getWindow()
+                && minecraft.screen == null
+                && minecraft.getOverlay() == null;
     }
 
     @Inject(method = "onPress", at = @At("HEAD"), cancellable = true)
-    private void curvegen$onPress(long handle, int button, int action, int modifiers, CallbackInfo ci) {
-        if (curvegen$inWorld(handle) && (Capture.mouseButton(button, action == 1) || Editor.mouseButton(button, action == 1))) ci.cancel();
+    void curvegen$onPress(long handle, int button, int action, int modifiers, CallbackInfo ci) {
+        if (curvegen$inWorld(handle)
+                && (Capture.mouseButton(button, action == 1) || Editor.mouseButton(button, action == 1))) ci.cancel();
     }
 
     @Inject(method = "onScroll", at = @At("HEAD"), cancellable = true)
-    private void curvegen$onScroll(long handle, double x, double y, CallbackInfo ci) {
+    void curvegen$onScroll(long handle, double x, double y, CallbackInfo ci) {
         if (curvegen$inWorld(handle) && Editor.mouseScroll(y)) ci.cancel();
     }
 }

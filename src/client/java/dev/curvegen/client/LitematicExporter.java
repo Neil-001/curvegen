@@ -4,14 +4,14 @@ import static dev.curvegen.client.Lang.tr;
 
 import dev.curvegen.client.edit.EditShape;
 import dev.curvegen.core.Layout;
-import dev.curvegen.core.Solver;
 import dev.curvegen.core.LitematicBits;
-import dev.curvegen.core.Pieces;
+import dev.curvegen.core.Solver;
 import dev.curvegen.core.paint.Painted;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -32,27 +32,36 @@ public final class LitematicExporter {
 
     private static final int SCHEMATIC_VERSION = 6, SUB_VERSION = 1;
 
-    public static Path export(Solver.Result r, int depth, Painted painted, String baseName, String author) throws IOException {
+    public static Path export(Solver.Result r, int depth, Painted painted, String baseName, String author)
+            throws IOException {
         Layout layout = Layout.of(r);
         int d = Math.max(1, depth);
         boolean floor = r.floor();
         int sx = layout.width(), sy = floor ? d : layout.height(), sz = floor ? layout.height() : d;
         Region region = new Region(sx, sy, sz);
         Direction forward = floor ? Direction.NORTH : Direction.SOUTH;
-        PaintBlocks.Resolved paint = painted == null ? null : PaintBlocks.resolve(painted, PaintBlocks.viewer(Direction.EAST, floor ? forward : Direction.UP));
+        PaintBlocks.Resolved paint = painted == null
+                ? null
+                : PaintBlocks.resolve(painted, PaintBlocks.viewer(Direction.EAST, floor ? forward : Direction.UP));
         for (Layout.Cell c : layout.cells())
             for (int k = 0; k < d; k++) {
-                BlockState st = PaintBlocks.state2D(r, c.cell() % r.nx(), c.cell() / r.nx(), k, d, Direction.EAST, forward, painted, paint);
+                BlockState st = PaintBlocks.state2D(
+                        r, c.cell() % r.nx(), c.cell() / r.nx(), k, d, Direction.EAST, forward, painted, paint);
                 if (st != null) region.set(c.x(), floor ? k : c.y(), floor ? layout.height() - 1 - c.y() : k, st);
             }
         return region.write(baseName, author);
     }
 
     public static Path export(List<EditShape.Placed> blocks, String baseName, String author) throws IOException {
-        int[] lo = {Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE}, hi = {Integer.MIN_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE};
+        int[] lo = {Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE},
+                hi = {Integer.MIN_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE};
         for (EditShape.Placed p : blocks) {
-            lo[0] = Math.min(lo[0], p.dx()); lo[1] = Math.min(lo[1], p.dy()); lo[2] = Math.min(lo[2], p.dz());
-            hi[0] = Math.max(hi[0], p.dx()); hi[1] = Math.max(hi[1], p.dy()); hi[2] = Math.max(hi[2], p.dz());
+            lo[0] = Math.min(lo[0], p.dx());
+            lo[1] = Math.min(lo[1], p.dy());
+            lo[2] = Math.min(lo[2], p.dz());
+            hi[0] = Math.max(hi[0], p.dx());
+            hi[1] = Math.max(hi[1], p.dy());
+            hi[2] = Math.max(hi[2], p.dz());
         }
         Region region = new Region(hi[0] - lo[0] + 1, hi[1] - lo[1] + 1, hi[2] - lo[2] + 1);
         for (EditShape.Placed p : blocks) region.set(p.dx() - lo[0], p.dy() - lo[1], p.dz() - lo[2], p.state());
@@ -67,7 +76,9 @@ public final class LitematicExporter {
         int total;
 
         Region(int sx, int sy, int sz) {
-            this.sx = sx; this.sy = sy; this.sz = sz;
+            this.sx = sx;
+            this.sy = sy;
+            this.sz = sz;
             values = new int[Math.multiplyExact(Math.multiplyExact(sx, sy), sz)];
             BlockState air = Blocks.AIR.defaultBlockState();
             palette.add(air);
@@ -75,7 +86,10 @@ public final class LitematicExporter {
         }
 
         void set(int x, int y, int z, BlockState st) {
-            values[(y * sz + z) * sx + x] = index.computeIfAbsent(st, s -> { palette.add(s); return palette.size() - 1; });
+            values[(y * sz + z) * sx + x] = index.computeIfAbsent(st, s -> {
+                palette.add(s);
+                return palette.size() - 1;
+            });
             total++;
         }
 
@@ -112,7 +126,9 @@ public final class LitematicExporter {
             regions.put(baseName, region);
 
             CompoundTag root = new CompoundTag();
-            root.putInt("MinecraftDataVersion", SharedConstants.getCurrentVersion().getDataVersion().getVersion());
+            root.putInt(
+                    "MinecraftDataVersion",
+                    SharedConstants.getCurrentVersion().getDataVersion().getVersion());
             root.putInt("Version", SCHEMATIC_VERSION);
             root.putInt("SubVersion", SUB_VERSION);
             root.put("Metadata", meta);
@@ -127,12 +143,15 @@ public final class LitematicExporter {
     }
 
     public static String defaultName(String kind) {
-        return "curvegen_" + kind + "_" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss"));
+        return "curvegen_" + kind + "_"
+                + LocalDateTime.now(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss"));
     }
 
     private static CompoundTag vec(int x, int y, int z) {
         CompoundTag c = new CompoundTag();
-        c.putInt("x", x); c.putInt("y", y); c.putInt("z", z);
+        c.putInt("x", x);
+        c.putInt("y", y);
+        c.putInt("z", z);
         return c;
     }
 }

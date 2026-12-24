@@ -15,8 +15,11 @@ public final class Chroma {
 
     interface Hooks {
         List<Gradient> gradients();
+
         boolean openGradientTab(String name);
+
         Catalog.Matcher matcher(boolean top, Map<Family, List<String>> allowed);
+
         int matcherVersion();
     }
 
@@ -31,11 +34,17 @@ public final class Chroma {
         }
     }
 
-    public static boolean available() { return hooks != null; }
+    public static boolean available() {
+        return hooks != null;
+    }
 
-    public static List<Gradient> gradients() { return hooks == null ? List.of() : hooks.gradients(); }
+    public static List<Gradient> gradients() {
+        return hooks == null ? List.of() : hooks.gradients();
+    }
 
-    public static boolean openGradientTab(String name) { return hooks != null && hooks.openGradientTab(name); }
+    public static boolean openGradientTab(String name) {
+        return hooks != null && hooks.openGradientTab(name);
+    }
 
     public static Catalog.Matcher matcher(boolean top, Map<Family, List<String>> allowed, Catalog.Matcher fallback) {
         Catalog.Matcher m = hooks == null ? null : hooks.matcher(top, allowed);
@@ -46,5 +55,7 @@ public final class Chroma {
         };
     }
 
-    public static int matcherVersion() { return hooks == null ? -1 : hooks.matcherVersion(); }
+    public static int matcherVersion() {
+        return hooks == null ? -1 : hooks.matcherVersion();
+    }
 }

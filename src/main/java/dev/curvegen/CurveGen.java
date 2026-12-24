@@ -28,19 +28,26 @@ public final class CurveGen {
     public static void place(ServerPlayer player, PlaceBlocksPayload payload) {
         if (!player.hasPermissions(2)) {
             if (payload.last())
-                player.displayClientMessage(Component.translatable("curvegen.placement.permission").withStyle(ChatFormatting.RED), true);
+                player.displayClientMessage(
+                        Component.translatable("curvegen.placement.permission").withStyle(ChatFormatting.RED), true);
             return;
         }
         ServerLevel world = player.serverLevel();
         int flags = payload.undo() ? Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE : Block.UPDATE_ALL;
         if (!payload.undo()) RESTORED.remove(player.getUUID());
-        List<BlockPos> restored = payload.undo() ? RESTORED.computeIfAbsent(player.getUUID(), id -> new ArrayList<>()) : null;
+        List<BlockPos> restored =
+                payload.undo() ? RESTORED.computeIfAbsent(player.getUUID(), id -> new ArrayList<>()) : null;
         int skipped = 0;
         for (int i = 0; i < payload.states().length; i++) {
-            BlockPos pos = payload.origin().offset(payload.offsets()[3 * i], payload.offsets()[3 * i + 1], payload.offsets()[3 * i + 2]);
+            BlockPos pos = payload.origin()
+                    .offset(payload.offsets()[3 * i], payload.offsets()[3 * i + 1], payload.offsets()[3 * i + 2]);
             BlockState state = Block.stateById(payload.states()[i]);
-            if (!world.isInWorldBounds(pos) || !world.isLoaded(pos)
-                    || !pos.closerThan(player.blockPosition(), MAX_DISTANCE)) { skipped++; continue; }
+            if (!world.isInWorldBounds(pos)
+                    || !world.isLoaded(pos)
+                    || !pos.closerThan(player.blockPosition(), MAX_DISTANCE)) {
+                skipped++;
+                continue;
+            }
             world.setBlock(pos, state, flags);
             if (restored != null) restored.add(pos);
         }

@@ -27,17 +27,35 @@ class LangTest {
     private static Map<String, String> entries(Path file) throws Exception {
         Map<String, String> entries = new HashMap<>();
         try (var reader = Files.newBufferedReader(file)) {
-            JsonParser.parseReader(reader).getAsJsonObject().entrySet().forEach(e -> entries.put(e.getKey(), e.getValue().getAsString()));
+            JsonParser.parseReader(reader)
+                    .getAsJsonObject()
+                    .entrySet()
+                    .forEach(e -> entries.put(e.getKey(), e.getValue().getAsString()));
         }
         return entries;
     }
 
     private static Language language(Map<String, String> entries) {
         return new Language() {
-            @Override public String getOrDefault(String key, String fallback) { return entries.getOrDefault(key, fallback); }
-            @Override public boolean has(String key) { return entries.containsKey(key); }
-            @Override public boolean isDefaultRightToLeft() { return false; }
-            @Override public FormattedCharSequence getVisualOrder(FormattedText text) { return FormattedCharSequence.forward(text.getString(), net.minecraft.network.chat.Style.EMPTY); }
+            @Override
+            public String getOrDefault(String key, String fallback) {
+                return entries.getOrDefault(key, fallback);
+            }
+
+            @Override
+            public boolean has(String key) {
+                return entries.containsKey(key);
+            }
+
+            @Override
+            public boolean isDefaultRightToLeft() {
+                return false;
+            }
+
+            @Override
+            public FormattedCharSequence getVisualOrder(FormattedText text) {
+                return FormattedCharSequence.forward(text.getString(), net.minecraft.network.chat.Style.EMPTY);
+            }
         };
     }
 
@@ -46,10 +64,13 @@ class LangTest {
         Language original = Language.getInstance();
         Language.inject(language(Map.of()));
         try {
-            assertEquals("Couldn't understand settings.json, so the settings are back to their defaults",
+            assertEquals(
+                    "Couldn't understand settings.json, so the settings are back to their defaults",
                     Lang.tr("curvegen.log.settings_invalid", "settings.json"));
             assertEquals("Couldn't save the settings", Lang.tr("curvegen.log.settings_save"));
-        } finally { Language.inject(original); }
+        } finally {
+            Language.inject(original);
+        }
     }
 
     @Test
@@ -58,12 +79,15 @@ class LangTest {
         Map<String, String> entries = entries(Path.of("../src/main/resources/assets/curvegen/lang/en_us.json"));
         Language.inject(language(entries));
         try {
-            var text = Lang.component(Message.of("curvegen.editor.fix_shape", Message.of("curvegen.error.unexpected_token", "@")));
+            var text = Lang.component(
+                    Message.of("curvegen.editor.fix_shape", Message.of("curvegen.error.unexpected_token", "@")));
             assertEquals("Fix the shape first: \"@\" is in an unexpected place.", text.getString());
             entries.put("curvegen.editor.fix_shape", "[%s]");
             Language.inject(language(entries));
             assertEquals("[\"@\" is in an unexpected place.]", text.getString());
-        } finally { Language.inject(original); }
+        } finally {
+            Language.inject(original);
+        }
     }
 
     @Test
@@ -72,12 +96,18 @@ class LangTest {
         String key = "curvegen.placement.fallback.place";
         var component = Lang.component(key, 12, 3);
         try (var files = Files.list(Path.of("../src/main/resources/assets/curvegen/lang"))) {
-            for (Path file : files.filter(path -> path.toString().endsWith(".json")).toList()) {
+            for (Path file :
+                    files.filter(path -> path.toString().endsWith(".json")).toList()) {
                 Map<String, String> entries = entries(file);
                 Language.inject(language(entries));
-                assertEquals(entries.get(key).replace("%1$s", "12").replace("%2$s", "3"), component.getString(), file.toString());
+                assertEquals(
+                        entries.get(key).replace("%1$s", "12").replace("%2$s", "3"),
+                        component.getString(),
+                        file.toString());
             }
-        } finally { Language.inject(original); }
+        } finally {
+            Language.inject(original);
+        }
     }
 
     @Test
@@ -107,8 +137,13 @@ class LangTest {
                 Message description = PresetData.defaultName(settings, gen);
                 assertTrue(entries.containsKey(description.key()), description.key());
             }
-            try { Expr.parseEquation("sin("); }
-            catch (Expr.ParseException e) { assertTrue(entries.containsKey(e.text().key()), e.text().key()); }
-        } finally { Language.inject(original); }
+            try {
+                Expr.parseEquation("sin(");
+            } catch (Expr.ParseException e) {
+                assertTrue(entries.containsKey(e.text().key()), e.text().key());
+            }
+        } finally {
+            Language.inject(original);
+        }
     }
 }

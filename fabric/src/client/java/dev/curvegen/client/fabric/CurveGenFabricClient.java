@@ -41,26 +41,60 @@ public class CurveGenFabricClient implements ClientModInitializer, ClientPlatfor
             Capture.render(ctx.matrixStack(), ctx.camera().getPosition());
         });
         WorldRenderEvents.AFTER_TRANSLUCENT.register(ctx -> Hologram.drawAfterWater());
-        ResourceManagerHelper.get(PackType.CLIENT_RESOURCES).registerReloadListener(new SimpleSynchronousResourceReloadListener() {
-            @Override public ResourceLocation getFabricId() { return ResourceLocation.fromNamespaceAndPath("curvegen", "block_colours"); }
-            @Override public void onResourceManagerReload(ResourceManager manager) { ColorIndex.clear(); }
-        });
+        ResourceManagerHelper.get(PackType.CLIENT_RESOURCES)
+                .registerReloadListener(new SimpleSynchronousResourceReloadListener() {
+                    @Override
+                    public ResourceLocation getFabricId() {
+                        return ResourceLocation.fromNamespaceAndPath("curvegen", "block_colours");
+                    }
+
+                    @Override
+                    public void onResourceManagerReload(ResourceManager manager) {
+                        ColorIndex.clear();
+                    }
+                });
         HudRenderCallback.EVENT.register((dc, tick) -> {
             if (Minecraft.getInstance().options.hideGui) return;
             Editor.renderHud(dc);
             Capture.renderHud(dc);
         });
 
-        ClientReceiveMessageEvents.ALLOW_GAME.register((message, overlay) -> !Placement.hidesFeedback(message, overlay));
+        ClientReceiveMessageEvents.ALLOW_GAME.register(
+                (message, overlay) -> !Placement.hidesFeedback(message, overlay));
     }
 
-    @Override public boolean canSendToServer() { return ClientPlayNetworking.canSend(PlaceBlocksPayload.ID); }
-    @Override public void sendToServer(PlaceBlocksPayload payload) { ClientPlayNetworking.send(payload); }
-    @Override public Path configDir() { return FabricLoader.getInstance().getConfigDir(); }
-    @Override public Path gameDir() { return FabricLoader.getInstance().getGameDir(); }
-    @Override public boolean isModLoaded(String id) { return FabricLoader.getInstance().isModLoaded(id); }
-    @Override public List<BakedQuad> quads(BakedModel model, BlockState state, Direction side, RandomSource random) {
+    @Override
+    public boolean canSendToServer() {
+        return ClientPlayNetworking.canSend(PlaceBlocksPayload.ID);
+    }
+
+    @Override
+    public void sendToServer(PlaceBlocksPayload payload) {
+        ClientPlayNetworking.send(payload);
+    }
+
+    @Override
+    public Path configDir() {
+        return FabricLoader.getInstance().getConfigDir();
+    }
+
+    @Override
+    public Path gameDir() {
+        return FabricLoader.getInstance().getGameDir();
+    }
+
+    @Override
+    public boolean isModLoaded(String id) {
+        return FabricLoader.getInstance().isModLoaded(id);
+    }
+
+    @Override
+    public List<BakedQuad> quads(BakedModel model, BlockState state, Direction side, RandomSource random) {
         return model.getQuads(state, side, random);
     }
-    @Override public TextureAtlasSprite particleIcon(BakedModel model, BlockState state) { return model.getParticleIcon(); }
+
+    @Override
+    public TextureAtlasSprite particleIcon(BakedModel model, BlockState state) {
+        return model.getParticleIcon();
+    }
 }

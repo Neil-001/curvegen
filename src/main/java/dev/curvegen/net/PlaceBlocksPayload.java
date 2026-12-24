@@ -11,11 +11,18 @@ public record PlaceBlocksPayload(BlockPos origin, int[] offsets, int[] states, b
         implements CustomPacketPayload {
 
     public static final int MAX_PER_BATCH = 2500;
-    public static final CustomPacketPayload.Type<PlaceBlocksPayload> ID = new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(CurveGen.MOD_ID, "place_blocks"));
-    public static final StreamCodec<FriendlyByteBuf, PlaceBlocksPayload> CODEC = StreamCodec.ofMember(PlaceBlocksPayload::write, PlaceBlocksPayload::read);
+    public static final CustomPacketPayload.Type<PlaceBlocksPayload> ID =
+            new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(CurveGen.MOD_ID, "place_blocks"));
+    public static final StreamCodec<FriendlyByteBuf, PlaceBlocksPayload> CODEC =
+            StreamCodec.ofMember(PlaceBlocksPayload::write, PlaceBlocksPayload::read);
 
-    private static int zig(int v) { return (v << 1) ^ (v >> 31); }
-    private static int unzig(int v) { return (v >>> 1) ^ -(v & 1); }
+    private static int zig(int v) {
+        return (v << 1) ^ (v >> 31);
+    }
+
+    private static int unzig(int v) {
+        return (v >>> 1) ^ -(v & 1);
+    }
 
     private void write(FriendlyByteBuf buf) {
         buf.writeBlockPos(origin);
@@ -34,7 +41,9 @@ public record PlaceBlocksPayload(BlockPos origin, int[] offsets, int[] states, b
     private static PlaceBlocksPayload read(FriendlyByteBuf buf) {
         BlockPos origin = buf.readBlockPos();
         int n = buf.readVarInt();
-        if (n < 0 || n > MAX_PER_BATCH) throw new IllegalArgumentException(dev.curvegen.core.Message.of("curvegen.diagnostic.batch_size", n).toString());
+        if (n < 0 || n > MAX_PER_BATCH)
+            throw new IllegalArgumentException(dev.curvegen.core.Message.of("curvegen.diagnostic.batch_size", n)
+                    .toString());
         int[] off = new int[n * 3], st = new int[n];
         for (int i = 0; i < n; i++) {
             off[3 * i] = unzig(buf.readVarInt());
@@ -46,5 +55,7 @@ public record PlaceBlocksPayload(BlockPos origin, int[] offsets, int[] states, b
     }
 
     @Override
-    public Type<? extends CustomPacketPayload> type() { return ID; }
+    public Type<? extends CustomPacketPayload> type() {
+        return ID;
+    }
 }

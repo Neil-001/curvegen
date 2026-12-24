@@ -16,8 +16,8 @@ import org.junit.jupiter.api.Test;
 
 class TranslationResourcesTest {
     private static final Path LANG = Path.of("../src/main/resources/assets/curvegen/lang");
-    private static final Set<String> LOCALES = Set.of("de_de", "en_us", "es_es", "fr_fr", "ja_jp",
-            "ko_kr", "pl_pl", "pt_br", "ru_ru", "zh_cn");
+    private static final Set<String> LOCALES =
+            Set.of("de_de", "en_us", "es_es", "fr_fr", "ja_jp", "ko_kr", "pl_pl", "pt_br", "ru_ru", "zh_cn");
     private static final Pattern FORMAT = Pattern.compile("%(?:(\\d+)\\$)?s|%%");
 
     private static Map<String, String> read(Path file) throws Exception {
@@ -43,7 +43,8 @@ class TranslationResourcesTest {
         var matcher = FORMAT.matcher(text);
         int implicit = 1;
         while (matcher.find()) {
-            String argument = matcher.group().equals("%%") ? "%"
+            String argument = matcher.group().equals("%%")
+                    ? "%"
                     : matcher.group(1) == null ? Integer.toString(implicit++) : matcher.group(1);
             counts.merge(argument, 1, Integer::sum);
         }
@@ -54,7 +55,8 @@ class TranslationResourcesTest {
     void allLanguagesHaveEveryEntryAndPreserveFormattingArguments() throws Exception {
         Map<String, String> english = read(LANG.resolve("en_us.json"));
         try (var files = Files.list(LANG)) {
-            assertEquals(LOCALES.stream().map(locale -> locale + ".json").collect(java.util.stream.Collectors.toSet()),
+            assertEquals(
+                    LOCALES.stream().map(locale -> locale + ".json").collect(java.util.stream.Collectors.toSet()),
                     files.map(file -> file.getFileName().toString()).collect(java.util.stream.Collectors.toSet()));
         }
         for (String locale : LOCALES) {

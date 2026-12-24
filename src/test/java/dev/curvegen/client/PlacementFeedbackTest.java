@@ -11,18 +11,26 @@ import net.minecraft.network.chat.MutableComponent;
 import org.junit.jupiter.api.Test;
 
 class PlacementFeedbackTest {
-    private static Component success(int x, int y, int z) { return Component.translatable("commands.setblock.success", x, y, z); }
+    private static Component success(int x, int y, int z) {
+        return Component.translatable("commands.setblock.success", x, y, z);
+    }
 
-    private static Component failure(Component message) { return Component.empty().append(message).withStyle(ChatFormatting.RED); }
+    private static Component failure(Component message) {
+        return Component.empty().append(message).withStyle(ChatFormatting.RED);
+    }
 
-    private static Component failure(String key) { return failure(Component.translatable(key)); }
+    private static Component failure(String key) {
+        return failure(Component.translatable(key));
+    }
 
     private static Component context(String command) {
-        MutableComponent context = Component.empty().withStyle(ChatFormatting.GRAY)
+        MutableComponent context = Component.empty()
+                .withStyle(ChatFormatting.GRAY)
                 .withStyle(s -> s.withClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, "/" + command)));
         context.append(CommonComponents.ELLIPSIS);
         context.append(command.substring(command.length() - 10));
-        context.append(Component.translatable("command.context.here").withStyle(ChatFormatting.RED, ChatFormatting.ITALIC));
+        context.append(
+                Component.translatable("command.context.here").withStyle(ChatFormatting.RED, ChatFormatting.ITALIC));
         return failure(context);
     }
 
@@ -37,7 +45,8 @@ class PlacementFeedbackTest {
         CommandReplies r = sent(3);
         assertTrue(Placement.hides(r, success(0, 64, 0)));
         assertTrue(Placement.hides(r, failure("commands.setblock.failed")));
-        assertTrue(Placement.hides(r, Component.translatable("commands.setblock.success", "2", Component.literal("64"), "0")));
+        assertTrue(Placement.hides(
+                r, Component.translatable("commands.setblock.success", "2", Component.literal("64"), "0")));
         assertFalse(Placement.hides(r, success(2, 64, 0)), "every command has been answered");
     }
 
@@ -49,9 +58,11 @@ class PlacementFeedbackTest {
         assertFalse(Placement.hides(r, failure("commands.fill.failed")));
         assertFalse(Placement.hides(r, Component.literal("hello")));
         assertFalse(Placement.hides(r, Component.translatable("chat.type.text", "Tester", "commands.setblock.failed")));
-        assertFalse(Placement.hides(r, Component.translatable("commands.setblock.failed")), "not in an error's wrapping");
+        assertFalse(
+                Placement.hides(r, Component.translatable("commands.setblock.failed")), "not in an error's wrapping");
         assertEquals(3, r.awaiting());
-        assertFalse(Placement.hidesFeedback(success(0, 64, 0), true), "a line above the hotbar is never a command's reply");
+        assertFalse(
+                Placement.hidesFeedback(success(0, 64, 0), true), "a line above the hotbar is never a command's reply");
     }
 
     @Test

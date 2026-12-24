@@ -1,13 +1,26 @@
 package dev.curvegen.game;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import dev.curvegen.client.BlockChoices;
 import dev.curvegen.client.PaintBlocks;
-import dev.curvegen.core.paint.Ladder;
-import dev.curvegen.core.paint.Painted;
 import dev.curvegen.core.Pieces;
 import dev.curvegen.core.Settle2D;
 import dev.curvegen.core.ShapeSettings;
 import dev.curvegen.core.Solver;
+import dev.curvegen.core.paint.Ladder;
+import dev.curvegen.core.paint.Painted;
+import java.lang.reflect.InvocationHandler;
+import java.lang.reflect.Method;
+import java.lang.reflect.Proxy;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.BitSet;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -26,32 +39,32 @@ import net.minecraft.world.level.material.Fluids;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-import java.lang.reflect.InvocationHandler;
-import java.lang.reflect.Method;
-import java.lang.reflect.Proxy;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.BitSet;
-import java.util.Collection;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Random;
-
-import static org.junit.jupiter.api.Assertions.*;
-
 class GameRules2Test {
     @BeforeAll
     static void loadBlocks() throws ReflectiveOperationException {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
-        for (Block wall : new Block[]{Blocks.COBBLESTONE_WALL, Blocks.ANDESITE_WALL, Blocks.BRICK_WALL}) tag(wall, List.of(BlockTags.WALLS));
+        for (Block wall : new Block[] {Blocks.COBBLESTONE_WALL, Blocks.ANDESITE_WALL, Blocks.BRICK_WALL})
+            tag(wall, List.of(BlockTags.WALLS));
         tag(Blocks.OAK_FENCE, List.of(BlockTags.FENCES, BlockTags.WOODEN_FENCES));
         tag(Blocks.OAK_LEAVES, List.of(BlockTags.LEAVES));
-        BlockChoices.CHOICE.putAll(Map.of(Pieces.Family.SLAB, Blocks.STONE_SLAB, Pieces.Family.STAIRS, Blocks.STONE_STAIRS,
-                Pieces.Family.TRAPDOOR, Blocks.OAK_TRAPDOOR, Pieces.Family.FENCE, Blocks.OAK_FENCE,
-                Pieces.Family.PANE, Blocks.GLASS_PANE, Pieces.Family.WALL, Blocks.COBBLESTONE_WALL, Pieces.Family.CHAIN, Blocks.CHAIN,
-                Pieces.Family.ROD, Blocks.END_ROD));
+        BlockChoices.CHOICE.putAll(Map.of(
+                Pieces.Family.SLAB,
+                Blocks.STONE_SLAB,
+                Pieces.Family.STAIRS,
+                Blocks.STONE_STAIRS,
+                Pieces.Family.TRAPDOOR,
+                Blocks.OAK_TRAPDOOR,
+                Pieces.Family.FENCE,
+                Blocks.OAK_FENCE,
+                Pieces.Family.PANE,
+                Blocks.GLASS_PANE,
+                Pieces.Family.WALL,
+                Blocks.COBBLESTONE_WALL,
+                Pieces.Family.CHAIN,
+                Blocks.CHAIN,
+                Pieces.Family.ROD,
+                Blocks.END_ROD));
     }
 
     @SuppressWarnings("deprecation")
@@ -63,7 +76,9 @@ class GameRules2Test {
 
     private static final String[] SETS = {"all", "fence", "pane wall", "wall slab stair"};
 
-    static List<ShapeSettings> shapes() { return shapes(SETS, new int[]{1, 3}, false); }
+    static List<ShapeSettings> shapes() {
+        return shapes(SETS, new int[] {1, 3}, false);
+    }
 
     static List<ShapeSettings> shapes(String[] sets, int[] depths, boolean chains) {
         List<ShapeSettings> out = new ArrayList<>();
@@ -71,8 +86,12 @@ class GameRules2Test {
             for (int k = 0; k < 2 * depths.length * 2; k++) {
                 ShapeSettings base = new ShapeSettings();
                 if (!set.equals("all")) {
-                    base.slab = set.contains("slab"); base.stair = set.contains("stair"); base.trap = base.shelf = false;
-                    base.fence = set.contains("fence"); base.pane = set.contains("pane"); base.wall = set.contains("wall");
+                    base.slab = set.contains("slab");
+                    base.stair = set.contains("stair");
+                    base.trap = base.shelf = false;
+                    base.fence = set.contains("fence");
+                    base.pane = set.contains("pane");
+                    base.wall = set.contains("wall");
                 }
                 base.chain = base.rod = chains && set.equals("all");
                 BlockChoices.noShelves(base);
@@ -80,16 +99,22 @@ class GameRules2Test {
                 base.depth = depths[k / 2 % depths.length];
                 base.fullConnects = k < 2 * depths.length;
                 for (ShapeSettings.EllipseMode m : ShapeSettings.EllipseMode.values())
-                    for (int w : new int[]{7, 19, 31})
-                        for (int h : new int[]{5, 13}) {
+                    for (int w : new int[] {7, 19, 31})
+                        for (int h : new int[] {5, 13}) {
                             ShapeSettings c = base.copy();
-                            c.eMode = m; c.eW = w; c.eH = h; c.eT = 1.5;
+                            c.eMode = m;
+                            c.eW = w;
+                            c.eH = h;
+                            c.eT = 1.5;
                             out.add(c);
                         }
-                for (String eq : new String[]{"y=2sin(x)", "y = 9 - x^2/4", "x^2+y^2=16"})
+                for (String eq : new String[] {"y=2sin(x)", "y = 9 - x^2/4", "x^2+y^2=16"})
                     for (ShapeSettings.EqMode qm : ShapeSettings.EqMode.values()) {
                         ShapeSettings c = base.copy();
-                        c.gen = ShapeSettings.Gen.EQUATION; c.src = eq; c.qMode = qm; c.qLW = 1.3;
+                        c.gen = ShapeSettings.Gen.EQUATION;
+                        c.src = eq;
+                        c.qMode = qm;
+                        c.qLW = 1.3;
                         out.add(c);
                     }
             }
@@ -117,10 +142,20 @@ class GameRules2Test {
             if (r.at(b % n % r.nx(), b % n / r.nx()) != Pieces.EMPTY) open++;
         }
         int f = Pieces.Family.values().length, w = Ladder.Why.values().length;
-        return new Painted(slots, depth, List.of(), new int[0], new long[f][w], new long[f][1], open, Settle2D.of(r, depth, gone, fullConnects, () -> false));
+        return new Painted(
+                slots,
+                depth,
+                List.of(),
+                new int[0],
+                new long[f][w],
+                new long[f][1],
+                open,
+                Settle2D.of(r, depth, gone, fullConnects, () -> false));
     }
 
-    static Map<BlockPos, BlockState> world(Solver.Result r, int depth, Painted painted) { return world(r, depth, painted, null); }
+    static Map<BlockPos, BlockState> world(Solver.Result r, int depth, Painted painted) {
+        return world(r, depth, painted, null);
+    }
 
     static Map<BlockPos, BlockState> world(Solver.Result r, int depth, Painted painted, PaintBlocks.Resolved paint) {
         Map<BlockPos, BlockState> w = new HashMap<>();
@@ -143,7 +178,8 @@ class GameRules2Test {
             if (method.isDefault()) return InvocationHandler.invokeDefault(proxy, method, args);
             throw new UnsupportedOperationException(method.toString());
         };
-        return (LevelAccessor) Proxy.newProxyInstance(LevelAccessor.class.getClassLoader(), new Class<?>[]{LevelAccessor.class}, h);
+        return (LevelAccessor)
+                Proxy.newProxyInstance(LevelAccessor.class.getClassLoader(), new Class<?>[] {LevelAccessor.class}, h);
     }
 
     static BlockState updated(LevelAccessor level, BlockPos pos) {
@@ -164,8 +200,15 @@ class GameRules2Test {
         for (var e : w.entrySet()) {
             if (!dependent(e.getValue())) continue;
             BlockPos p = e.getKey();
-            assertEquals(e.getValue(), updated(level, p), what + " " + c.gen + " " + (c.floor ? "flat" : "upright") + " depth " + c.depth + " at " + p);
-            for (Direction d : Direction.values()) if (!w.containsKey(p.relative(d))) { beside++; break; }
+            assertEquals(
+                    e.getValue(),
+                    updated(level, p),
+                    what + " " + c.gen + " " + (c.floor ? "flat" : "upright") + " depth " + c.depth + " at " + p);
+            for (Direction d : Direction.values())
+                if (!w.containsKey(p.relative(d))) {
+                    beside++;
+                    break;
+                }
         }
         return beside;
     }
@@ -180,7 +223,7 @@ class GameRules2Test {
         for (ShapeSettings c : shapes()) {
             choose(c);
             Solver.Result r = Solver.run(c);
-            for (boolean perLayer : c.depth > 1 ? new boolean[]{false, true} : new boolean[]{false}) {
+            for (boolean perLayer : c.depth > 1 ? new boolean[] {false, true} : new boolean[] {false}) {
                 Painted p = open(r, c.depth, holes(r, c.depth, perLayer, shapes++), c.fullConnects);
                 beside += check(c, world(r, c.depth, p), perLayer ? "holes by layer" : "holes through");
             }
@@ -188,12 +231,14 @@ class GameRules2Test {
         assertTrue(beside > 20000, beside + " blocks beside holes");
     }
 
-    private static final String[] PLAIN_SETS = {"all", "fence", "pane wall", "wall slab stair", "wall", "wall pane fence"};
+    private static final String[] PLAIN_SETS = {
+        "all", "fence", "pane wall", "wall slab stair", "wall", "wall pane fence"
+    };
 
     @Test
     void theGameKeepsEveryStateOfAShapeWithoutHoles() {
         int checked = 0;
-        for (ShapeSettings c : shapes(PLAIN_SETS, new int[]{1, 2, 3, 5}, true)) {
+        for (ShapeSettings c : shapes(PLAIN_SETS, new int[] {1, 2, 3, 5}, true)) {
             choose(c);
             Map<BlockPos, BlockState> w = world(Solver.run(c), c.depth, null);
             check(c, w, "no holes");
@@ -206,14 +251,20 @@ class GameRules2Test {
     void aWallBelowAWallWithAPostHasOneAtDepthOne() {
         ShapeSettings c = new ShapeSettings();
         c.slab = c.stair = c.trap = c.shelf = c.fence = c.pane = false;
-        c.fullConnects = false; c.eMode = ShapeSettings.EllipseMode.MIDDLE; c.eW = 3; c.eH = 19; c.eT = 1;
+        c.fullConnects = false;
+        c.eMode = ShapeSettings.EllipseMode.MIDDLE;
+        c.eW = 3;
+        c.eH = 19;
+        c.eT = 1;
         choose(c);
         Solver.Result r = Solver.run(c);
         int found = 0;
         for (int j = 0; j + 1 < r.ny(); j++)
             for (int i = 0; i < r.nx(); i++) {
                 int st = r.at(i, j), above = r.at(i, j + 1);
-                if (Pieces.FAMILY[st] != Pieces.Family.WALL || Pieces.FAMILY[above] != Pieces.Family.WALL || !Pieces.wallPost(above)) continue;
+                if (Pieces.FAMILY[st] != Pieces.Family.WALL
+                        || Pieces.FAMILY[above] != Pieces.Family.WALL
+                        || !Pieces.wallPost(above)) continue;
                 assertTrue(Pieces.wallPost(st), "drawing at " + i + "," + j);
                 if (Pieces.wallLeft(st) == 2 && Pieces.wallRight(st) == 2) found++;
             }
@@ -227,7 +278,8 @@ class GameRules2Test {
             byte[] grid = new byte[9];
             int[][] at = {{0, 1}, {2, 1}, {1, 2}, {1, 0}};
             grid[4] = (byte) (Pieces.F_WALL + bits);
-            for (int d = 0; d < 4; d++) if ((bits & 1 << d) != 0) grid[at[d][1] * 3 + at[d][0]] = (byte) (Pieces.F_WALL + (1 << (d ^ 1)));
+            for (int d = 0; d < 4; d++)
+                if ((bits & 1 << d) != 0) grid[at[d][1] * 3 + at[d][0]] = (byte) (Pieces.F_WALL + (1 << (d ^ 1)));
             Solver.Result r = new Solver.Result(grid, 3, 3, 0, 0, new int[Pieces.COUNT], null, true);
             ShapeSettings c = new ShapeSettings();
             c.floor = true;
@@ -241,19 +293,29 @@ class GameRules2Test {
 
     private static Map<Pieces.Family, Block[]> paints(boolean fullConnects) {
         return Map.of(
-                Pieces.Family.FULL, fullConnects ? new Block[]{Blocks.STONE_BRICKS, Blocks.GRANITE} : new Block[]{Blocks.OAK_LEAVES, Blocks.MELON},
-                Pieces.Family.SLAB, new Block[]{Blocks.OAK_SLAB}, Pieces.Family.STAIRS, new Block[]{Blocks.BRICK_STAIRS},
-                Pieces.Family.PANE, new Block[]{Blocks.IRON_BARS}, Pieces.Family.WALL, new Block[]{Blocks.ANDESITE_WALL, Blocks.BRICK_WALL});
+                Pieces.Family.FULL,
+                fullConnects
+                        ? new Block[] {Blocks.STONE_BRICKS, Blocks.GRANITE}
+                        : new Block[] {Blocks.OAK_LEAVES, Blocks.MELON},
+                Pieces.Family.SLAB,
+                new Block[] {Blocks.OAK_SLAB},
+                Pieces.Family.STAIRS,
+                new Block[] {Blocks.BRICK_STAIRS},
+                Pieces.Family.PANE,
+                new Block[] {Blocks.IRON_BARS},
+                Pieces.Family.WALL,
+                new Block[] {Blocks.ANDESITE_WALL, Blocks.BRICK_WALL});
     }
 
     @Test
     void theGameKeepsEveryStateOfAPaintedShape() {
         int checked = 0, seed = 0;
-        for (ShapeSettings c : shapes(new String[]{"all", "pane wall", "wall"}, new int[]{1, 3, 5}, false)) {
+        for (ShapeSettings c : shapes(new String[] {"all", "pane wall", "wall"}, new int[] {1, 3, 5}, false)) {
             Map<Pieces.Family, Block[]> paints = paints(c.fullConnects);
             List<Block> blocks = new ArrayList<>();
             for (Block[] bs : paints.values()) blocks.addAll(List.of(bs));
-            PaintBlocks.Resolved paint = new PaintBlocks.Resolved(blocks.toArray(new Block[0]), new BlockState[blocks.size()]);
+            PaintBlocks.Resolved paint =
+                    new PaintBlocks.Resolved(blocks.toArray(new Block[0]), new BlockState[blocks.size()]);
             choose(c);
             Solver.Result r = Solver.run(c);
             int n = r.nx() * r.ny();
@@ -278,7 +340,8 @@ class GameRules2Test {
         for (ShapeSettings c : shapes()) {
             choose(c);
             Solver.Result r = Solver.run(c);
-            Map<BlockPos, BlockState> plain = world(r, c.depth, null), settled = world(r, c.depth, open(r, c.depth, new BitSet(), c.fullConnects));
+            Map<BlockPos, BlockState> plain = world(r, c.depth, null),
+                    settled = world(r, c.depth, open(r, c.depth, new BitSet(), c.fullConnects));
             assertEquals(plain, settled, c.gen + " " + (c.floor ? "flat" : "upright") + " depth " + c.depth);
             same += plain.size();
         }
