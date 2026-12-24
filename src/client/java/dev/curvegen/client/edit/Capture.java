@@ -161,7 +161,7 @@ public final class Capture {
         double e = 0.005, x0 = -e, y0 = -e, z0 = -e, x1 = size[0] + e, y1 = size[1] + e, z1 = size[2] + e;
         for (int a = 0; a <= 1; a++)
             for (int b = 0; b <= 1; b++) {
-                double ya = a == 0 ? y0 : y1, yb = b == 0 ? y0 : y1, za = a == 0 ? z0 : z1, zb = b == 0 ? z0 : z1, xa = a == 0 ? x0 : x1;
+                double ya = a == 0 ? y0 : y1, yb = b == 0 ? y0 : y1, zb = b == 0 ? z0 : z1, xa = a == 0 ? x0 : x1;
                 lines.add(x0, ya, zb, x1, ya, zb, colour);
                 lines.add(xa, y0, zb, xa, y1, zb, colour);
                 lines.add(xa, yb, z0, xa, yb, z1, colour);

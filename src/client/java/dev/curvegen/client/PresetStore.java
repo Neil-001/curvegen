@@ -118,7 +118,7 @@ public final class PresetStore {
     public static List<Preset> list(ShapeSettings.Gen gen) {
         List<Preset> out = new ArrayList<>();
         for (Preset p : all()) if (p.gen() == gen) out.add(p);
-        out.sort(Comparator.comparing((Preset p) -> !p.pinned).thenComparing(p -> -p.saved));
+        out.sort(Comparator.comparing((Preset p) -> !p.pinned).thenComparingLong(p -> -p.saved));
         return out;
     }
 

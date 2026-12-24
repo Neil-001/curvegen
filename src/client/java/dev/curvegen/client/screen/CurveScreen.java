@@ -142,9 +142,7 @@ public class CurveScreen extends ControlScreen {
 
     public CurveScreen() {
         super(Component.translatable("curvegen.screen.title"));
-        mode3d = S.is3d();
-        remember();
-        if (tab != Tab.BLOCKS && tab != Tab.COUNT) tab = tabFor(S.gen);
+        followShape();
         S.fullConnects = BlockChoices.fullConnects(S);
     }
 
@@ -468,6 +466,12 @@ public class CurveScreen extends ControlScreen {
         rebuildWidgets();
     }
 
+    private static void followShape() {
+        mode3d = S.is3d();
+        remember();
+        if (tab != Tab.BLOCKS && tab != Tab.COUNT) tab = tabFor(S.gen);
+    }
+
     private static void remember() { if (S.is3d()) last3d = S.gen; else last2d = S.gen; }
 
     private void setMode(boolean three) {
@@ -638,10 +642,8 @@ public class CurveScreen extends ControlScreen {
                 f.setValue(coord(S.pts.get(k)[a]));
                 f.setResponder(v -> {
                     if (syncingPoints) return;
-                    try {
-                        double d = Double.parseDouble(v.trim());
-                        if (Double.isFinite(d)) { S.pts.get(idx)[a] = d; dirty = true; }
-                    } catch (NumberFormatException _) { }
+                    double d = parseNumber(v);
+                    if (Double.isFinite(d)) { S.pts.get(idx)[a] = d; dirty = true; }
                 });
                 addRenderableWidget(f);
                 arrows(f, (axis == 0 ? x0 : x1) + fw - ARROW_SLOT + 1, y, 16,
@@ -962,7 +964,7 @@ public class CurveScreen extends ControlScreen {
     private final List<Bind> binds = new ArrayList<>();
     private final List<Runnable> live = new ArrayList<>();
     private int pitch3, h3;
-    private static final BooleanSupplier ALWAYS = () -> true;
+    private static boolean always() { return true; }
 
     private void rows3(int rows, int reserve) {
         pitch3 = Math.max(14, Math.min(ROW, (presetRowY() - 2 - top() - reserve) / rows));
@@ -1035,7 +1037,7 @@ public class CurveScreen extends ControlScreen {
         rows3(3, 46);
         sizes3(0, whd(), new String[]{tr("curvegen.screen.width_from_west_to_east"), tr("curvegen.screen.height_tooltip"), tr("curvegen.screen.depth_from_north_to_south")},
                 new IntSupplier[]{() -> S.e3W, () -> S.e3H, () -> S.e3D}, new IntConsumer[]{v -> S.e3W = v, v -> S.e3H = v, v -> S.e3D = v},
-                new BooleanSupplier[]{ALWAYS, ALWAYS, ALWAYS}, null);
+                new BooleanSupplier[]{CurveScreen::always, CurveScreen::always, CurveScreen::always}, null);
         short3(ellipseMode(r3(1), S.e3Mode, v -> S.e3Mode = v));
         thickness(2, () -> S.e3T, v -> S.e3T = v, () -> S.e3Mode == EllipseMode.OUTWARDS || S.e3Mode == EllipseMode.INWARDS || S.e3Mode == EllipseMode.MIDDLE,
                 tr("curvegen.screen.only_the_thick_shapes_have_a_thickness"));
@@ -1079,8 +1081,8 @@ public class CurveScreen extends ControlScreen {
             if (field.beforeEdit != null) field.beforeEdit.restore();
             set.accept(value);
             dirty = true;
-        }, get::getAsInt, 1, 1, Shape3.MAX_SIZE, ALWAYS, true);
-        bind(field, text, ALWAYS, tip, null);
+        }, get::getAsInt, 1, 1, Shape3.MAX_SIZE, CurveScreen::always, true);
+        bind(field, text, CurveScreen::always, tip, null);
     }
 
     private void initTorus() {
@@ -1088,7 +1090,7 @@ public class CurveScreen extends ControlScreen {
         sizes3(0, whd(), new String[]{tr("curvegen.screen.width_of_the_box_the_ring_is_stretched_to"), tr("curvegen.screen.height_of_the_box_the_ring_is_stretched_to"),
                         tr("curvegen.screen.depth_of_the_box_the_ring_is_stretched_to")},
                 new IntSupplier[]{() -> S.tW, () -> S.tH, () -> S.tD}, new IntConsumer[]{v -> S.tW = v, v -> S.tH = v, v -> S.tD = v},
-                new BooleanSupplier[]{ALWAYS, ALWAYS, ALWAYS}, null);
+                new BooleanSupplier[]{CurveScreen::always, CurveScreen::always, CurveScreen::always}, null);
         int half = panelW / 2;
         int ringL = tw(tr("curvegen.screen.ring")) + 6, tubeL = tw(tr("curvegen.screen.tube")) + 6;
         label3(M, 1, tr("curvegen.screen.ring"));
@@ -1133,7 +1135,7 @@ public class CurveScreen extends ControlScreen {
         BooleanSupplier free = () -> !S.q3Lock;
         sizes3(4, whd(), new String[]{tr("curvegen.screen.width_in_blocks_along_x"), tr("curvegen.screen.height_in_blocks_along_z"), tr("curvegen.screen.depth_in_blocks_along_y")},
                 new IntSupplier[]{() -> S.q3W, () -> S.q3Lock ? live3().ny() : S.q3H, () -> S.q3Lock ? live3().nz() : S.q3D},
-                new IntConsumer[]{v -> S.q3W = v, v -> S.q3H = v, v -> S.q3D = v}, new BooleanSupplier[]{ALWAYS, free, free},
+                new IntConsumer[]{v -> S.q3W = v, v -> S.q3H = v, v -> S.q3D = v}, new BooleanSupplier[]{CurveScreen::always, free, free},
                 tr("curvegen.screen.same_scale_works_this_out_from_the_width_and"));
         short3(toggle(S.q3Lock, M, r3(5), panelW, tr("curvegen.screen.same_scale"), v -> {
             if (!v && live3().error() == null) { S.q3D = live3().nz(); S.q3H = live3().ny(); }
@@ -1159,7 +1161,7 @@ public class CurveScreen extends ControlScreen {
         rows3(5, 16 + 3 * POINT_ROW);
         sizes3(0, whd(), new String[]{tr("curvegen.screen.width_of_the_box_the_curve_is_in"), tr("curvegen.screen.height_of_the_box_the_curve_is_in"), tr("curvegen.screen.depth_of_the_box_the_curve_is_in")},
                 new IntSupplier[]{() -> S.b3W, () -> S.b3H, () -> S.b3D}, new IntConsumer[]{v -> S.b3W = v, v -> S.b3H = v, v -> S.b3D = v},
-                new BooleanSupplier[]{ALWAYS, ALWAYS, ALWAYS}, null);
+                new BooleanSupplier[]{CurveScreen::always, CurveScreen::always, CurveScreen::always}, null);
         CycleButton<Integer> shape = short3(cycler(List.of(0, 1, 2), !S.b3Hollow ? 0 : S.b3Open ? 1 : 2,
                 m -> Component.translatable(m == 0 ? "curvegen.screen.line" : m == 1 ? "curvegen.screen.hollow" : "curvegen.screen.hollow_capped"),
                 M, r3(1), panelW, tr("curvegen.screen.shape"), Tooltip.create(Component.translatable("curvegen.screen.curve_shape_tooltip")), m -> {
@@ -1177,7 +1179,7 @@ public class CurveScreen extends ControlScreen {
         };
         room.run();
         live.add(room);
-        thickness(2, () -> S.b3T, v -> S.b3T = v, ALWAYS, null);
+        thickness(2, () -> S.b3T, v -> S.b3T = v, CurveScreen::always, null);
         short3(snap(r3(3), panelW));
         int n = S.pts3.size();
         Button add = Button.builder(Component.translatable("curvegen.screen.add_point"), _ -> {
@@ -1206,14 +1208,14 @@ public class CurveScreen extends ControlScreen {
         rows3(4, 16 + 3 * POINT_ROW);
         sizes3(0, whd(), new String[]{tr("curvegen.screen.width_of_the_box_the_surface_is_in"), tr("curvegen.screen.height_of_the_box_the_surface_is_in"), tr("curvegen.screen.depth_of_the_box_the_surface_is_in")},
                 new IntSupplier[]{() -> S.sW, () -> S.sH, () -> S.sD}, new IntConsumer[]{v -> S.sW = v, v -> S.sH = v, v -> S.sD = v},
-                new BooleanSupplier[]{ALWAYS, ALWAYS, ALWAYS}, null);
-        thickness(1, () -> S.sT, v -> S.sT = v, ALWAYS, null);
+                new BooleanSupplier[]{CurveScreen::always, CurveScreen::always, CurveScreen::always}, null);
+        thickness(1, () -> S.sT, v -> S.sT = v, CurveScreen::always, null);
         short3(snap(r3(2), panelW));
         int rowsW = tw(tr("curvegen.screen.rows")) + 5, colsW = tw(tr("curvegen.screen.columns")), gridW = (panelW - rowsW - 7 - colsW) / 2;
         label3(M, 3, tr("curvegen.screen.rows"));
-        whole(M + rowsW, 3, gridW, () -> S.sRows, v -> grid(v, S.sCols), Bezier3.MIN_GRID, Bezier3.MAX_GRID, ALWAYS, tr("curvegen.screen.surface_rows_hint", Bezier3.MIN_GRID, Bezier3.MAX_GRID), null);
+        whole(M + rowsW, 3, gridW, () -> S.sRows, v -> grid(v, S.sCols), Bezier3.MIN_GRID, Bezier3.MAX_GRID, CurveScreen::always, tr("curvegen.screen.surface_rows_hint", Bezier3.MIN_GRID, Bezier3.MAX_GRID), null);
         label3(M + panelW - gridW - colsW - 3, 3, tr("curvegen.screen.columns"));
-        whole(M + panelW - gridW, 3, gridW, () -> S.sCols, v -> grid(S.sRows, v), Bezier3.MIN_GRID, Bezier3.MAX_GRID, ALWAYS, tr("curvegen.screen.surface_columns_hint", Bezier3.MIN_GRID, Bezier3.MAX_GRID), null);
+        whole(M + panelW - gridW, 3, gridW, () -> S.sCols, v -> grid(S.sRows, v), Bezier3.MIN_GRID, Bezier3.MAX_GRID, CurveScreen::always, tr("curvegen.screen.surface_columns_hint", Bezier3.MIN_GRID, Bezier3.MAX_GRID), null);
         pointList3(4, S.sPts, S.sCols);
         hint = tr("curvegen.screen.surface_handles_hint");
         hintY = listTop + Math.min(listCount, listVisible) * POINT_ROW + 2;
@@ -1246,18 +1248,16 @@ public class CurveScreen extends ControlScreen {
                 f.setValue(coord(pts.get(k)[a]));
                 f.setResponder(v -> {
                     if (syncingPoints || idx >= pts.size()) return;
-                    try {
-                        double d = Double.parseDouble(v.trim());
-                        if (Double.isFinite(d) && d != pts.get(idx)[a]) { pts.get(idx)[a] = d; dirty = true; }
-                    } catch (NumberFormatException _) { }
+                    double d = parseNumber(v);
+                    if (Double.isFinite(d) && d != pts.get(idx)[a]) { pts.get(idx)[a] = d; dirty = true; }
                 });
                 addRenderableWidget(f);
-                bind(f, () -> idx < pts.size() ? coord(pts.get(idx)[a]) : "", ALWAYS, f.getMessage().getString(), null);
+                bind(f, () -> idx < pts.size() ? coord(pts.get(idx)[a]) : "", CurveScreen::always, f.getMessage().getString(), null);
                 wheel(f, dir -> {
                     if (idx >= pts.size()) return;
                     double v = pts.get(idx)[a], max = (tab == Tab.BEZIER3 ? new int[]{S.b3W, S.b3H, S.b3D} : new int[]{S.sW, S.sH, S.sD})[a];
                     write(f, S.snap ? Stepper.next(v, 0.5, dir, 0, max) : Stepper.step(v, dir, 0, max), false);
-                }, ALWAYS);
+                }, CurveScreen::always);
                 wheelNeedsFocus(f);
             }
             if (grid) continue;
@@ -1651,7 +1651,8 @@ public class CurveScreen extends ControlScreen {
         try { return Math.max(lo, Math.min(hi, Integer.parseInt(v.trim()))); } catch (NumberFormatException _) { return d; }
     }
     private static double clampNum(String v, double lo, double hi, double d) {
-        try { double x = Double.parseDouble(v.trim()); return x > 0 ? Math.max(lo, Math.min(hi, x)) : d; } catch (NumberFormatException _) { return d; }
+        double x = parseNumber(v);
+        return x > 0 ? Math.max(lo, Math.min(hi, x)) : d;
     }
     private static String fmt(double v) { return v == Math.rint(v) ? String.valueOf((long) v) : String.valueOf(v); }
 
