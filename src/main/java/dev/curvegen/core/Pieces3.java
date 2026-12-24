@@ -110,28 +110,28 @@ public final class Pieces3 {
     }
 
     private static int mirror(int s, int axis) {
-        switch (FAMILY[s]) {
-            case SLAB: return axis == 1 ? s ^ 1 : s;
-            case STAIRS: {
-                if (axis == 1) return stair(1 - half(s), facing(s), stairShape(s));
+        return switch (FAMILY[s]) {
+            case SLAB -> axis == 1 ? s ^ 1 : s;
+            case STAIRS -> {
+                if (axis == 1) yield stair(1 - half(s), facing(s), stairShape(s));
                 int sh = stairShape(s);
-                return stair(half(s), mirrorDir(facing(s), axis), sh == 0 ? 0 : ((sh - 1) ^ 1) + 1);
+                yield stair(half(s), mirrorDir(facing(s), axis), sh == 0 ? 0 : ((sh - 1) ^ 1) + 1);
             }
-            case TRAPDOOR: return open(s) ? TRAP_OPEN + mirrorDir(facing(s), axis) : axis == 1 ? (s == TRAP_B ? TRAP_T : TRAP_B) : s;
-            case SHELF: return SHELF + mirrorDir(facing(s), axis);
-            case ROD: return ROD + mirrorDir(facing(s), axis);
-            case FENCE: case PANE: {
+            case TRAPDOOR -> open(s) ? TRAP_OPEN + mirrorDir(facing(s), axis) : axis == 1 ? (s == TRAP_B ? TRAP_T : TRAP_B) : s;
+            case SHELF -> SHELF + mirrorDir(facing(s), axis);
+            case ROD -> ROD + mirrorDir(facing(s), axis);
+            case FENCE, PANE -> {
                 int base = s >= PANE ? PANE : FENCE, bits = 0;
                 for (int d = 0; d < 4; d++) if (side(s, d) > 0) bits |= 1 << mirrorDir(d, axis);
-                return base + bits;
+                yield base + bits;
             }
-            case WALL: {
+            case WALL -> {
                 int[] h = new int[4];
                 for (int d = 0; d < 4; d++) h[mirrorDir(d, axis)] = side(s, d);
-                return wall(h[N], h[E], h[S], h[W], up(s));
+                yield wall(h[N], h[E], h[S], h[W], up(s));
             }
-            default: return s;
-        }
+            default -> s;
+        };
     }
 
     public static boolean[] voxels(int s) { return voxels(BOXES[s]); }

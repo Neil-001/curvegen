@@ -47,12 +47,18 @@ public final class CommandReplies {
             sent.add(MULTIPLE_REPLIES);
             return;
         }
-        Matcher m = SETBLOCK.matcher(command);
-        Pos pos = null;
-        try {
-            if (m.matches()) pos = new Pos(Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2)), Integer.parseInt(m.group(3)));
-        } catch (NumberFormatException _) { }
+        Pos pos = setblockAt(command);
         sent.add(new Sent(pos, false, pos == null && setblock));
+    }
+
+    private static Pos setblockAt(String command) {
+        Matcher m = SETBLOCK.matcher(command);
+        if (!m.matches()) return null;
+        try {
+            return new Pos(Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2)), Integer.parseInt(m.group(3)));
+        } catch (NumberFormatException _) {
+            return null;
+        }
     }
 
     public void tick() {

@@ -57,7 +57,7 @@ public final class Tiling {
             double cx = L * Math.cos(theta) / (u * w), cy = -L * Math.sin(theta) / (v * h);
             long p = Math.round(cx), q = wrapAcross ? Math.round(cy) : 0;
             if (p == 0 && q == 0) p = cx < 0 ? -1 : 1;
-            double sinT = -q * h * v / L, cosT = Math.copySign(Math.sqrt(Math.max(0, 1 - sinT * sinT)), p), along = L * cosT / (p * w);
+            double sinT = -q * h * v / L, cosT = Math.copySign(Math.sqrt(Math.max(0, 1 - sinT * sinT)), (double) p), along = L * cosT / (p * w);
             if (p != 0 && Math.abs(sinT) <= 1 && along > u / 2 && along < u * 2) {
                 theta = Math.atan2(sinT, cosT);
                 u = along;

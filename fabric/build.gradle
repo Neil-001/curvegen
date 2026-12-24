@@ -1,5 +1,6 @@
 plugins {
 	id 'net.fabricmc.fabric-loom' version '1.20.2'
+	id 'net.ltgt.errorprone'
 }
 
 repositories {
@@ -9,7 +10,6 @@ repositories {
 		url = 'https://maven.terraformersmc.com/releases/'
 		content { includeGroup 'com.terraformersmc' }
 	}
-	// Chroma Studio's releases are GitHub release files, read as an Ivy repository.
 	exclusiveContent {
 		forRepository {
 			ivy {
@@ -37,7 +37,6 @@ loom {
 	}
 }
 
-// The shared code, next to this project's own Fabric entrypoints.
 sourceSets {
 	main {
 		java.srcDir rootProject.file('src/main/java')
@@ -48,42 +47,33 @@ sourceSets {
 	}
 	test {
 		java.srcDir rootProject.file('src/test/java')
-		// For the client classes that don't need the game running, such as ModSettings.
 		compileClasspath += sourceSets.client.output
 		runtimeClasspath += sourceSets.client.output
 	}
 }
 
 dependencies {
-	// Loom looks up each dependency's mod metadata by asking for a variant with its own usage attribute. A file from
-	// the Ivy repository has no attributes, so Gradle hands Loom its default configuration and the lookup fails. As a
-	// Java runtime library, which compiling accepts too, it gets the same answer as a Maven library: no such variant,
-	// and Loom skips it.
 	components.withModule('dev.chromastudio:chromastudio-fabric') {
 		allVariants {
 			attributes { attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage, Usage.JAVA_RUNTIME)) }
 		}
 	}
 
-	minecraft"com.mojang:minecraft:${project.minecraft_version}"
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
 	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
 	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
-	// Mod Menu is optional: only its entrypoint class refers to it, and only Mod Menu loads that class.
 	compileOnly "com.terraformersmc:modmenu:${project.modmenu_version}"
-	// Chroma Studio is optional too: only dev.curvegen.client.chroma.ChromaBridge refers to it, and only once it is loaded.
 	compileOnly "dev.chromastudio:chromastudio-fabric:${project.chromastudio_version}"
-	// -PwithChroma runs the dev client with it.
 	if (project.hasProperty('withChroma')) localRuntime "dev.chromastudio:chromastudio-fabric:${project.chromastudio_version}"
 
-	// Tests cover the pure-Java core (dev.curvegen.core) and the settings file. GameRules3Test also loads Minecraft's blocks, without a world or client.
 	testImplementation "org.junit.jupiter:junit-jupiter:5.10.3"
 	testRuntimeOnly "org.junit.platform:junit-platform-launcher"
 }
 
 test {
 	useJUnitPlatform()
-	// SourceCommentTest reads these trees. A comment leaves the compiled classes as they were, so they are inputs of their own.
-	inputs.files(['src', 'fabric/src', 'neoforge/src', 'listing/art'].collect { rootProject.fileTree(it) { include '**/*.java' } })
+	inputs.files(rootProject.fileTree('src/test/resources'), rootProject.fileTree('neoforge/src'))
+		.withPropertyName('translationSources')
 		.withPathSensitivity(PathSensitivity.RELATIVE)
 	testLogging {
 		events "failed"
@@ -92,8 +82,9 @@ test {
 }
 
 processResources {
-	inputs.property "version", project.version
+	def metadata = [version: project.version]
+	inputs.properties metadata
 	filesMatching("fabric.mod.json") {
-		expand "version": project.version
+		expand metadata
 	}
 }
