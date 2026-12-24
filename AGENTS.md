@@ -4,16 +4,15 @@ Curve Generator builds 2D and 3D shapes in Minecraft Java 1.21.11. It ships for 
 
 ## Build
 
-Use JDK 21 or newer. The code compiles for Java 21. Run `./gradlew build` after every change. Javac warnings and Error Prone findings fail the build, and IDE warnings stay at zero. Java 21 has no unnamed `_` variables, so call an unused catch parameter `ignored` and an unused lambda parameter `unused`.
+Use JDK 21.0.8 or newer, because NullAway misses annotations on older builds. The code compiles for Java 21. Run `./gradlew build` after every change. Javac warnings and Error Prone findings fail the build, and IDE warnings stay at zero. Java 21 has no unnamed `_` variables, so call an unused catch parameter `ignored` and an unused lambda parameter `unused`.
 
 - Run focused tests with `./gradlew :core:test --tests '<class>'`, or `:fabric:test` for tests that use the game or the client. Use `./gradlew :fabric:runClient` or `./gradlew :neoforge:runClient` for a dev client, and `runServer` for a dev server.
 - `./gradlew spotlessApply` formats Java with Palantir's formatter and removes unused imports. `build` fails on unformatted code. `./gradlew checkstyle` checks the source rules. The root `build.gradle` lists the Error Prone checks that are off. Fix a new finding instead of adding its check to that list. `git config blame.ignoreRevsFile .git-blame-ignore-revs` hides the formatting commit from `git blame`. `-Xlint` skips `classfile` because those warnings are about the libraries' own class files.
-- `fabric_version` and `neoforge_version` in `gradle.properties` are the oldest builds the jars accept, so raise them only when the code needs a newer one. The first NeoForge 26.4 build with `RegisterHudLayersEvent` is 26.4.0.6-beta. CI also compiles against newer builds.
+- `fabric_version` and `neoforge_version` in `gradle.properties` are the oldest builds the jars accept, so raise them only when the code needs a newer one. CI also compiles against newer builds.
 - The exports in `org.gradle.jvmargs` let Error Prone run inside the Gradle daemon. Without them Gradle forks separate compiler JVMs and keeps them alive, which stalls an 8 GB machine.
 - Keep `disableRecompilation` on in `neoforge/build.gradle`. Decompiling Minecraft starts a 4 GB JVM that stalls an 8 GB machine, and the build doesn't use the sources.
-- Chroma Studio's jars come from its GitHub releases, which carry no Gradle metadata. Keep the `allVariants` rule in `fabric/build.gradle`, because Loom's lookup of mod metadata fails on a file without attributes.
 
-Both jars target 1.21.11 only. Minecraft 1.21.11 is obfuscated: use Mojang's names, which Fabric's `fabric-loom-remap` plugin maps with `loom.officialMojangMappings()` and remaps the jar from, and which NeoForge runs on as they are. On Fabric, other mods are `modCompileOnly` and `modLocalRuntime`, so Loom remaps their jars. Builds use the minimum supported Fabric API and NeoForge versions. CI also compiles against newer ones.
+Both jars target 1.21.11 only. Minecraft 1.21.11 is obfuscated: use Mojang's names, which Fabric's `fabric-loom-remap` plugin maps with `loom.officialMojangMappings()` and remaps the jar from, and which NeoForge runs on as they are. On Fabric, other mods are `modCompileOnly` and `modLocalRuntime`, so Loom remaps their jars.
 
 ## Boundaries
 
@@ -55,7 +54,7 @@ Every block that bundled patterns and tests name exists in 1.21.11. `GameRules2T
 
 ### Porting a `main` release
 
-Apply `main`'s diff between the two releases as a three-way merge onto this branch, for example `git diff <old> <new> | git apply -3`. Most conflicts are comments `main` removed next to code this branch changed: keep this branch's code and drop the comment. Take `main`'s `.github/` with the changes above, rename the API names above in every changed Java file, replace each `_` parameter, build, and fix what's left. Run the tests and a client on both loaders, with Chroma Studio and without.
+Apply `git diff <merge>^1 <merge>` as a three-way merge onto this branch with `git apply -3`. Take `main`'s `.github/` with the changes above, rename the API names above in every changed Java file, replace each `_` parameter, build, and fix what's left. Run the tests and a client on both loaders, with Chroma Studio and without.
 
 ## Branch workflow
 
@@ -63,7 +62,7 @@ Open feature, fix and documentation PRs against `main`. Prepare the 26.4 version
 
 To resolve a promotion conflict, merge `origin/26.4/stable` into the release branch, preserve the intended release contents and rerun the checks. Bring release fixes back to `main`. Hotfixes may target stable when they must ship before the next promotion. Bring those fixes back too.
 
-Port a tested release to each older line as one commit on top of that release, then open a PR to the line's stable branch and merge it with a merge commit. The older lines are `1.21.1/stable` for Minecraft 1.21 and 1.21.1, `1.21.11/stable`, `26.2/stable` and `26.3/stable`. Use the same process for 26.4 once `main` moves to a newer line. Keep the retired `1.21.x/stable` as history.
+Port a tested release to each older line as one commit on top of that release. Take the changes from `git diff <merge>^1 <merge>`, where `<merge>` promoted the release to `26.4/stable`, because the lines already have everything on `26.4/stable` before it. Then open a PR to the line's stable branch and merge it with a merge commit. The older lines are `1.21.1/stable` for Minecraft 1.21 and 1.21.1, `1.21.11/stable`, `26.2/stable` and `26.3/stable`. Use the same process for 26.4 once `main` moves to a newer line. Keep the retired `1.21.x/stable` as history.
 
 ## Releasing
 
