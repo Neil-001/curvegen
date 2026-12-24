@@ -43,16 +43,22 @@ final class ChromaBridge implements Chroma.Hooks {
     public List<Gradient> gradients() {
         List<Gradient> out = new ArrayList<>();
         for (SavedGradient g : ChromaStudioApi.savedGradients()) {
-            List<Gradient.Stop> stops = new ArrayList<>();
-            for (SavedGradient.Stop s : g.stops()) stops.add(new Gradient.Stop(s.rgb(), s.blockId()));
-            List<Gradient.Step> steps = new ArrayList<>();
-            for (SavedGradient.Step s : g.blocks()) steps.add(new Gradient.Step(s.idealRgb(), s.blockId(), s.chosenByHand()));
-            try {
-                out.add(new Gradient(g.name(), stops, steps));
-            } catch (IllegalArgumentException _) {
-            }
+            Gradient gradient = gradient(g);
+            if (gradient != null) out.add(gradient);
         }
         return out;
+    }
+
+    private static Gradient gradient(SavedGradient g) {
+        List<Gradient.Stop> stops = new ArrayList<>();
+        for (SavedGradient.Stop s : g.stops()) stops.add(new Gradient.Stop(s.rgb(), s.blockId()));
+        List<Gradient.Step> steps = new ArrayList<>();
+        for (SavedGradient.Step s : g.blocks()) steps.add(new Gradient.Step(s.idealRgb(), s.blockId(), s.chosenByHand()));
+        try {
+            return new Gradient(g.name(), stops, steps);
+        } catch (IllegalArgumentException _) {
+            return null;
+        }
     }
 
     private static List<Mix> palettes() {

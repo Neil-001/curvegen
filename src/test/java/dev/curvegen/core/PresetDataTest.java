@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -60,7 +61,7 @@ class PresetDataTest {
     void blockChoicesRoundTrip() {
         ShapeSettings s = new ShapeSettings();
         s.slab = false; s.pane = false;
-        Map<String, String> d = PresetData.captureBlocks(s, f -> "test:" + f.name().toLowerCase());
+        Map<String, String> d = PresetData.captureBlocks(s, f -> "test:" + f.name().toLowerCase(Locale.ROOT));
         assertEquals("test:stairs", d.get("stairs"));
         assertEquals("false", d.get("slabUsed"));
         assertFalse(d.containsKey("fullUsed"), "full blocks are always used");
@@ -72,7 +73,7 @@ class PresetDataTest {
         for (Pieces.Family f : Pieces.Family.values()) {
             if (f == Pieces.Family.AIR) continue;
             assertEquals(s.allows(f), t.allows(f), f + " used");
-            assertEquals("test:" + f.name().toLowerCase(), blocks.get(f), f + " block");
+            assertEquals("test:" + f.name().toLowerCase(Locale.ROOT), blocks.get(f), f + " block");
         }
     }
 
@@ -91,7 +92,7 @@ class PresetDataTest {
     @Test
     void presetsOlderThanShelvesDontGainThem() {
         ShapeSettings s = new ShapeSettings();
-        Map<String, String> old = PresetData.captureBlocks(s, f -> "test:" + f.name().toLowerCase());
+        Map<String, String> old = PresetData.captureBlocks(s, f -> "test:" + f.name().toLowerCase(Locale.ROOT));
         old.remove("shelf"); old.remove("shelfUsed");
         ShapeSettings t = new ShapeSettings();
         Map<Pieces.Family, String> blocks = new EnumMap<>(Pieces.Family.class);
@@ -105,7 +106,7 @@ class PresetDataTest {
     void presetsOlderThanChainsAndRodsDontGainThem() {
         ShapeSettings s = new ShapeSettings();
         s.chain = s.rod = true;
-        Map<String, String> saved = PresetData.captureBlocks(s, f -> "test:" + f.name().toLowerCase());
+        Map<String, String> saved = PresetData.captureBlocks(s, f -> "test:" + f.name().toLowerCase(Locale.ROOT));
         ShapeSettings t = new ShapeSettings();
         PresetData.applyBlocks(saved, t, (_, _) -> { });
         assertTrue(t.chain && t.rod, "a preset saved with them on turns them on");

@@ -456,7 +456,7 @@ public final class Solver3 {
                 if (!sh.smooth()) return sampleEvery(i, j, k);
                 int in = 0, above = 0, below = 0, cnt = 0;
                 sh.lattice(i, j, k, lattice);
-                for (double v : lattice) if (v > hi) above++; else if (v < lo) below++; else if (v == v) in++;
+                for (double v : lattice) if (v > hi) above++; else if (v < lo) below++; else if (!Double.isNaN(v)) in++;
                 if (in == 125) return 4096;
                 if (above == 125 || below == 125) return 0;
                 if (!sh.follows(lattice)) return sampleEvery(i, j, k);

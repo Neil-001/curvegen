@@ -236,7 +236,8 @@ public final class Bezier3 {
                 double dist = HandleMath.toRay(o, d, mesh[k])[0];
                 if (dist < bestD) { bestD = dist; best = k; }
             }
-            return new double[]{0, u0 + (u1 - u0) * (best % (nu + 1)) / nu, v0 + (v1 - v0) * (best / (nu + 1)) / nv, 0};
+            int col = best % (nu + 1), row = best / (nu + 1);
+            return new double[]{0, u0 + (u1 - u0) * col / nu, v0 + (v1 - v0) * row / nv, 0};
         }
         return new double[]{1, u0 + (u1 - u0) * hitA / nu, v0 + (v1 - v0) * hitB / nv, bestS};
     }
@@ -252,7 +253,7 @@ public final class Bezier3 {
             if (Math.abs(det) < 1e-12) return null;
             double[] m = {-r[0], -r[1], -r[2]};
             u += det(m, b, c) / det; v += det(a, m, c) / det; s += det(a, b, m) / det;
-            if (u < 0 || u > 1 || v < 0 || v > 1 || s < 0 || u != u) return null;
+            if (u < 0 || u > 1 || v < 0 || v > 1 || s < 0 || Double.isNaN(u)) return null;
         }
         return null;
     }

@@ -179,7 +179,8 @@ class Wrap2DTest {
         assertFalse(polys.isEmpty());
         double worst = 0;
         for (int c = 0; c < best.length; c++) {
-            double x = c % r.nx() + .5, y = c / r.nx() + .5, min = Double.MAX_VALUE;
+            int row = c / r.nx();
+            double x = c % r.nx() + .5, y = row + .5, min = Double.MAX_VALUE;
             for (Wrap2D.Poly p : polys) for (int k = 0; k < p.segments(); k++) min = Math.min(min, p.distance2(k, x, y));
             double off = Math.sqrt(nearest.distance2(best[c], x, y)) - Math.sqrt(min);
             if (min <= 16 * 16) worst = Math.max(worst, off);

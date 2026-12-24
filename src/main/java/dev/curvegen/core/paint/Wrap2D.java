@@ -306,7 +306,8 @@ public final class Wrap2D {
             double[] dist = new double[n];
             for (int c = 0; c < n; c++) {
                 best[c] = -1; dist[c] = Double.MAX_VALUE;
-                double x = c % nx + .5, y = c / nx + .5;
+                int row = c / nx;
+                double x = c % nx + .5, y = row + .5;
                 for (int q = start[c]; q < start[c + 1]; q++) {
                     int segment = near[q];
                     double d = distance2(segment, x, y);
@@ -357,7 +358,8 @@ public final class Wrap2D {
             for (int c = 0; c < nx * ny; c++) {
                 if (best[c] < 0 || wanted != null && !wanted[c]) continue;
                 double limit = Math.min(dist[c], EXACT * EXACT);
-                double x = c % nx + .5 - ox, y = c / nx + .5 - oy, rad = Math.sqrt(limit);
+                int row = c / nx;
+                double x = c % nx + .5 - ox, y = row + .5 - oy, rad = Math.sqrt(limit);
                 int i0 = clamp((int) Math.floor((x - rad) / COARSE), bx), i1 = clamp((int) Math.floor((x + rad) / COARSE), bx);
                 int j0 = clamp((int) Math.floor((y - rad) / COARSE), by), j1 = clamp((int) Math.floor((y + rad) / COARSE), by);
                 for (int j = j0; j <= j1; j++)
