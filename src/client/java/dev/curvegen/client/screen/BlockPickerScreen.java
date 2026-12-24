@@ -371,13 +371,18 @@ public class BlockPickerScreen extends ControlScreen {
             toSearch();
             return search.keyPressed(key, scancode, modifiers);
         }
-        if (key == InputConstants.KEY_LEFT) moveCursor(Math.max(0, cursor - 1));
-        else if (key == InputConstants.KEY_RIGHT) moveCursor(Math.min(shown.size() - 1, cursor + 1));
-        else if (key == InputConstants.KEY_DOWN) moveCursor(Math.min(shown.size() - 1, cursor + cols));
-        else if (key == InputConstants.KEY_UP) {
-            if (cursor < cols) toSearch();
-            else moveCursor(cursor - cols);
-        } else return super.keyPressed(key, scancode, modifiers);
+        switch (key) {
+            case InputConstants.KEY_LEFT -> moveCursor(Math.max(0, cursor - 1));
+            case InputConstants.KEY_RIGHT -> moveCursor(Math.min(shown.size() - 1, cursor + 1));
+            case InputConstants.KEY_DOWN -> moveCursor(Math.min(shown.size() - 1, cursor + cols));
+            case InputConstants.KEY_UP -> {
+                if (cursor < cols) toSearch();
+                else moveCursor(cursor - cols);
+            }
+            default -> {
+                return super.keyPressed(key, scancode, modifiers);
+            }
+        }
         return true;
     }
 
