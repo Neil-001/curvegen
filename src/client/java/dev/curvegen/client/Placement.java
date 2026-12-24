@@ -96,11 +96,12 @@ public final class Placement {
         if (error.getContents() instanceof TranslatableContents t)
             return error.getSiblings().isEmpty() && replies.hidesFailure(t.getKey());
         List<Component> parts = error.getSiblings();
+        ClickEvent click = error.getStyle().getClickEvent();
         return empty(error)
                 && !parts.isEmpty()
                 && parts.get(parts.size() - 1).getContents() instanceof TranslatableContents t
                 && t.getKey().equals(CommandReplies.HERE)
-                && error.getStyle().getClickEvent() instanceof ClickEvent click
+                && click != null
                 && click.getAction() == ClickEvent.Action.SUGGEST_COMMAND
                 && click.getValue().startsWith("/setblock ")
                 && replies.hidesFailure(CommandReplies.HERE);
