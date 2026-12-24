@@ -6,7 +6,7 @@
 </div>
 
 
-Building requires JDK 21 or newer.
+Building requires JDK 21.0.8 or newer.
 
 ```
 ./gradlew build                 # builds both jars and runs the tests
