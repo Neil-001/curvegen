@@ -7,14 +7,21 @@ public final class PreviewFit {
     private int[] fitted, view;
     private Object zoomed;
 
-    public void request() { pending = true; }
+    public void request() {
+        pending = true;
+    }
 
-    public void moved() { follow = false; }
+    public void moved() {
+        follow = false;
+    }
 
     public boolean refit(int[] size, int[] room, boolean valid) {
         boolean resized = !Arrays.equals(room, view), reshaped = valid && !Arrays.equals(size, fitted);
         if (!pending && !resized && !reshaped) return false;
-        pending = false; view = room; follow = true; zoomed = null;
+        pending = false;
+        view = room;
+        follow = true;
+        zoomed = null;
         if (valid) fitted = size;
         return true;
     }

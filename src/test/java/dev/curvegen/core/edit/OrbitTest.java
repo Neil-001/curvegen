@@ -10,17 +10,26 @@ class OrbitTest {
 
     private static Orbit some() {
         Orbit o = new Orbit();
-        o.yaw = 0.7; o.pitch = 0.4; o.scale = 6; o.tx = 10; o.ty = 5; o.tz = 8; o.ox = 120; o.oy = 90;
+        o.yaw = 0.7;
+        o.pitch = 0.4;
+        o.scale = 6;
+        o.tx = 10;
+        o.ty = 5;
+        o.tz = 8;
+        o.ox = 120;
+        o.oy = 90;
         return o;
     }
 
     @Test
     void theCameraStartsSouthOfTheTargetWithEastOnTheRight() {
         Orbit o = new Orbit();
-        o.yaw = 0; o.pitch = 0; o.scale = 10;
-        assertArrayEquals(new double[]{10, 0, 0}, o.project(1, 0, 0), EPS);
-        assertArrayEquals(new double[]{0, -10, 0}, o.project(0, 1, 0), EPS);
-        assertArrayEquals(new double[]{0, 0, 1}, o.project(0, 0, -1), EPS);
+        o.yaw = 0;
+        o.pitch = 0;
+        o.scale = 10;
+        assertArrayEquals(new double[] {10, 0, 0}, o.project(1, 0, 0), EPS);
+        assertArrayEquals(new double[] {0, -10, 0}, o.project(0, 1, 0), EPS);
+        assertArrayEquals(new double[] {0, 0, 1}, o.project(0, 0, -1), EPS);
     }
 
     @Test
@@ -30,7 +39,7 @@ class OrbitTest {
         assertEquals(0, HandleMath.dot(r, u), EPS);
         assertEquals(0, HandleMath.dot(r, f), EPS);
         assertEquals(0, HandleMath.dot(u, f), EPS);
-        for (double[] v : new double[][]{r, u, f}) assertEquals(1, HandleMath.dot(v, v), EPS);
+        for (double[] v : new double[][] {r, u, f}) assertEquals(1, HandleMath.dot(v, v), EPS);
         double[] b = o.back();
         assertEquals(b[0], r[1] * u[2] - r[2] * u[1], EPS);
         assertEquals(b[1], r[2] * u[0] - r[0] * u[2], EPS);
@@ -41,7 +50,7 @@ class OrbitTest {
     void unprojectUndoesProject() {
         Orbit o = some();
         double[] s = o.project(3.5, -2, 17.25);
-        assertArrayEquals(new double[]{3.5, -2, 17.25}, o.unproject(s[0], s[1], s[2]), 1e-9);
+        assertArrayEquals(new double[] {3.5, -2, 17.25}, o.unproject(s[0], s[1], s[2]), 1e-9);
     }
 
     @Test
@@ -73,9 +82,11 @@ class OrbitTest {
     @Test
     void lookingStraightAtAnAxisPlaneDragsWithinIt() {
         Orbit o = new Orbit();
-        o.yaw = 0; o.pitch = 0; o.scale = 4;
-        double[] moved = o.drag(new double[]{1, 2, 3}, 40, -20);
-        assertArrayEquals(new double[]{10, 5, 3}, moved, EPS);
+        o.yaw = 0;
+        o.pitch = 0;
+        o.scale = 4;
+        double[] moved = o.drag(new double[] {1, 2, 3}, 40, -20);
+        assertArrayEquals(new double[] {10, 5, 3}, moved, EPS);
     }
 
     @Test
@@ -113,7 +124,7 @@ class OrbitTest {
         double[] a = o.project(1, 2, 3);
         o.pan(5, -7);
         double[] b = o.project(1, 2, 3);
-        assertArrayEquals(new double[]{a[0] + 5, a[1] - 7, a[2]}, b, EPS);
+        assertArrayEquals(new double[] {a[0] + 5, a[1] - 7, a[2]}, b, EPS);
     }
 
     @Test
@@ -122,15 +133,21 @@ class OrbitTest {
         int[] n = {30, 12, 50};
         for (double yaw = 0; yaw < 6.3; yaw += 0.37)
             for (double pitch = -1.5; pitch <= 1.5; pitch += 0.3) {
-                o.yaw = yaw; o.pitch = pitch;
+                o.yaw = yaw;
+                o.pitch = pitch;
                 o.fit(n[0], n[1], n[2], 162, 44, 421, 188, 6);
                 for (int c = 0; c < 8; c++) {
                     double[] s = o.project((c & 1) * n[0], (c >> 1 & 1) * n[1], (c >> 2) * n[2]);
-                    assertTrue(s[0] >= 162 + 6 - 1e-6 && s[0] <= 421 - 6 + 1e-6 && s[1] >= 44 + 6 - 1e-6 && s[1] <= 188 - 6 + 1e-6,
+                    assertTrue(
+                            s[0] >= 162 + 6 - 1e-6
+                                    && s[0] <= 421 - 6 + 1e-6
+                                    && s[1] >= 44 + 6 - 1e-6
+                                    && s[1] <= 188 - 6 + 1e-6,
                             "corner " + c + " at " + s[0] + ", " + s[1]);
                 }
             }
-        o.yaw = 0; o.pitch = 0;
+        o.yaw = 0;
+        o.pitch = 0;
         o.fit(n[0], n[1], n[2], 162, 44, 421, 188, 6);
         assertEquals(247.0 / 30, o.scale, 1e-9);
     }
@@ -138,12 +155,17 @@ class OrbitTest {
     @Test
     void pickingTakesThePointNearestTheCursorAndThenTheOneInFront() {
         Orbit o = new Orbit();
-        o.yaw = 0; o.pitch = 0; o.scale = 10;
-        List<double[]> pts = List.of(new double[]{0, 0, 0}, new double[]{1, 0, 0}, new double[]{1, 0, 5}, new double[]{4, 4, 0});
+        o.yaw = 0;
+        o.pitch = 0;
+        o.scale = 10;
+        List<double[]> pts =
+                List.of(new double[] {0, 0, 0}, new double[] {1, 0, 0}, new double[] {1, 0, 5}, new double[] {4, 4, 0});
         assertEquals(0, o.pick(pts, 1, 1, 6));
         assertEquals(2, o.pick(pts, 10, 0, 6), "two points drawn on the same spot: the one nearer the camera");
         assertEquals(1, o.pick(List.of(pts.get(0), pts.get(1)), 7, 0, 6), "nearest the cursor of two within reach");
-        assertEquals(0, o.pick(List.of(pts.get(0), new double[]{0.000001, 0, 128}), 0, 0, 6),
+        assertEquals(
+                0,
+                o.pick(List.of(pts.get(0), new double[] {0.000001, 0, 128}), 0, 0, 6),
                 "a point under the cursor wins even when another is much closer to the camera");
         assertEquals(-1, o.pick(pts, 25, -20, 6));
         assertEquals(3, o.pick(pts, 45, -45, 6));
@@ -154,7 +176,7 @@ class OrbitTest {
     void aCopyTimesTwoDrawsEverythingTwiceAsFarOut() {
         Orbit o = some(), big = o.times(2);
         double[] a = o.project(3, 4, 5), b = big.project(3, 4, 5);
-        assertArrayEquals(new double[]{a[0] * 2, a[1] * 2, a[2]}, b, EPS);
+        assertArrayEquals(new double[] {a[0] * 2, a[1] * 2, a[2]}, b, EPS);
         assertTrue(o.same(o.copy()));
         assertFalse(o.same(big));
     }
@@ -163,8 +185,8 @@ class OrbitTest {
     void aimingKeepsEveryPointWhereItWas() {
         Orbit o = some(), a = some();
         a.aim(3, -2, 14);
-        assertArrayEquals(new double[]{3, -2, 14}, new double[]{a.tx, a.ty, a.tz}, EPS);
-        for (double[] p : new double[][]{{0, 0, 0}, {10, 5, 8}, {-4, 7, 30}}) {
+        assertArrayEquals(new double[] {3, -2, 14}, new double[] {a.tx, a.ty, a.tz}, EPS);
+        for (double[] p : new double[][] {{0, 0, 0}, {10, 5, 8}, {-4, 7, 30}}) {
             double[] s = o.project(p[0], p[1], p[2]), t = a.project(p[0], p[1], p[2]);
             assertEquals(s[0], t[0], 1e-9);
             assertEquals(s[1], t[1], 1e-9);
@@ -176,8 +198,7 @@ class OrbitTest {
         int nx = 129, ny = 9, nz = 9, x0 = 220, y0 = 40, x1 = 420, y1 = 200;
         short[] grid = new short[nx * ny * nz];
         for (int y = 0; y < ny; y++)
-            for (int z = 0; z < nz; z++)
-                for (int x = 0; x < 4; x++) grid[(y * nz + z) * nx + x] = 1;
+            for (int z = 0; z < nz; z++) for (int x = 0; x < 4; x++) grid[(y * nz + z) * nx + x] = 1;
         Orbit o = new Orbit();
         o.fit(nx, ny, nz, x0, y0, x1, y1, 6);
         o.tighten(grid, nx, ny, nz, 0, 0, List.of(), 0, null, x0, y0, x1, y1);
@@ -196,11 +217,10 @@ class OrbitTest {
     void aFreshFitAndZoomFollowsBlocksThatMovedWithinTheGrid() {
         int nx = 129, ny = 9, nz = 9, x0 = 220, y0 = 40, x1 = 420, y1 = 200;
         Orbit o = new Orbit();
-        for (int from : new int[]{0, 125}) {
+        for (int from : new int[] {0, 125}) {
             short[] grid = new short[nx * ny * nz];
             for (int y = 0; y < ny; y++)
-                for (int z = 0; z < nz; z++)
-                    for (int x = from; x < from + 4; x++) grid[(y * nz + z) * nx + x] = 1;
+                for (int z = 0; z < nz; z++) for (int x = from; x < from + 4; x++) grid[(y * nz + z) * nx + x] = 1;
             o.fit(nx, ny, nz, x0, y0, x1, y1, 6);
             o.tighten(grid, nx, ny, nz, 0, 0, List.of(), 0, null, x0, y0, x1, y1);
             assertEquals(from + 2, o.tx, EPS);

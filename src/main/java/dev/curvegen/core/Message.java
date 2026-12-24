@@ -6,6 +6,7 @@ import java.util.Objects;
 
 public record Message(String key, List<Object> args) implements Serializable {
     private static final long serialVersionUID = 1L;
+
     public Message {
         Objects.requireNonNull(key);
         args = List.copyOf(args);

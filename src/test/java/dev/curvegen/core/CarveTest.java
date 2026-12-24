@@ -1,8 +1,8 @@
 package dev.curvegen.core;
 
-import org.junit.jupiter.api.Test;
-
 import static org.junit.jupiter.api.Assertions.*;
+
+import org.junit.jupiter.api.Test;
 
 class CarveTest {
     @Test
@@ -23,7 +23,12 @@ class CarveTest {
     void equationCarvesTheOtherSide() {
         ShapeSettings s = new ShapeSettings();
         s.gen = ShapeSettings.Gen.EQUATION;
-        s.src = "y = 9 - x^2/4"; s.xmin = "-6"; s.xmax = "6"; s.ymin = "0"; s.ymax = "9"; s.qW = 24;
+        s.src = "y = 9 - x^2/4";
+        s.xmin = "-6";
+        s.xmax = "6";
+        s.ymin = "0";
+        s.ymax = "9";
+        s.qW = 24;
         s.qMode = ShapeSettings.EqMode.UNDER;
         Solver.Result r = Solver.run(s);
         boolean[] cv = r.target().carve;

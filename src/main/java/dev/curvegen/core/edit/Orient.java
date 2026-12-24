@@ -8,27 +8,50 @@ public record Orient(int x, int y, int z) {
 
     public Orient {
         if (worldAxis(x) == worldAxis(y) || worldAxis(x) == worldAxis(z) || worldAxis(y) == worldAxis(z))
-            throw new IllegalArgumentException(Message.of("curvegen.diagnostic.perpendicular_axes", x, y, z).toString());
+            throw new IllegalArgumentException(Message.of("curvegen.diagnostic.perpendicular_axes", x, y, z)
+                    .toString());
     }
 
-    public static int worldAxis(int dir) { return dir < 2 ? 1 : dir < 4 ? 2 : 0; }
-    public static int sign(int dir) { return (dir & 1) == 1 ? 1 : -1; }
-    public static int opposite(int dir) { return dir ^ 1; }
-    public static int clockwise(int dir) { return CLOCKWISE[dir]; }
-    public static int direction(int worldAxis, boolean positive) { return (worldAxis == 0 ? 4 : worldAxis == 1 ? 0 : 2) + (positive ? 1 : 0); }
+    public static int worldAxis(int dir) {
+        return dir < 2 ? 1 : dir < 4 ? 2 : 0;
+    }
 
-    public static Orient facing(int forward) { return new Orient(clockwise(forward), UP, forward); }
+    public static int sign(int dir) {
+        return (dir & 1) == 1 ? 1 : -1;
+    }
 
-    public int dir(int ownAxis) { return ownAxis == 0 ? x : ownAxis == 1 ? y : z; }
+    public static int opposite(int dir) {
+        return dir ^ 1;
+    }
+
+    public static int clockwise(int dir) {
+        return CLOCKWISE[dir];
+    }
+
+    public static int direction(int worldAxis, boolean positive) {
+        return (worldAxis == 0 ? 4 : worldAxis == 1 ? 0 : 2) + (positive ? 1 : 0);
+    }
+
+    public static Orient facing(int forward) {
+        return new Orient(clockwise(forward), UP, forward);
+    }
+
+    public int dir(int ownAxis) {
+        return ownAxis == 0 ? x : ownAxis == 1 ? y : z;
+    }
 
     public int ownAxis(int worldAxis) {
         for (int a = 0; a < 3; a++) if (worldAxis(dir(a)) == worldAxis) return a;
         throw new IllegalStateException();
     }
 
-    private Orient map(java.util.function.IntUnaryOperator f) { return new Orient(f.applyAsInt(x), f.applyAsInt(y), f.applyAsInt(z)); }
+    private Orient map(java.util.function.IntUnaryOperator f) {
+        return new Orient(f.applyAsInt(x), f.applyAsInt(y), f.applyAsInt(z));
+    }
 
-    public Orient turn() { return map(Orient::clockwise); }
+    public Orient turn() {
+        return map(Orient::clockwise);
+    }
 
     public Orient tip(int forward) {
         int back = opposite(forward);

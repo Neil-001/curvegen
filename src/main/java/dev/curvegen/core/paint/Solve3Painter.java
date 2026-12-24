@@ -21,20 +21,31 @@ public final class Solve3Painter {
     private Wrap3 last;
 
     public Solve3Painter(Solver3.Result result, Shape3 own, Orient orient) {
-        this.result = result; this.own = own; this.orient = orient;
+        this.result = result;
+        this.own = own;
+        this.orient = orient;
     }
 
     public synchronized boolean wraps() {
-        if (!wrapped) { wrapping = own.error() == null ? own.wrapping() : null; wrapped = true; }
+        if (!wrapped) {
+            wrapping = own.error() == null ? own.wrapping() : null;
+            wrapped = true;
+        }
         return wrapping != null;
     }
 
     public Done paint(Paint paint, boolean fullConnects, Catalog catalog) {
         if (!paint.on() || own.error() != null) return null;
-        if (paint.source == Paint.Source.MIX) return new Done(Painter3.mix(result, own, orient, paint, fullConnects, catalog), -1, -1, result);
+        if (paint.source == Paint.Source.MIX)
+            return new Done(Painter3.mix(result, own, orient, paint, fullConnects, catalog), -1, -1, result);
         if (paint.source == Paint.Source.GRADIENT) {
             boolean along = paint.flowFor(wraps()) == Paint.Flow.ALONG || paint.flowFor(wraps()) == Paint.Flow.ACROSS;
-            return new Done(Painter3.gradient(result, own, orient, along ? wrap(Mapping.WRAP) : null, paint, fullConnects, catalog), -1, -1, result);
+            return new Done(
+                    Painter3.gradient(
+                            result, own, orient, along ? wrap(Mapping.WRAP) : null, paint, fullConnects, catalog),
+                    -1,
+                    -1,
+                    result);
         }
         Wrap3 w = wrap(paint.mappingFor(wraps()));
         Painted p = Painter3.paint(result, w, paint, fullConnects, catalog);
@@ -45,10 +56,15 @@ public final class Solve3Painter {
         for (int c = 0, k = 0, o = 0; c < grid.length; c++) {
             if (grid[c] == Pieces3.AIR) continue;
             int e = p.slots()[k++];
-            if (e == Painted.OPEN) gone.set(c); else slots[o++] = e;
+            if (e == Painted.OPEN) gone.set(c);
+            else slots[o++] = e;
         }
         Solver3.Result settled = Solver3.settle(result, gone, fullConnects, () -> false);
-        return new Done(new Painted(slots, 1, p.blocks(), p.quarters(), p.why(), p.counts(), p.open(), null), w.right, w.up, settled);
+        return new Done(
+                new Painted(slots, 1, p.blocks(), p.quarters(), p.why(), p.counts(), p.open(), null),
+                w.right,
+                w.up,
+                settled);
     }
 
     private synchronized Wrap3 wrap(Mapping m) {

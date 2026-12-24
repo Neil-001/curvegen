@@ -13,7 +13,9 @@ import org.junit.jupiter.api.Test;
 class Paint3Timing {
     static ShapeSettings hollowBall(int size) {
         ShapeSettings s = new ShapeSettings();
-        s.gen = Gen.ELLIPSOID; s.e3W = s.e3D = size; s.e3H = size;
+        s.gen = Gen.ELLIPSOID;
+        s.e3W = s.e3D = size;
+        s.e3H = size;
         s.paint.source = Paint.Source.PATTERN;
         s.paint.pattern = Patterns.MOSSY_MIX;
         return s;
@@ -35,40 +37,55 @@ class Paint3Timing {
         Shape3 own = Shape3.of(s);
         Solver3.Result r = Solver3.run(s);
         Orient o = new Orient(Orient.EAST, Orient.UP, Orient.SOUTH);
-        for (Mapping m : new Mapping[]{Mapping.WRAP, Mapping.ABOVE}) {
+        for (Mapping m : new Mapping[] {Mapping.WRAP, Mapping.ABOVE}) {
             if (m == Mapping.WRAP && own.wrapping() == null) continue;
             long t = System.nanoTime();
             Wrap3 w = Wrap3.of(r, own, o, m);
             double place = (System.nanoTime() - t) / 1e6;
             millis(r, w, s, TestWorld.catalog());
-            System.out.printf("%-40s %-5s %8d blocks: placing %7.1f ms, each repaint %6.2f ms%n", what, m, w.blocks(), place, millis(r, w, s, TestWorld.catalog()));
+            System.out.printf(
+                    "%-40s %-5s %8d blocks: placing %7.1f ms, each repaint %6.2f ms%n",
+                    what, m, w.blocks(), place, millis(r, w, s, TestWorld.catalog()));
         }
     }
 
     @Test
     @Disabled("prints timings; asserts nothing")
     void timings() {
-        for (int size : new int[]{64, 128, 256}) time("hollow ball, " + size + " across", hollowBall(size));
+        for (int size : new int[] {64, 128, 256}) time("hollow ball, " + size + " across", hollowBall(size));
         ShapeSettings s = hollowBall(128);
         s.e3Mode = ShapeSettings.EllipseMode.FILLED;
         time("filled ball, 128 across", s);
         s = hollowBall(64);
-        s.gen = Gen.TORUS; s.tRing = s.tW = s.tD = 128; s.tTube = s.tH = 32; s.tHollow = true;
+        s.gen = Gen.TORUS;
+        s.tRing = s.tW = s.tD = 128;
+        s.tTube = s.tH = 32;
+        s.tHollow = true;
         time("hollow torus, 128 across", s);
         s.tHollow = false;
         time("solid torus, 128 across", s);
         s = hollowBall(64);
-        s.gen = Gen.BEZIER3; s.b3W = s.b3D = 128; s.b3H = 64; s.b3T = 9;
+        s.gen = Gen.BEZIER3;
+        s.b3W = s.b3D = 128;
+        s.b3H = 64;
+        s.b3T = 9;
         s.pts3.clear();
-        s.pts3.add(new double[]{0, 0, 0}); s.pts3.add(new double[]{40, 64, 128}); s.pts3.add(new double[]{128, 0, 40}); s.pts3.add(new double[]{128, 64, 128});
+        s.pts3.add(new double[] {0, 0, 0});
+        s.pts3.add(new double[] {40, 64, 128});
+        s.pts3.add(new double[] {128, 0, 40});
+        s.pts3.add(new double[] {128, 64, 128});
         time("3D curve 9 thick, 128 across", s);
         s = hollowBall(64);
-        s.gen = Gen.SURFACE; s.sW = s.sD = 128; s.sH = 32; s.sT = 2;
+        s.gen = Gen.SURFACE;
+        s.sW = s.sD = 128;
+        s.sH = 32;
+        s.sT = 2;
         s.sPts.clear();
-        for (int k = 0; k < 16; k++) s.sPts.add(new double[]{k % 4 * 128 / 3.0, (k * 7) % 4 * 8, k / 4 * 128 / 3.0});
+        for (int k = 0; k < 16; k++) s.sPts.add(new double[] {k % 4 * 128 / 3.0, (k * 7) % 4 * 8, k / 4 * 128 / 3.0});
         time("surface 2 thick, 128 across", s);
         s = hollowBall(64);
-        s.gen = Gen.EQUATION3; s.q3W = 128;
+        s.gen = Gen.EQUATION3;
+        s.q3W = 128;
         time("3D equation, 128 across", s);
     }
 
@@ -77,7 +94,7 @@ class Paint3Timing {
     void holeTimings() {
         ShapeSettings filled = hollowBall(128);
         filled.e3Mode = ShapeSettings.EllipseMode.FILLED;
-        for (ShapeSettings s : new ShapeSettings[]{hollowBall(64), hollowBall(128), hollowBall(256), filled}) {
+        for (ShapeSettings s : new ShapeSettings[] {hollowBall(64), hollowBall(128), hollowBall(256), filled}) {
             s.paint.pattern = Patterns.LATTICE;
             s.paint.empty = Paint.Empty.OPEN;
             Shape3 own = Shape3.of(s);
@@ -97,8 +114,14 @@ class Paint3Timing {
             }
             Arrays.sort(paint);
             Arrays.sort(faces);
-            System.out.printf("%s %d across: %d blocks, %d open: repaint and settle %6.1f ms, faces %6.1f ms%n", s.e3Mode, s.e3W,
-                    d.painted().slots().length + d.painted().open(), d.painted().open(), paint[4] / 1e6, faces[4] / 1e6);
+            System.out.printf(
+                    "%s %d across: %d blocks, %d open: repaint and settle %6.1f ms, faces %6.1f ms%n",
+                    s.e3Mode,
+                    s.e3W,
+                    d.painted().slots().length + d.painted().open(),
+                    d.painted().open(),
+                    paint[4] / 1e6,
+                    faces[4] / 1e6);
         }
     }
 }

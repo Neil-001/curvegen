@@ -1,13 +1,15 @@
 package dev.curvegen.core;
 
-import org.junit.jupiter.api.Test;
-
 import static org.junit.jupiter.api.Assertions.*;
+
+import org.junit.jupiter.api.Test;
 
 class SolverRegressionTest {
     private static final double EPS = 1e-3;
 
-    private static double err(ShapeSettings s) { return Solver.run(s).err(); }
+    private static double err(ShapeSettings s) {
+        return Solver.run(s).err();
+    }
 
     @Test
     void uprightEllipses() {
@@ -59,7 +61,8 @@ class SolverRegressionTest {
     @Test
     void shelves() {
         ShapeSettings s = new ShapeSettings();
-        double[] upright = {8.2813, 8.2031, 18.3906, 15.5000, 18.1094}, flat = {12.5625, 12.5625, 22.7500, 21.5469, 24.3906};
+        double[] upright = {8.2813, 8.2031, 18.3906, 15.5000, 18.1094},
+                flat = {12.5625, 12.5625, 22.7500, 21.5469, 24.3906};
         ShapeSettings.EllipseMode[] modes = ShapeSettings.EllipseMode.values();
         for (int k = 0; k < modes.length; k++) {
             s.eMode = modes[k];
@@ -68,21 +71,28 @@ class SolverRegressionTest {
             s.floor = true;
             assertEquals(flat[k], err(s), EPS, "flat " + modes[k]);
         }
-        s.floor = false; s.eMode = ShapeSettings.EllipseMode.OUTWARDS;
+        s.floor = false;
+        s.eMode = ShapeSettings.EllipseMode.OUTWARDS;
         int[] counts = Solver.run(s).counts();
         assertTrue(counts[Pieces.SH_L] > 0 && counts[Pieces.SH_L] == counts[Pieces.SH_R], "upright shelves");
-        s.floor = true; s.eMode = ShapeSettings.EllipseMode.FILLED;
+        s.floor = true;
+        s.eMode = ShapeSettings.EllipseMode.FILLED;
         counts = Solver.run(s).counts();
-        assertTrue(counts[Pieces.F_SH_L] > 0 && counts[Pieces.F_SH_L] == counts[Pieces.F_SH_R], "flat shelves, left and right");
-        assertTrue(counts[Pieces.F_SH_U] > 0 && counts[Pieces.F_SH_U] == counts[Pieces.F_SH_D], "flat shelves, top and bottom");
+        assertTrue(
+                counts[Pieces.F_SH_L] > 0 && counts[Pieces.F_SH_L] == counts[Pieces.F_SH_R],
+                "flat shelves, left and right");
+        assertTrue(
+                counts[Pieces.F_SH_U] > 0 && counts[Pieces.F_SH_U] == counts[Pieces.F_SH_D],
+                "flat shelves, top and bottom");
     }
 
     @Test
     void ellipsesAreMirrorSymmetric() {
         ShapeSettings s = new ShapeSettings();
-        for (boolean floor : new boolean[]{false, true})
+        for (boolean floor : new boolean[] {false, true})
             for (ShapeSettings.EllipseMode m : ShapeSettings.EllipseMode.values()) {
-                s.floor = floor; s.eMode = m;
+                s.floor = floor;
+                s.eMode = m;
                 Solver.Result r = Solver.run(s);
                 for (int j = 0; j < r.ny(); j++)
                     for (int i = 0; i < r.nx(); i++) {
@@ -96,17 +106,23 @@ class SolverRegressionTest {
     @Test
     void thinEllipsesKeepNoHiddenBlocks() {
         ShapeSettings s = new ShapeSettings();
-        for (int w : new int[]{7, 19, 31, 64})
-            for (int h : new int[]{5, 13, 19, 40}) {
-                s.eW = w; s.eH = h;
+        for (int w : new int[] {7, 19, 31, 64})
+            for (int h : new int[] {5, 13, 19, 40}) {
+                s.eW = w;
+                s.eH = h;
                 Solver.Result r = Solver.run(s);
                 int nx = r.nx(), ny = r.ny();
                 for (int j = 1; j < ny - 1; j++)
                     for (int i = 1; i < nx - 1; i++) {
                         if (r.at(i, j) != Pieces.FULL) continue;
                         int below = r.at(i, j - 1), left = r.at(i - 1, j), right = r.at(i + 1, j);
-                        boolean needed = Pieces.isConnector(left) || Pieces.isConnector(right) || Pieces.FAMILY[below] == Pieces.Family.WALL;
-                        boolean hidden = Pieces.EDGE[r.at(i, j + 1)][0] && Pieces.EDGE[below][1] && Pieces.EDGE[left][3] && Pieces.EDGE[right][2];
+                        boolean needed = Pieces.isConnector(left)
+                                || Pieces.isConnector(right)
+                                || Pieces.FAMILY[below] == Pieces.Family.WALL;
+                        boolean hidden = Pieces.EDGE[r.at(i, j + 1)][0]
+                                && Pieces.EDGE[below][1]
+                                && Pieces.EDGE[left][3]
+                                && Pieces.EDGE[right][2];
                         assertFalse(hidden && !needed, w + "x" + h + " hidden block at " + i + "," + j);
                     }
             }
@@ -115,22 +131,32 @@ class SolverRegressionTest {
     @Test
     void thinEllipsesMirrorTopToBottomWithoutFullLookingConnectors() {
         boolean[][] pieceSets = {
-                {true, true, true, true, true, true}, {false, false, false, false, false, true},
-                {false, false, false, false, true, true}, {true, false, true, true, true, true}};
+            {true, true, true, true, true, true}, {false, false, false, false, false, true},
+            {false, false, false, false, true, true}, {true, false, true, true, true, true}
+        };
         int walls = 0;
         for (boolean[] set : pieceSets)
-            for (boolean fullConnects : new boolean[]{true, false})
-                for (int depth : new int[]{1, 3})
+            for (boolean fullConnects : new boolean[] {true, false})
+                for (int depth : new int[] {1, 3})
                     for (int w = 3; w <= 64; w += 2)
-                        for (int h : new int[]{3, 4, 5, 13, 19, 40}) {
+                        for (int h : new int[] {3, 4, 5, 13, 19, 40}) {
                             ShapeSettings s = new ShapeSettings();
-                            s.slab = set[0]; s.stair = set[1]; s.trap = set[2]; s.fence = set[3]; s.pane = set[4]; s.wall = set[5];
-                            s.fullConnects = fullConnects; s.depth = depth; s.eW = w; s.eH = h;
+                            s.slab = set[0];
+                            s.stair = set[1];
+                            s.trap = set[2];
+                            s.fence = set[3];
+                            s.pane = set[4];
+                            s.wall = set[5];
+                            s.fullConnects = fullConnects;
+                            s.depth = depth;
+                            s.eW = w;
+                            s.eH = h;
                             Solver.Result r = Solver.run(s);
                             for (int j = 0; j < r.ny(); j++)
                                 for (int i = 0; i < r.nx(); i++) {
                                     int p = r.at(i, j);
-                                    String where = w + "x" + h + " depth " + depth + " at " + i + "," + j + ": " + Pieces.NAME[p];
+                                    String where = w + "x" + h + " depth " + depth + " at " + i + "," + j + ": "
+                                            + Pieces.NAME[p];
                                     assertFalse(Pieces.isConnector(p) && Pieces.PIXELS[p] == 256, where);
                                     assertEquals(Pieces.FAMILY[p], Pieces.FAMILY[r.at(i, r.ny() - 1 - j)], where);
                                     if (Pieces.FAMILY[p] == Pieces.Family.WALL) walls++;
@@ -151,14 +177,24 @@ class SolverRegressionTest {
     void asymptotesAndUndefinedRegions() {
         ShapeSettings s = new ShapeSettings();
         s.gen = ShapeSettings.Gen.EQUATION;
-        s.src = "y = tan(x)"; s.xmin = "-4"; s.xmax = "4"; s.ymin = "-4"; s.ymax = "4"; s.qW = 32;
+        s.src = "y = tan(x)";
+        s.xmin = "-4";
+        s.xmax = "4";
+        s.ymin = "-4";
+        s.ymax = "4";
+        s.qW = 32;
         Solver.Result r = Solver.run(s);
         int col = (int) Math.floor((Math.PI / 2 + 4) / 8 * 32);
         int filled = 0;
         for (int j = 0; j < r.ny(); j++) if (r.at(col, j) != Pieces.EMPTY) filled++;
         assertTrue(filled <= 4, "asymptote column has " + filled + " pieces");
 
-        s.src = "y = sqrt(x)"; s.xmin = "-2"; s.xmax = "6"; s.ymin = "-1"; s.ymax = "3"; s.qMode = ShapeSettings.EqMode.UNDER;
+        s.src = "y = sqrt(x)";
+        s.xmin = "-2";
+        s.xmax = "6";
+        s.ymin = "-1";
+        s.ymax = "3";
+        s.qMode = ShapeSettings.EqMode.UNDER;
         r = Solver.run(s);
         int negCols = (int) Math.floor(2.0 / 8 * r.nx()) - 1;
         for (int j = 0; j < r.ny(); j++)

@@ -1,15 +1,16 @@
 package dev.curvegen.core;
 
-import org.junit.jupiter.api.Test;
-
-import java.util.HashSet;
-import java.util.Set;
-
 import static dev.curvegen.core.Pieces3.*;
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.util.HashSet;
+import java.util.Set;
+import org.junit.jupiter.api.Test;
+
 class Pieces3Test {
-    private static int[] b(int x0, int y0, int z0, int x1, int y1, int z1) { return new int[]{x0, y0, z0, x1, y1, z1}; }
+    private static int[] b(int x0, int y0, int z0, int x1, int y1, int z1) {
+        return new int[] {x0, y0, z0, x1, y1, z1};
+    }
 
     private static void same(int state, int[]... boxes) {
         assertArrayEquals(voxels(boxes), voxels(state), name(state));
@@ -100,10 +101,13 @@ class Pieces3Test {
                     for (int x = 0; x < 16; x++) {
                         boolean here = v[(y * 16 + z) * 16 + x];
                         assertEquals(here, mx[(y * 16 + z) * 16 + 15 - x], name(s) + " in x");
-                        if (!isConnector(s) || FAMILY[s] == Pieces.Family.PANE) assertEquals(here, my[((15 - y) * 16 + z) * 16 + x], name(s) + " in y");
+                        if (!isConnector(s) || FAMILY[s] == Pieces.Family.PANE)
+                            assertEquals(here, my[((15 - y) * 16 + z) * 16 + x], name(s) + " in y");
                         assertEquals(here, mz[(y * 16 + 15 - z) * 16 + x], name(s) + " in z");
                     }
-            assertEquals(s, MX[MX[s]]); assertEquals(s, MY[MY[s]]); assertEquals(s, MZ[MZ[s]]);
+            assertEquals(s, MX[MX[s]]);
+            assertEquals(s, MY[MY[s]]);
+            assertEquals(s, MZ[MZ[s]]);
             assertEquals(FAMILY[s], FAMILY[MX[s]]);
         }
     }
@@ -124,21 +128,21 @@ class Pieces3Test {
         assertEquals("north=false,east=true,south=true,west=false", props(PANE + 2 + 4));
         assertEquals("north=none,east=low,south=tall,west=none,up=true", props(wall(0, 1, 2, 0, true)));
         int w = wall(2, 0, 1, 2, false);
-        assertArrayEquals(new int[]{2, 0, 1, 2}, new int[]{side(w, N), side(w, E), side(w, S), side(w, W)});
+        assertArrayEquals(new int[] {2, 0, 1, 2}, new int[] {side(w, N), side(w, E), side(w, S), side(w, W)});
         assertFalse(up(w));
         assertTrue(up(WALL_POST));
     }
 
     @Test
     void fullFacesAndWhatAWallBelowFeels() {
-        assertArrayEquals(new boolean[]{true, true, true, true, true, true}, FACE[FULL]);
-        assertArrayEquals(new boolean[]{false, false, false, false, true, false}, FACE[SLAB_B]);
-        assertArrayEquals(new boolean[]{true, false, false, false, true, false}, FACE[stair(0, N, STRAIGHT)]);
-        assertArrayEquals(new boolean[]{true, false, false, true, true, false}, FACE[stair(0, N, INNER_LEFT)]);
-        assertArrayEquals(new boolean[]{false, false, false, false, true, false}, FACE[stair(0, N, OUTER_LEFT)]);
-        assertArrayEquals(new boolean[]{false, false, true, false, false, false}, FACE[TRAP_OPEN + N]);
-        assertArrayEquals(new boolean[]{false, false, true, false, false, false}, FACE[SHELF + N]);
-        assertArrayEquals(new boolean[]{false, false, false, false, true, false}, FACE[TRAP_B]);
+        assertArrayEquals(new boolean[] {true, true, true, true, true, true}, FACE[FULL]);
+        assertArrayEquals(new boolean[] {false, false, false, false, true, false}, FACE[SLAB_B]);
+        assertArrayEquals(new boolean[] {true, false, false, false, true, false}, FACE[stair(0, N, STRAIGHT)]);
+        assertArrayEquals(new boolean[] {true, false, false, true, true, false}, FACE[stair(0, N, INNER_LEFT)]);
+        assertArrayEquals(new boolean[] {false, false, false, false, true, false}, FACE[stair(0, N, OUTER_LEFT)]);
+        assertArrayEquals(new boolean[] {false, false, true, false, false, false}, FACE[TRAP_OPEN + N]);
+        assertArrayEquals(new boolean[] {false, false, true, false, false, false}, FACE[SHELF + N]);
+        assertArrayEquals(new boolean[] {false, false, false, false, true, false}, FACE[TRAP_B]);
         for (int s = FENCE; s < COUNT; s++) assertArrayEquals(new boolean[6], FACE[s], name(s));
         for (int s = CHAIN; s < FENCE; s++) assertArrayEquals(new boolean[6], FACE[s], name(s));
 

@@ -3,11 +3,17 @@ package dev.curvegen.core;
 public final class LastPlacement<T> {
     private T placed, undone;
 
-    public void placed(T placement) { placed = placement; undone = null; }
+    public void placed(T placement) {
+        placed = placement;
+        undone = null;
+    }
 
     public T undo() {
         T p = placed;
-        if (p != null) { undone = p; placed = null; }
+        if (p != null) {
+            undone = p;
+            placed = null;
+        }
         return p;
     }
 

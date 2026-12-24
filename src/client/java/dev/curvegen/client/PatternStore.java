@@ -26,7 +26,8 @@ public final class PatternStore {
     private PatternStore() {}
 
     private static final int FORMAT_VERSION = 1;
-    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
+    private static final Gson GSON =
+            new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
 
     public static final class Saved {
         public Pattern pattern;
@@ -34,16 +35,24 @@ public final class PatternStore {
         public long saved;
         private Path file;
 
-        public String name() { return shownName(pattern); }
+        public String name() {
+            return shownName(pattern);
+        }
     }
 
     private static List<Saved> all;
 
-    public static String shownName(Pattern p) { return shownName(p.name); }
+    public static String shownName(Pattern p) {
+        return shownName(p.name);
+    }
 
-    public static String shownName(String name) { return name.startsWith(Pattern.BUNDLED) ? tr(name) : name; }
+    public static String shownName(String name) {
+        return name.startsWith(Pattern.BUNDLED) ? tr(name) : name;
+    }
 
-    private static Path dir() { return CurveGenClient.platform.configDir().resolve("curvegen").resolve("patterns"); }
+    private static Path dir() {
+        return CurveGenClient.platform.configDir().resolve("curvegen").resolve("patterns");
+    }
 
     private static List<Saved> all() {
         if (all != null) return all;
@@ -62,7 +71,9 @@ public final class PatternStore {
         }
         List<Path> files;
         try (Stream<Path> s = Files.list(dir)) {
-            files = s.filter(f -> f.getFileName().toString().endsWith(".json")).sorted().toList();
+            files = s.filter(f -> f.getFileName().toString().endsWith(".json"))
+                    .sorted()
+                    .toList();
         } catch (IOException e) {
             dev.curvegen.CurveGen.LOGGER.warn(tr("curvegen.log.patterns_list"), e);
             return all;
@@ -71,13 +82,15 @@ public final class PatternStore {
             try {
                 Saved s = read(Files.readString(f));
                 if (s == null) {
-                    dev.curvegen.CurveGen.LOGGER.warn(tr("curvegen.log.pattern_invalid", f.getFileName().toString()));
+                    dev.curvegen.CurveGen.LOGGER.warn(
+                            tr("curvegen.log.pattern_invalid", f.getFileName().toString()));
                     continue;
                 }
                 s.file = f;
                 all.add(s);
             } catch (IOException e) {
-                dev.curvegen.CurveGen.LOGGER.warn(tr("curvegen.log.pattern_read", f.getFileName().toString()), e);
+                dev.curvegen.CurveGen.LOGGER.warn(
+                        tr("curvegen.log.pattern_read", f.getFileName().toString()), e);
             }
         }
         return all;
@@ -89,14 +102,20 @@ public final class PatternStore {
             if (!root.isJsonObject()) return null;
             JsonObject o = root.getAsJsonObject();
             Map<String, String> d = new LinkedHashMap<>();
-            for (var e : o.entrySet()) if (e.getValue().isJsonPrimitive()) d.put(e.getKey(), e.getValue().getAsString());
+            for (var e : o.entrySet())
+                if (e.getValue().isJsonPrimitive())
+                    d.put(e.getKey(), e.getValue().getAsString());
             if (d.containsKey("version") && Integer.parseInt(d.get("version").trim()) > FORMAT_VERSION) return null;
             Pattern p = Pattern.decode(d);
             if (p == null) return null;
             Saved s = new Saved();
             s.pattern = p;
             s.pinned = Boolean.parseBoolean(d.get("pinned"));
-            try { s.saved = Long.parseLong(d.getOrDefault("saved", "0").trim()); } catch (NumberFormatException _) { s.saved = 0; }
+            try {
+                s.saved = Long.parseLong(d.getOrDefault("saved", "0").trim());
+            } catch (NumberFormatException _) {
+                s.saved = 0;
+            }
             return s;
         } catch (RuntimeException _) {
             return null;
@@ -123,11 +142,16 @@ public final class PatternStore {
         return null;
     }
 
-    public static String unique(String name) { return PatternNames.unique(name, n -> find(n) != null); }
+    public static String unique(String name) {
+        return PatternNames.unique(name, n -> find(n) != null);
+    }
 
     public static Saved save(Pattern p) {
         Saved s = find(p.name);
-        if (s == null) { s = new Saved(); all().add(s); }
+        if (s == null) {
+            s = new Saved();
+            all().add(s);
+        }
         s.pattern = p;
         s.saved = System.currentTimeMillis();
         write(s);
@@ -140,7 +164,10 @@ public final class PatternStore {
         write(s);
     }
 
-    public static void togglePin(Saved s) { s.pinned = !s.pinned; write(s); }
+    public static void togglePin(Saved s) {
+        s.pinned = !s.pinned;
+        write(s);
+    }
 
     public static void delete(Saved s) {
         all().remove(s);
@@ -148,7 +175,8 @@ public final class PatternStore {
         try {
             Files.deleteIfExists(s.file);
         } catch (IOException e) {
-            dev.curvegen.CurveGen.LOGGER.warn(tr("curvegen.log.pattern_delete", s.file.getFileName().toString()), e);
+            dev.curvegen.CurveGen.LOGGER.warn(
+                    tr("curvegen.log.pattern_delete", s.file.getFileName().toString()), e);
         }
     }
 

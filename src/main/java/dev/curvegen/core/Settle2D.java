@@ -10,9 +10,13 @@ public final class Settle2D {
     private final Solver.Result r;
     private final short[] states;
 
-    private Settle2D(Solver.Result r, short[] states) { this.r = r; this.states = states; }
+    private Settle2D(Solver.Result r, short[] states) {
+        this.r = r;
+        this.states = states;
+    }
 
-    public static Settle2D of(Solver.Result r, int depth, BitSet gone, boolean fullConnects, BooleanSupplier cancelled) {
+    public static Settle2D of(
+            Solver.Result r, int depth, BitSet gone, boolean fullConnects, BooleanSupplier cancelled) {
         int nx = r.nx(), ny = r.ny(), d = Math.max(1, depth), n = nx * ny;
         boolean floor = r.floor();
         int sz = floor ? ny : d;
@@ -28,7 +32,8 @@ public final class Settle2D {
         short[] states = new short[d * n];
         for (int k = 0; k < d; k++)
             for (int j = 0; j < ny; j++)
-                for (int i = 0; i < nx; i++) states[(k * ny + j) * nx + i] = settled.grid()[cell(i, j, k, nx, ny, sz, floor)];
+                for (int i = 0; i < nx; i++)
+                    states[(k * ny + j) * nx + i] = settled.grid()[cell(i, j, k, nx, ny, sz, floor)];
         return new Settle2D(r, states);
     }
 
@@ -63,7 +68,8 @@ public final class Settle2D {
             return Solver3.settleAll(layout(r, d), new BitSet(), fullConnects, cancelled);
         short[] grid = new short[nx * (floor ? d * ny : ny * d)];
         if (floor) {
-            for (int k = 0; k < d; k++) System.arraycopy(small, Math.max(0, k - (d - few)) * level, grid, k * level, level);
+            for (int k = 0; k < d; k++)
+                System.arraycopy(small, Math.max(0, k - (d - few)) * level, grid, k * level, level);
         } else {
             for (int j = 0; j < ny; j++)
                 for (int k = 0; k < d; k++) {
@@ -119,20 +125,29 @@ public final class Settle2D {
         };
     }
 
-    int state(int i, int j, int k) { return states[(k * r.ny() + j) * r.nx() + i]; }
+    int state(int i, int j, int k) {
+        return states[(k * r.ny() + j) * r.nx() + i];
+    }
 
-    public boolean filled(int i, int j, int k) { return states[(k * r.ny() + j) * r.nx() + i] != Pieces3.AIR; }
+    public boolean filled(int i, int j, int k) {
+        return states[(k * r.ny() + j) * r.nx() + i] != Pieces3.AIR;
+    }
 
     public int joints(int i, int j, int k) {
         int s = states[(k * r.ny() + j) * r.nx() + i];
         if (!Pieces3.isConnector(s)) return 0;
         boolean floor = r.floor();
         int front = floor ? Pieces3.N : Pieces3.S, back = floor ? Pieces3.S : Pieces3.N;
-        return Pieces3.side(s, Pieces3.W) << LEFT | Pieces3.side(s, Pieces3.E) << RIGHT | Pieces3.side(s, front) << FRONT
-                | Pieces3.side(s, back) << BACK | (Pieces3.up(s) ? POST : 0);
+        return Pieces3.side(s, Pieces3.W) << LEFT
+                | Pieces3.side(s, Pieces3.E) << RIGHT
+                | Pieces3.side(s, front) << FRONT
+                | Pieces3.side(s, back) << BACK
+                | (Pieces3.up(s) ? POST : 0);
     }
 
-    public static int side(int joints, int side) { return joints >> side & 3; }
+    public static int side(int joints, int side) {
+        return joints >> side & 3;
+    }
 
     public int piece(int i, int j, int k) {
         int p = r.at(i, j);
@@ -140,7 +155,10 @@ public final class Settle2D {
         if (!Pieces.isConnector(p)) return p;
         int jt = joints(i, j, k), l = side(jt, LEFT), rr = side(jt, RIGHT);
         if (r.floor()) {
-            int bits = (l > 0 ? Pieces.LEFT : 0) | (rr > 0 ? Pieces.RIGHT : 0) | (side(jt, FRONT) > 0 ? Pieces.TOP : 0) | (side(jt, BACK) > 0 ? Pieces.BOTTOM_SIDE : 0);
+            int bits = (l > 0 ? Pieces.LEFT : 0)
+                    | (rr > 0 ? Pieces.RIGHT : 0)
+                    | (side(jt, FRONT) > 0 ? Pieces.TOP : 0)
+                    | (side(jt, BACK) > 0 ? Pieces.BOTTOM_SIDE : 0);
             return switch (Pieces.FAMILY[p]) {
                 case FENCE -> Pieces.F_FENCE + bits;
                 case PANE -> Pieces.F_PANE + bits;
