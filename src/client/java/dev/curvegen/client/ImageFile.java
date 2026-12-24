@@ -15,16 +15,25 @@ import org.lwjgl.system.MemoryUtil;
 public final class ImageFile implements AutoCloseable {
     private static final long MAX_BYTES = 128L << 20, MAX_PIXELS = 64L << 20;
 
-    public enum Problem { UNREADABLE, TOO_LARGE }
+    public enum Problem {
+        UNREADABLE,
+        TOO_LARGE
+    }
 
     public record Result(ImageFile image, Problem problem) {
-        static Result of(Problem p) { return new Result(null, p); }
+        static Result of(Problem p) {
+            return new Result(null, p);
+        }
     }
 
     public final int width, height;
     private ByteBuffer rgba;
 
-    private ImageFile(int width, int height, ByteBuffer rgba) { this.width = width; this.height = height; this.rgba = rgba; }
+    private ImageFile(int width, int height, ByteBuffer rgba) {
+        this.width = width;
+        this.height = height;
+        this.rgba = rgba;
+    }
 
     public static Result read(Path file) {
         ByteBuffer bytes = null;
@@ -54,10 +63,18 @@ public final class ImageFile implements AutoCloseable {
 
     public Pattern pattern(String name, int cells) {
         ByteBuffer px = rgba;
-        return ImagePattern.of(name, (x, y) -> {
-            int i = (y * width + x) * 4;
-            return (px.get(i + 3) & 0xFF) << 24 | (px.get(i) & 0xFF) << 16 | (px.get(i + 1) & 0xFF) << 8 | px.get(i + 2) & 0xFF;
-        }, width, height, cells);
+        return ImagePattern.of(
+                name,
+                (x, y) -> {
+                    int i = (y * width + x) * 4;
+                    return (px.get(i + 3) & 0xFF) << 24
+                            | (px.get(i) & 0xFF) << 16
+                            | (px.get(i + 1) & 0xFF) << 8
+                            | px.get(i + 2) & 0xFF;
+                },
+                width,
+                height,
+                cells);
     }
 
     @Override

@@ -39,7 +39,11 @@ public final class ColorIndex {
         return (top ? TOP : SIDE).computeIfAbsent(block, b -> compute(b, top));
     }
 
-    public static void clear() { SIDE.clear(); TOP.clear(); TEXTURES.clear(); }
+    public static void clear() {
+        SIDE.clear();
+        TOP.clear();
+        TEXTURES.clear();
+    }
 
     private static int compute(Block block, boolean top) {
         BlockState state = block.defaultBlockState();
@@ -62,23 +66,38 @@ public final class ColorIndex {
                 int rr = avg[0], gg = avg[1], bb = avg[2];
                 if (material.isTinted()) {
                     int tint = tint(state, material.tintIndex());
-                    if (tint != -1) { rr = rr * ((tint >> 16) & 0xFF) / 255; gg = gg * ((tint >> 8) & 0xFF) / 255; bb = bb * (tint & 0xFF) / 255; }
+                    if (tint != -1) {
+                        rr = rr * ((tint >> 16) & 0xFF) / 255;
+                        gg = gg * ((tint >> 8) & 0xFF) / 255;
+                        bb = bb * (tint & 0xFF) / 255;
+                    }
                 }
-                r += rr * (double) avg[3]; g += gg * (double) avg[3]; b += bb * (double) avg[3]; w += avg[3];
+                r += rr * (double) avg[3];
+                g += gg * (double) avg[3];
+                b += bb * (double) avg[3];
+                w += avg[3];
             }
             if (w > 0) return ((int) (r / w) << 16) | ((int) (g / w) << 8) | (int) (b / w);
 
-            int[] p = average(CurveGenClient.platform.particleMaterial(model, state).sprite());
+            int[] p = average(
+                    CurveGenClient.platform.particleMaterial(model, state).sprite());
             if (p != null) {
                 int rr = p[0], gg = p[1], bb = p[2];
                 int tint = tint(state, 0);
                 if (tint != -1 && saturation(rr, gg, bb) < 0.12) {
-                    rr = rr * ((tint >> 16) & 0xFF) / 255; gg = gg * ((tint >> 8) & 0xFF) / 255; bb = bb * (tint & 0xFF) / 255;
+                    rr = rr * ((tint >> 16) & 0xFF) / 255;
+                    gg = gg * ((tint >> 8) & 0xFF) / 255;
+                    bb = bb * (tint & 0xFF) / 255;
                 }
                 return (rr << 16) | (gg << 8) | bb;
             }
         } catch (Exception _) {
+            return mapColor(state);
         }
+        return mapColor(state);
+    }
+
+    private static int mapColor(BlockState state) {
         return state.getMapColor(EmptyBlockGetter.INSTANCE, BlockPos.ZERO).col;
     }
 
@@ -86,7 +105,9 @@ public final class ColorIndex {
         try {
             BlockTintSource source = Minecraft.getInstance().getBlockColors().getTintSource(state, index);
             return source == null ? -1 : source.color(state);
-        } catch (Exception _) { return -1; }
+        } catch (Exception _) {
+            return -1;
+        }
     }
 
     private static int[] average(TextureAtlasSprite sprite) {
@@ -97,20 +118,24 @@ public final class ColorIndex {
     private static int[] readTexture(Identifier sid) {
         Identifier tex = Identifier.fromNamespaceAndPath(sid.getNamespace(), "textures/" + sid.getPath() + ".png");
         Optional<Resource> res = Minecraft.getInstance().getResourceManager().getResource(tex);
-        if (res.isEmpty()) return new int[]{-1};
-        try (InputStream in = res.get().open(); NativeImage img = NativeImage.read(in)) {
+        if (res.isEmpty()) return new int[] {-1};
+        try (InputStream in = res.get().open();
+                NativeImage img = NativeImage.read(in)) {
             long r = 0, g = 0, b = 0, w = 0;
             for (int y = 0; y < img.getHeight(); y++)
                 for (int x = 0; x < img.getWidth(); x++) {
                     int argb = img.getPixel(x, y);
                     int a = argb >>> 24;
                     if (a < 16) continue;
-                    r += (long) ((argb >> 16) & 0xFF) * a; g += (long) ((argb >> 8) & 0xFF) * a; b += (long) (argb & 0xFF) * a; w += a;
+                    r += (long) ((argb >> 16) & 0xFF) * a;
+                    g += (long) ((argb >> 8) & 0xFF) * a;
+                    b += (long) (argb & 0xFF) * a;
+                    w += a;
                 }
-            if (w == 0) return new int[]{-1};
-            return new int[]{(int) (r / w), (int) (g / w), (int) (b / w), (int) Math.max(1, w / 255)};
+            if (w == 0) return new int[] {-1};
+            return new int[] {(int) (r / w), (int) (g / w), (int) (b / w), (int) Math.max(1, w / 255)};
         } catch (Exception _) {
-            return new int[]{-1};
+            return new int[] {-1};
         }
     }
 
@@ -119,7 +144,11 @@ public final class ColorIndex {
         return max == 0 ? 0 : (max - min) / (double) max;
     }
 
-    public static double[] lab(int rgb) { return Lab.of(rgb); }
+    public static double[] lab(int rgb) {
+        return Lab.of(rgb);
+    }
 
-    public static double distance(int rgbA, int rgbB) { return Lab.distance(rgbA, rgbB); }
+    public static double distance(int rgbA, int rgbB) {
+        return Lab.distance(rgbA, rgbB);
+    }
 }

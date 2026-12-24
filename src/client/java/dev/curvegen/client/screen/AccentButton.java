@@ -21,7 +21,10 @@ final class AccentButton extends AbstractButton {
         this.action = action;
     }
 
-    @Override public void onPress(InputWithModifiers input) { action.run(); }
+    @Override
+    public void onPress(InputWithModifiers input) {
+        action.run();
+    }
 
     @Override
     protected void extractContents(GuiGraphicsExtractor ctx) {
@@ -30,9 +33,16 @@ final class AccentButton extends AbstractButton {
         ctx.fill(x, y, x + width, y + height, lit ? 0xFFFFFFFF : active ? colors[3] : 0xFF14171B);
         ctx.fill(x + 1, y + 1, x + width - 1, y + height - 1, !active ? 0xFF2A2F36 : lit ? colors[1] : colors[0]);
         if (active) ctx.fill(x + 1, y + height - 2, x + width - 1, y + height - 1, colors[2]);
-        ctx.centeredText(Minecraft.getInstance().font, getMessage(), x + width / 2, y + (height - 8) / 2, active ? 0xFFFFFFFF : 0xFF7F8790);
+        ctx.centeredText(
+                Minecraft.getInstance().font,
+                getMessage(),
+                x + width / 2,
+                y + (height - 8) / 2,
+                active ? 0xFFFFFFFF : 0xFF7F8790);
     }
 
     @Override
-    protected void updateWidgetNarration(NarrationElementOutput builder) { defaultButtonNarrationText(builder); }
+    protected void updateWidgetNarration(NarrationElementOutput builder) {
+        defaultButtonNarrationText(builder);
+    }
 }

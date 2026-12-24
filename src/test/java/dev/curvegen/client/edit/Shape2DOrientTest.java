@@ -10,10 +10,16 @@ class Shape2DOrientTest {
     @Test
     void anyOrientationBecomesOneADrawingAllows() {
         Orient start = new Orient(Orient.EAST, Orient.UP, Orient.SOUTH);
-        for (Orient base : new Orient[]{start, start.tip(Orient.NORTH), start.tip(Orient.NORTH).tip(Orient.NORTH),
-                start.tip(Orient.SOUTH), start.tip(Orient.EAST), start.tip(Orient.WEST)})
+        for (Orient base : new Orient[] {
+            start,
+            start.tip(Orient.NORTH),
+            start.tip(Orient.NORTH).tip(Orient.NORTH),
+            start.tip(Orient.SOUTH),
+            start.tip(Orient.EAST),
+            start.tip(Orient.WEST)
+        })
             for (int k = 0; k < 4; k++, base = base.turn())
-                for (boolean floor : new boolean[]{false, true}) {
+                for (boolean floor : new boolean[] {false, true}) {
                     ShapeSettings s = new ShapeSettings();
                     s.floor = floor;
                     Orient o = new Shape2D(s).orient(base);
