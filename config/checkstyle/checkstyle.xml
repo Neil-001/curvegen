@@ -36,7 +36,7 @@
   <module name="RegexpSingleline">
     <property name="id" value="ServerBoundary"/>
     <property name="fileExtensions" value="java"/>
-    <property name="format" value="\b(net\.minecraft\.client|com\.mojang\.blaze3d|dev\.curvegen\.client)\b"/>
+    <property name="format" value="\b(net\.minecraft\.client|net\.neoforged\.neoforge\.client|com\.mojang\.blaze3d|org\.lwjgl|dev\.curvegen\.client)\b"/>
     <property name="message" value="A dedicated server loads this class, so client classes belong in dev.curvegen.client.neoforge."/>
   </module>
   <module name="RegexpSingleline">
@@ -53,7 +53,7 @@
   </module>
   <module name="RegexpSingleline">
     <property name="fileExtensions" value="gradle"/>
-    <property name="format" value="^\s*(//|/?\*)|\s(//|/\*)"/>
+    <property name="format" value="(^|[^:])//|^\s*/?\*|\s/\*"/>
     <property name="message" value="No comments. Make the build script say it, or add a note to AGENTS.md."/>
   </module>
   <module name="TreeWalker">
