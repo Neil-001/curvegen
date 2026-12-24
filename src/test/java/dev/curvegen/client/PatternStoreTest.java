@@ -21,7 +21,8 @@ class PatternStoreTest {
         assertNull(PatternStore.read("{\"name\": \"x\"}"));
         String newer = PatternStore.write(Patterns.CHECKER, false, 0).replace("\"version\": 1", "\"version\": 2");
         assertNull(PatternStore.read(newer));
-        String plain = PatternStore.write(Patterns.CHECKER, false, 0).replaceAll("\\s*\"(pinned|saved)\": [a-z0-9]+,", "");
+        String plain =
+                PatternStore.write(Patterns.CHECKER, false, 0).replaceAll("\\s*\"(pinned|saved)\": [a-z0-9]+,", "");
         PatternStore.Saved s = PatternStore.read(plain);
         assertNotNull(s);
         assertFalse(s.pinned);

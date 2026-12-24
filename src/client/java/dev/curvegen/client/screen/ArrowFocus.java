@@ -19,5 +19,7 @@ final class ArrowFocus {
         else if (after != reached || handled) reached = null;
     }
 
-    void clear() { reached = null; }
+    void clear() {
+        reached = null;
+    }
 }

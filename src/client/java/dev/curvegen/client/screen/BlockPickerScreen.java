@@ -25,7 +25,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 
 public class BlockPickerScreen extends ControlScreen {
-    private enum Sort { NAME, COLOUR }
+    private enum Sort {
+        NAME,
+        COLOUR
+    }
 
     private final Screen parent;
     private final Family family;
@@ -40,57 +43,139 @@ public class BlockPickerScreen extends ControlScreen {
     private AccentButton cancel;
     private boolean moved;
 
-    static final int BORDER = NameDialogScreen.FRAME, TEXT = 0xFFFFFFFF, SECONDARY = 0xFFC8CED6, DIM = 0xFF9AA5B3,
-            CURRENT = 0xFFFFB84D, TILE = 0xFF414A56, TILE_HOVER = 0xFF5C6878, TILE_EDGE = 0xFF4C5664;
-    private static final int CELL = 22, MARGIN = 6, PAD = 8, HEADER = 50, FOOTER = 30, MIN_W = 360, BAR = 6, MAX_COLS = 22;
+    static final int BORDER = NameDialogScreen.FRAME,
+            TEXT = 0xFFFFFFFF,
+            SECONDARY = 0xFFC8CED6,
+            DIM = 0xFF9AA5B3,
+            CURRENT = 0xFFFFB84D,
+            TILE = 0xFF414A56,
+            TILE_HOVER = 0xFF5C6878,
+            TILE_EDGE = 0xFF4C5664;
+    private static final int CELL = 22,
+            MARGIN = 6,
+            PAD = 8,
+            HEADER = 50,
+            FOOTER = 30,
+            MIN_W = 360,
+            BAR = 6,
+            MAX_COLS = 22;
 
     public BlockPickerScreen(Screen parent, Family family, Consumer<Block> onPick) {
         super(Component.translatable("curvegen.screen.choose_s", BlockChoices.familyName(family)));
-        this.parent = parent; this.family = family; this.onPick = onPick;
+        this.parent = parent;
+        this.family = family;
+        this.onPick = onPick;
         this.all = BlockChoices.candidates(family);
     }
 
     private int reference() {
-        return BlockChoices.pickedColor >= 0 ? BlockChoices.pickedColor : ColorIndex.of(BlockChoices.CHOICE.get(family));
+        return BlockChoices.pickedColor >= 0
+                ? BlockChoices.pickedColor
+                : ColorIndex.of(BlockChoices.CHOICE.get(family));
     }
 
-    private int panelX() { return (width - panelW()) / 2; }
-    private int panelW() { return cols() * CELL - 2 + 2 * PAD + (scrolls() ? BAR : 0); }
-    private int fitRows() { return Math.max(1, (height - 2 * MARGIN - HEADER - FOOTER) / CELL); }
-    private boolean scrolls() { return (all.size() + columns(false) - 1) / columns(false) > fitRows(); }
-    private int cols() { return columns(scrolls()); }
+    private int panelX() {
+        return (width - panelW()) / 2;
+    }
+
+    private int panelW() {
+        return cols() * CELL - 2 + 2 * PAD + (scrolls() ? BAR : 0);
+    }
+
+    private int fitRows() {
+        return Math.max(1, (height - 2 * MARGIN - HEADER - FOOTER) / CELL);
+    }
+
+    private boolean scrolls() {
+        return (all.size() + columns(false) - 1) / columns(false) > fitRows();
+    }
+
+    private int cols() {
+        return columns(scrolls());
+    }
+
     private int columns(boolean bar) {
-        int want = Math.min(MAX_COLS, Math.max((int) Math.ceil(Math.sqrt(all.size() * 4.0)), (MIN_W - 2 * PAD + 2) / CELL));
+        int want = Math.min(
+                MAX_COLS, Math.max((int) Math.ceil(Math.sqrt(all.size() * 4.0)), (MIN_W - 2 * PAD + 2) / CELL));
         return Math.max(1, Math.min(want, (width - 2 * MARGIN - 2 * PAD + 2 - (bar ? BAR : 0)) / CELL));
     }
-    private int maxRows() { return Math.min(fitRows(), Math.max(2, (all.size() + cols() - 1) / cols())); }
-    private int rows() { return query.isBlank() ? maxRows() : Math.min(maxRows(), Math.max(2, (shown.size() + cols() - 1) / cols())); }
-    private int panelH() { return HEADER + rows() * CELL + FOOTER; }
-    private int panelY() { return (height - HEADER - maxRows() * CELL - FOOTER) / 2; }
-    private int gridX() { return panelX() + PAD; }
-    private int gridY() { return panelY() + HEADER; }
-    private int footerY() { return panelY() + panelH() - FOOTER + 5; }
-    private int maxScroll() { return Math.max(0, (shown.size() + cols() - 1) / cols() - rows()); }
+
+    private int maxRows() {
+        return Math.min(fitRows(), Math.max(2, (all.size() + cols() - 1) / cols()));
+    }
+
+    private int rows() {
+        return query.isBlank() ? maxRows() : Math.min(maxRows(), Math.max(2, (shown.size() + cols() - 1) / cols()));
+    }
+
+    private int panelH() {
+        return HEADER + rows() * CELL + FOOTER;
+    }
+
+    private int panelY() {
+        return (height - HEADER - maxRows() * CELL - FOOTER) / 2;
+    }
+
+    private int gridX() {
+        return panelX() + PAD;
+    }
+
+    private int gridY() {
+        return panelY() + HEADER;
+    }
+
+    private int footerY() {
+        return panelY() + panelH() - FOOTER + 5;
+    }
+
+    private int maxScroll() {
+        return Math.max(0, (shown.size() + cols() - 1) / cols() - rows());
+    }
 
     @Override
     protected void init() {
         int x = panelX() + PAD, y = panelY() + 22, right = panelX() + panelW() - PAD;
         Component sortLabel = Component.translatable("curvegen.screen.sort");
         int sortW = 0;
-        for (Sort s : Sort.values()) sortW = Math.max(sortW, font.width(CommonComponents.optionNameValue(sortLabel, sortName(s))) + 20);
+        for (Sort s : Sort.values())
+            sortW = Math.max(sortW, font.width(CommonComponents.optionNameValue(sortLabel, sortName(s))) + 20);
         sortW = Math.min(sortW, (right - x) / 2);
-        search = new EditBox(font, x, y, right - x - sortW - 6, 20, Component.translatable("curvegen.screen.search_blocks"));
+        search = new EditBox(
+                font, x, y, right - x - sortW - 6, 20, Component.translatable("curvegen.screen.search_blocks"));
         search.setMaxLength(64);
         search.setValue(query);
-        search.setResponder(v -> { query = v; scroll = 0; cursor = -1; moved = true; refilter(); });
+        search.setResponder(v -> {
+            query = v;
+            scroll = 0;
+            cursor = -1;
+            moved = true;
+            refilter();
+        });
         addRenderableWidget(search);
         search.setHint(Component.translatable("curvegen.screen.search_blocks").withColor(DIM & 0xFFFFFF));
-        CycleButton<Sort> sorter = cycler(List.of(Sort.values()), sort, BlockPickerScreen::sortName, right - sortW, y, sortW,
-                sortLabel.getString(), Tooltip.create(Component.translatable("curvegen.screen.sort_tip")), v -> { sort = v; cursor = -1; refilter(); });
+        CycleButton<Sort> sorter = cycler(
+                List.of(Sort.values()),
+                sort,
+                BlockPickerScreen::sortName,
+                right - sortW,
+                y,
+                sortW,
+                sortLabel.getString(),
+                Tooltip.create(Component.translatable("curvegen.screen.sort_tip")),
+                v -> {
+                    sort = v;
+                    cursor = -1;
+                    refilter();
+                });
         addRenderableWidget(sorter);
         int cancelW = Math.max(60, tw(tr("curvegen.screen.cancel")) + 20);
-        cancel = addRenderableWidget(new AccentButton(right - cancelW, footerY(), cancelW, Component.translatable("curvegen.screen.cancel"),
-                AccentButton.SECONDARY, this::onClose));
+        cancel = addRenderableWidget(new AccentButton(
+                right - cancelW,
+                footerY(),
+                cancelW,
+                Component.translatable("curvegen.screen.cancel"),
+                AccentButton.SECONDARY,
+                this::onClose));
         refilter();
         int at = cursor >= 0 ? cursor : moved ? -1 : shown.indexOf(BlockChoices.CHOICE.get(family));
         if (at >= 0) scroll = Math.max(0, Math.min(maxScroll(), at / cols() - rows() / 2));
@@ -115,7 +200,8 @@ public class BlockPickerScreen extends ControlScreen {
         String q = query.toLowerCase(Locale.ROOT).trim();
         shown = new ArrayList<>();
         for (Block b : all)
-            if (q.isEmpty() || b.getName().getString().toLowerCase(Locale.ROOT).contains(q)
+            if (q.isEmpty()
+                    || b.getName().getString().toLowerCase(Locale.ROOT).contains(q)
                     || BuiltInRegistries.BLOCK.getKey(b).getPath().contains(q)) shown.add(b);
         if (sort == Sort.COLOUR) {
             int ref = reference();
@@ -139,7 +225,9 @@ public class BlockPickerScreen extends ControlScreen {
         super.render(ctx, mx, my, delta);
         int px = panelX(), py = panelY(), pw = panelW();
 
-        String count = query.isBlank() ? tr("curvegen.screen.s_blocks", all.size()) : tr("curvegen.screen.s_of_s_blocks", shown.size(), all.size());
+        String count = query.isBlank()
+                ? tr("curvegen.screen.s_blocks", all.size())
+                : tr("curvegen.screen.s_of_s_blocks", shown.size(), all.size());
         int countX = px + pw - PAD - font.width(count);
         ctx.drawString(font, count, countX, py + 8, SECONDARY, false);
         String name = BlockChoices.familyName(family), shownName = TwoLines.clip(font, name, countX - 8 - px - PAD);
@@ -165,8 +253,7 @@ public class BlockPickerScreen extends ControlScreen {
             if (n == cursor) {
                 ctx.renderOutline(x - 1, y - 1, CELL, CELL, TEXT);
                 ctx.renderOutline(x, y, CELL - 2, CELL - 2, TEXT);
-            }
-            else if (n == hovered) ctx.renderOutline(x, y, CELL - 2, CELL - 2, TEXT);
+            } else if (n == hovered) ctx.renderOutline(x, y, CELL - 2, CELL - 2, TEXT);
         }
         if (shown.isEmpty()) {
             int cy = gy + rows * CELL / 2 - 10;
@@ -184,15 +271,26 @@ public class BlockPickerScreen extends ControlScreen {
 
         int focus = hovered >= 0 ? hovered : cursor;
         int fy = footerY(), cancelX = cancel.getX(), avail = cancelX - 8 - (px + PAD), textX = px + PAD + 24;
-        String focusText = focus >= 0 ? tr("curvegen.screen.highlighted_s", shown.get(focus).getName().getString()) : "";
+        String focusText = focus >= 0
+                ? tr("curvegen.screen.highlighted_s", shown.get(focus).getName().getString())
+                : "";
         String action = tr(hovered >= 0 ? "curvegen.screen.click_to_use_it" : "curvegen.screen.press_enter_to_use_it");
         int rightW = focus < 0 ? 0 : Math.min(avail / 2 - 32, Math.max(font.width(focusText), font.width(action)));
         int leftW = avail - 24 - (focus < 0 ? 0 : rightW + 24 + 20);
         ctx.fill(px + PAD, fy + 1, px + PAD + 18, fy + 19, TILE);
         ctx.renderItem(new ItemStack(current), px + PAD + 1, fy + 2);
         ctx.renderOutline(px + PAD, fy + 1, 18, 18, CURRENT);
-        ctx.drawString(font, TwoLines.clip(font, tr("curvegen.screen.current_s", current.getName().getString()), leftW), textX, focus >= 0 ? fy + 6 : fy + 1, TEXT);
-        String help = tr(cursor < 0 && !query.isBlank() && !shown.isEmpty() ? "curvegen.screen.press_down_to_browse_the_results" : "curvegen.screen.click_a_block_to_use_it");
+        ctx.drawString(
+                font,
+                TwoLines.clip(
+                        font, tr("curvegen.screen.current_s", current.getName().getString()), leftW),
+                textX,
+                focus >= 0 ? fy + 6 : fy + 1,
+                TEXT);
+        String help = tr(
+                cursor < 0 && !query.isBlank() && !shown.isEmpty()
+                        ? "curvegen.screen.press_down_to_browse_the_results"
+                        : "curvegen.screen.click_a_block_to_use_it");
         if (focus < 0) ctx.drawString(font, TwoLines.clip(font, help, leftW), textX, fy + 11, DIM, false);
         int rx = cancelX - 14 - rightW;
         if (focus >= 0) {
@@ -208,12 +306,24 @@ public class BlockPickerScreen extends ControlScreen {
         if (hovered >= 0) {
             Block b = shown.get(hovered);
             String tile = b.getName().getString() + "  " + String.format(Locale.ROOT, "#%06X", ColorIndex.of(b));
-            ctx.setTooltipForNextFrame(font.split(Component.literal(font.width(action) > rightW ? tile + '\n' + action : tile), 240), mx, my);
+            ctx.setTooltipForNextFrame(
+                    font.split(Component.literal(font.width(action) > rightW ? tile + '\n' + action : tile), 240),
+                    mx,
+                    my);
         } else if (mx >= textX && mx < textX + leftW && my >= fy && my < fy + 20) {
-            String currentText = tr("curvegen.screen.current_s", current.getName().getString());
+            String currentText =
+                    tr("curvegen.screen.current_s", current.getName().getString());
             if (font.width(currentText) > leftW || focus < 0 && font.width(help) > leftW)
-                ctx.setTooltipForNextFrame(font.split(Component.literal(focus < 0 ? currentText + '\n' + help : currentText), 240), mx, my);
-        } else if (focus >= 0 && (font.width(focusText) > rightW || font.width(action) > rightW) && mx >= rx && mx < rx + rightW && my >= fy && my < fy + 20) {
+                ctx.setTooltipForNextFrame(
+                        font.split(Component.literal(focus < 0 ? currentText + '\n' + help : currentText), 240),
+                        mx,
+                        my);
+        } else if (focus >= 0
+                && (font.width(focusText) > rightW || font.width(action) > rightW)
+                && mx >= rx
+                && mx < rx + rightW
+                && my >= fy
+                && my < fy + 20) {
             ctx.setTooltipForNextFrame(font.split(Component.literal(focusText + '\n' + action), 240), mx, my);
         }
     }
@@ -228,11 +338,17 @@ public class BlockPickerScreen extends ControlScreen {
     public boolean mouseClicked(MouseButtonEvent event, boolean doubled) {
         if (super.mouseClicked(event, doubled)) return true;
         int n = tileAt(event.x(), event.y());
-        if (n >= 0) { pick(n); return true; }
+        if (n >= 0) {
+            pick(n);
+            return true;
+        }
         return false;
     }
 
-    private void pick(int n) { onPick.accept(shown.get(n)); onClose(); }
+    private void pick(int n) {
+        onPick.accept(shown.get(n));
+        onClose();
+    }
 
     @Override
     public boolean mouseScrolled(double mx, double my, double h, double v) {
@@ -252,9 +368,15 @@ public class BlockPickerScreen extends ControlScreen {
             return super.keyPressed(event);
         }
         int cols = cols();
-        if (event.isConfirmation()) { pick(cursor); return true; }
+        if (event.isConfirmation()) {
+            pick(cursor);
+            return true;
+        }
         if (event.isEscape()) return super.keyPressed(event);
-        if (event.key() == com.mojang.blaze3d.platform.InputConstants.KEY_BACKSPACE) { toSearch(); return search.keyPressed(event); }
+        if (event.key() == com.mojang.blaze3d.platform.InputConstants.KEY_BACKSPACE) {
+            toSearch();
+            return search.keyPressed(event);
+        }
         if (event.isLeft()) moveCursor(Math.max(0, cursor - 1));
         else if (event.isRight()) moveCursor(Math.min(shown.size() - 1, cursor + 1));
         else if (event.isDown()) moveCursor(Math.min(shown.size() - 1, cursor + cols));
@@ -267,7 +389,10 @@ public class BlockPickerScreen extends ControlScreen {
 
     @Override
     public boolean charTyped(CharacterEvent event) {
-        if (cursor >= 0 || getFocused() == null) { toSearch(); return search.charTyped(event); }
+        if (cursor >= 0 || getFocused() == null) {
+            toSearch();
+            return search.charTyped(event);
+        }
         return super.charTyped(event);
     }
 
@@ -288,5 +413,7 @@ public class BlockPickerScreen extends ControlScreen {
     }
 
     @Override
-    public void onClose() { minecraft.setScreen(parent); }
+    public void onClose() {
+        minecraft.setScreen(parent);
+    }
 }

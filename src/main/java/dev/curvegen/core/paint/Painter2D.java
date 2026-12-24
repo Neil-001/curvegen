@@ -45,8 +45,16 @@ public final class Painter2D {
                     Why reason = Why.BLOCKS_TAB;
                     if (s >= 0) {
                         int cell = tilings.get(s).sample(w.u[c], edge ? k + .5 : w.v[c]);
-                        if (holes != null && holes[cell]) { slots[(k * ny + j) * nx + i] = Painted.OPEN; open += per; continue; }
-                        slots[(k * ny + j) * nx + i] = entry(ladder.pick(cell, f), f == Family.FULL ? tilings.get(s).quarters() : 0, entries, quarters);
+                        if (holes != null && holes[cell]) {
+                            slots[(k * ny + j) * nx + i] = Painted.OPEN;
+                            open += per;
+                            continue;
+                        }
+                        slots[(k * ny + j) * nx + i] = entry(
+                                ladder.pick(cell, f),
+                                f == Family.FULL ? tilings.get(s).quarters() : 0,
+                                entries,
+                                quarters);
                         reason = ladder.why(cell, f);
                     }
                     why[f.ordinal()][reason.ordinal()] += per;
@@ -68,7 +76,15 @@ public final class Painter2D {
             names[e.getValue()] = ladder.blocks().get((int) (e.getKey() >> 2));
             turns[e.getValue()] = (int) (e.getKey() & 3);
         }
-        return new Painted(slots, layers, List.of(names), turns, why, counts, open, open == 0 ? null : settle(r, d, slots, layers, fullConnects));
+        return new Painted(
+                slots,
+                layers,
+                List.of(names),
+                turns,
+                why,
+                counts,
+                open,
+                open == 0 ? null : settle(r, d, slots, layers, fullConnects));
     }
 
     private static Settle2D settle(Solver.Result r, int depth, int[] slots, int layers, boolean fullConnects) {
@@ -103,7 +119,8 @@ public final class Painter2D {
             for (int j = 0; j < ny; j++)
                 for (int i = 0; i < nx; i++) {
                     int piece = r.at(i, j);
-                    if (piece != Pieces.EMPTY) byEntry[Pieces.FAMILY[piece].ordinal()][slots[(k * ny + j) * nx + i] + 1]++;
+                    if (piece != Pieces.EMPTY)
+                        byEntry[Pieces.FAMILY[piece].ordinal()][slots[(k * ny + j) * nx + i] + 1]++;
                 }
         return new Painted(slots, d, List.copyOf(ladder.blocks()), new int[n], why, byEntry);
     }
@@ -116,7 +133,12 @@ public final class Painter2D {
         int i0 = nx, j0 = ny, i1 = -1, j1 = -1;
         for (int j = 0; j < ny; j++)
             for (int i = 0; i < nx; i++)
-                if (r.at(i, j) != Pieces.EMPTY) { i0 = Math.min(i0, i); i1 = Math.max(i1, i); j0 = Math.min(j0, j); j1 = Math.max(j1, j); }
+                if (r.at(i, j) != Pieces.EMPTY) {
+                    i0 = Math.min(i0, i);
+                    i1 = Math.max(i1, i);
+                    j0 = Math.min(j0, j);
+                    j1 = Math.max(j1, j);
+                }
         Wrap2D w = flow == Paint.Flow.ALONG || flow == Paint.Flow.ACROSS ? Wrap2D.of(r, false, 1) : null;
         double cx = (i0 + i1 + 1) / 2.0, cy = (j0 + j1 + 1) / 2.0, far = 0;
         if (flow == Paint.Flow.OUT)
@@ -124,9 +146,19 @@ public final class Painter2D {
                 for (int i = i0; i <= i1; i++)
                     if (r.at(i, j) != Pieces.EMPTY) far = Math.max(far, Math.hypot(i + .5 - cx, j + .5 - cy) + .5);
         List<GradientLayout> layouts = new ArrayList<>();
-        if (w != null) for (Tiling.Strip st : w.strips)
-            layouts.add(new GradientLayout(g.paletteSize(), flow == Paint.Flow.ALONG ? st.length() : st.width(), paint.reverse, paint.edges == Paint.Edges.RAGGED));
-        else layouts.add(new GradientLayout(g.paletteSize(), flow == Paint.Flow.OUT ? far : j1 - j0 + 1, paint.reverse, paint.edges == Paint.Edges.RAGGED));
+        if (w != null)
+            for (Tiling.Strip st : w.strips)
+                layouts.add(new GradientLayout(
+                        g.paletteSize(),
+                        flow == Paint.Flow.ALONG ? st.length() : st.width(),
+                        paint.reverse,
+                        paint.edges == Paint.Edges.RAGGED));
+        else
+            layouts.add(new GradientLayout(
+                    g.paletteSize(),
+                    flow == Paint.Flow.OUT ? far : j1 - j0 + 1,
+                    paint.reverse,
+                    paint.edges == Paint.Edges.RAGGED));
 
         int[] slots = new int[nx * ny];
         java.util.Arrays.fill(slots, -1);
@@ -141,7 +173,10 @@ public final class Painter2D {
                 GradientLayout layout;
                 if (w != null) {
                     int s = w.strip[c];
-                    if (s < 0) { why[f.ordinal()][Why.BLOCKS_TAB.ordinal()] += per; continue; }
+                    if (s < 0) {
+                        why[f.ordinal()][Why.BLOCKS_TAB.ordinal()] += per;
+                        continue;
+                    }
                     layout = layouts.get(s);
                     at = flow == Paint.Flow.ALONG ? w.u[c] : w.v[c];
                 } else {
@@ -164,7 +199,10 @@ public final class Painter2D {
 
     private static int entry(int pick, int quarter, java.util.Map<Long, Integer> entries, List<Integer> quarters) {
         if (pick < 0) return -1;
-        return entries.computeIfAbsent((long) pick << 2 | quarter, key -> { quarters.add(quarter); return quarters.size() - 1; });
+        return entries.computeIfAbsent((long) pick << 2 | quarter, key -> {
+            quarters.add(quarter);
+            return quarters.size() - 1;
+        });
     }
 
     static Set<Family> used(int[] counts) {

@@ -2,14 +2,13 @@ package dev.curvegen.client;
 
 import static dev.curvegen.client.Lang.tr;
 
-import dev.curvegen.client.chroma.Chroma;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
+import dev.curvegen.client.chroma.Chroma;
 import dev.curvegen.core.PresetData;
 import dev.curvegen.core.ShapeSettings;
-
 import java.io.IOException;
 import java.io.Writer;
 import java.nio.charset.StandardCharsets;
@@ -38,7 +37,8 @@ public final class PresetStore {
         public Map<String, String> paint;
         private transient Path file;
 
-        public boolean applyBlocks(ShapeSettings s, Map<dev.curvegen.core.Pieces.Family, net.minecraft.world.level.block.Block> choice) {
+        public boolean applyBlocks(
+                ShapeSettings s, Map<dev.curvegen.core.Pieces.Family, net.minecraft.world.level.block.Block> choice) {
             if (blocks == null) return false;
             boolean dropped = false;
             BlockChoices.apply(blocks, s, choice);
@@ -58,16 +58,23 @@ public final class PresetStore {
         }
 
         public ShapeSettings.Gen gen() {
-            try { return ShapeSettings.Gen.valueOf(gen); } catch (Exception ignored) { return null; }
+            try {
+                return ShapeSettings.Gen.valueOf(gen);
+            } catch (Exception ignored) {
+                return null;
+            }
         }
     }
 
     private static final int FORMAT_VERSION = 1;
 
-    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
+    private static final Gson GSON =
+            new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
     private static List<Preset> presets;
 
-    public static Path dir() { return CurveGenClient.platform.configDir().resolve("curvegen").resolve("presets"); }
+    public static Path dir() {
+        return CurveGenClient.platform.configDir().resolve("curvegen").resolve("presets");
+    }
 
     private static List<Preset> all() {
         if (presets != null) return presets;
@@ -76,7 +83,9 @@ public final class PresetStore {
         if (Files.isDirectory(dir)) {
             List<Path> files;
             try (Stream<Path> s = Files.list(dir)) {
-                files = s.filter(f -> f.getFileName().toString().endsWith(".json")).sorted().toList();
+                files = s.filter(f -> f.getFileName().toString().endsWith(".json"))
+                        .sorted()
+                        .toList();
             } catch (IOException e) {
                 dev.curvegen.CurveGen.LOGGER.warn(tr("curvegen.log.presets_list"), e);
                 return presets;
@@ -85,9 +94,14 @@ public final class PresetStore {
                 try {
                     JsonElement root = JsonParser.parseString(Files.readString(f));
                     JsonElement v = root.isJsonObject() ? root.getAsJsonObject().get("version") : null;
-                    int version = v != null && v.isJsonPrimitive() && v.getAsJsonPrimitive().isNumber() ? v.getAsInt() : FORMAT_VERSION;
+                    int version = v != null
+                                    && v.isJsonPrimitive()
+                                    && v.getAsJsonPrimitive().isNumber()
+                            ? v.getAsInt()
+                            : FORMAT_VERSION;
                     if (version > FORMAT_VERSION) {
-                        dev.curvegen.CurveGen.LOGGER.warn(tr("curvegen.log.preset_newer", f.getFileName().toString(), version));
+                        dev.curvegen.CurveGen.LOGGER.warn(
+                                tr("curvegen.log.preset_newer", f.getFileName().toString(), version));
                         continue;
                     }
                     Preset p = GSON.fromJson(root, Preset.class);
@@ -95,10 +109,12 @@ public final class PresetStore {
                         p.file = f;
                         presets.add(p);
                     } else {
-                        dev.curvegen.CurveGen.LOGGER.warn(tr("curvegen.log.preset_missing", f.getFileName().toString()));
+                        dev.curvegen.CurveGen.LOGGER.warn(tr(
+                                "curvegen.log.preset_missing", f.getFileName().toString()));
                     }
                 } catch (Exception e) {
-                    dev.curvegen.CurveGen.LOGGER.warn(tr("curvegen.log.preset_read", f.getFileName().toString()), e);
+                    dev.curvegen.CurveGen.LOGGER.warn(
+                            tr("curvegen.log.preset_read", f.getFileName().toString()), e);
                 }
             }
         } else {
@@ -106,7 +122,9 @@ public final class PresetStore {
             List<PresetData.Example> ex = PresetData.examples();
             for (int i = 0; i < ex.size(); i++) {
                 Preset p = new Preset();
-                p.name = tr(ex.get(i).name()); p.gen = ShapeSettings.Gen.EQUATION.name(); p.data = new LinkedHashMap<>(ex.get(i).data());
+                p.name = tr(ex.get(i).name());
+                p.gen = ShapeSettings.Gen.EQUATION.name();
+                p.data = new LinkedHashMap<>(ex.get(i).data());
                 p.saved = t - i;
                 presets.add(p);
                 write(p);
@@ -134,7 +152,11 @@ public final class PresetStore {
 
     public static Preset save(ShapeSettings.Gen gen, String name, ShapeSettings s, boolean withBlocks) {
         Preset p = find(gen, name);
-        if (p == null) { p = new Preset(); p.gen = gen.name(); all().add(p); }
+        if (p == null) {
+            p = new Preset();
+            p.gen = gen.name();
+            all().add(p);
+        }
         p.name = name.trim();
         p.data = new LinkedHashMap<>(PresetData.capture(s, gen));
         p.blocks = withBlocks ? BlockChoices.capture(s) : null;
@@ -144,8 +166,15 @@ public final class PresetStore {
         return p;
     }
 
-    public static void rename(Preset p, String name) { p.name = name.trim(); write(p); }
-    public static void togglePin(Preset p) { p.pinned = !p.pinned; write(p); }
+    public static void rename(Preset p, String name) {
+        p.name = name.trim();
+        write(p);
+    }
+
+    public static void togglePin(Preset p) {
+        p.pinned = !p.pinned;
+        write(p);
+    }
 
     public static void delete(Preset p) {
         all().remove(p);
@@ -153,7 +182,8 @@ public final class PresetStore {
         try {
             Files.deleteIfExists(p.file);
         } catch (IOException e) {
-            dev.curvegen.CurveGen.LOGGER.warn(tr("curvegen.log.preset_delete", p.file.getFileName().toString()), e);
+            dev.curvegen.CurveGen.LOGGER.warn(
+                    tr("curvegen.log.preset_delete", p.file.getFileName().toString()), e);
         }
     }
 
@@ -177,7 +207,9 @@ public final class PresetStore {
             Files.createDirectories(dir());
             Path f = fileFor(p);
             Path tmp = f.resolveSibling(f.getFileName() + ".tmp");
-            try (Writer w = Files.newBufferedWriter(tmp, StandardCharsets.UTF_8)) { GSON.toJson(p, w); }
+            try (Writer w = Files.newBufferedWriter(tmp, StandardCharsets.UTF_8)) {
+                GSON.toJson(p, w);
+            }
             try {
                 Files.move(tmp, f, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
             } catch (IOException ignored) {

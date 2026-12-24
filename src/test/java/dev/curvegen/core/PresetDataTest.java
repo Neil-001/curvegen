@@ -1,23 +1,38 @@
 package dev.curvegen.core;
 
-import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
-
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.Test;
 
 class PresetDataTest {
     private static ShapeSettings unusual() {
         ShapeSettings s = new ShapeSettings();
-        s.eW = 57; s.eH = 23; s.eMode = ShapeSettings.EllipseMode.MIDDLE; s.eT = 1.75;
-        s.src = "y = 9 - x^2/4"; s.xmin = "-6"; s.xmax = "2pi"; s.ymin = "0"; s.ymax = "9";
-        s.qW = 31; s.qH = 17; s.qLock = false; s.qMode = ShapeSettings.EqMode.OVER; s.qLW = 2.5;
-        s.bW = 64; s.bH = 30; s.pts.clear();
-        s.pts.add(new double[]{1.5, 2}); s.pts.add(new double[]{20, 29.25}); s.pts.add(new double[]{63, 0.5});
-        s.bMode = ShapeSettings.BzMode.FILLED; s.bLW = 0.75;
+        s.eW = 57;
+        s.eH = 23;
+        s.eMode = ShapeSettings.EllipseMode.MIDDLE;
+        s.eT = 1.75;
+        s.src = "y = 9 - x^2/4";
+        s.xmin = "-6";
+        s.xmax = "2pi";
+        s.ymin = "0";
+        s.ymax = "9";
+        s.qW = 31;
+        s.qH = 17;
+        s.qLock = false;
+        s.qMode = ShapeSettings.EqMode.OVER;
+        s.qLW = 2.5;
+        s.bW = 64;
+        s.bH = 30;
+        s.pts.clear();
+        s.pts.add(new double[] {1.5, 2});
+        s.pts.add(new double[] {20, 29.25});
+        s.pts.add(new double[] {63, 0.5});
+        s.bMode = ShapeSettings.BzMode.FILLED;
+        s.bLW = 0.75;
         return s;
     }
 
@@ -39,17 +54,27 @@ class PresetDataTest {
     @Test
     void defaultNames() {
         ShapeSettings s = unusual();
-        assertEquals(Message.of("curvegen.shape.ellipse.middle", 57, 23, "1.75"), PresetData.defaultName(s, ShapeSettings.Gen.ELLIPSE));
-        assertEquals(Message.of("curvegen.shape.equation.over", "y = 9 - x^2/4", 31, "2.5"), PresetData.defaultName(s, ShapeSettings.Gen.EQUATION));
-        assertEquals(Message.of("curvegen.shape.bezier.quadratic.filled", 64, 30, "0.75", 3), PresetData.defaultName(s, ShapeSettings.Gen.BEZIER));
+        assertEquals(
+                Message.of("curvegen.shape.ellipse.middle", 57, 23, "1.75"),
+                PresetData.defaultName(s, ShapeSettings.Gen.ELLIPSE));
+        assertEquals(
+                Message.of("curvegen.shape.equation.over", "y = 9 - x^2/4", 31, "2.5"),
+                PresetData.defaultName(s, ShapeSettings.Gen.EQUATION));
+        assertEquals(
+                Message.of("curvegen.shape.bezier.quadratic.filled", 64, 30, "0.75", 3),
+                PresetData.defaultName(s, ShapeSettings.Gen.BEZIER));
         s.src = "y < 4 - x^2";
-        assertEquals(Message.of("curvegen.shape.equation.inequality", "y < 4 - x^2", 31, "2.5"), PresetData.defaultName(s, ShapeSettings.Gen.EQUATION), "inequalities have no shape");
+        assertEquals(
+                Message.of("curvegen.shape.equation.inequality", "y < 4 - x^2", 31, "2.5"),
+                PresetData.defaultName(s, ShapeSettings.Gen.EQUATION),
+                "inequalities have no shape");
     }
 
     @Test
     void badValuesKeepCurrentSettings() {
         ShapeSettings t = new ShapeSettings();
-        Map<String, String> junk = new HashMap<>(Map.of("width", "abc", "height", "-5", "shape", "SQUIGGLE", "points", "1,2;oops;3"));
+        Map<String, String> junk =
+                new HashMap<>(Map.of("width", "abc", "height", "-5", "shape", "SQUIGGLE", "points", "1,2;oops;3"));
         PresetData.apply(junk, ShapeSettings.Gen.BEZIER, t);
         assertEquals(40, t.bW);
         assertEquals(1, t.bH);
@@ -60,8 +85,10 @@ class PresetDataTest {
     @Test
     void blockChoicesRoundTrip() {
         ShapeSettings s = new ShapeSettings();
-        s.slab = false; s.pane = false;
-        Map<String, String> d = PresetData.captureBlocks(s, f -> "test:" + f.name().toLowerCase(Locale.ROOT));
+        s.slab = false;
+        s.pane = false;
+        Map<String, String> d =
+                PresetData.captureBlocks(s, f -> "test:" + f.name().toLowerCase(Locale.ROOT));
         assertEquals("test:stairs", d.get("stairs"));
         assertEquals("false", d.get("slabUsed"));
         assertFalse(d.containsKey("fullUsed"), "full blocks are always used");
@@ -92,8 +119,10 @@ class PresetDataTest {
     @Test
     void presetsOlderThanShelvesDontGainThem() {
         ShapeSettings s = new ShapeSettings();
-        Map<String, String> old = PresetData.captureBlocks(s, f -> "test:" + f.name().toLowerCase(Locale.ROOT));
-        old.remove("shelf"); old.remove("shelfUsed");
+        Map<String, String> old =
+                PresetData.captureBlocks(s, f -> "test:" + f.name().toLowerCase(Locale.ROOT));
+        old.remove("shelf");
+        old.remove("shelfUsed");
         ShapeSettings t = new ShapeSettings();
         Map<Pieces.Family, String> blocks = new EnumMap<>(Pieces.Family.class);
         PresetData.applyBlocks(old, t, blocks::put);
@@ -106,13 +135,14 @@ class PresetDataTest {
     void presetsOlderThanChainsAndRodsDontGainThem() {
         ShapeSettings s = new ShapeSettings();
         s.chain = s.rod = true;
-        Map<String, String> saved = PresetData.captureBlocks(s, f -> "test:" + f.name().toLowerCase(Locale.ROOT));
+        Map<String, String> saved =
+                PresetData.captureBlocks(s, f -> "test:" + f.name().toLowerCase(Locale.ROOT));
         ShapeSettings t = new ShapeSettings();
-        PresetData.applyBlocks(saved, t, (family, block) -> { });
+        PresetData.applyBlocks(saved, t, (family, block) -> {});
         assertTrue(t.chain && t.rod, "a preset saved with them on turns them on");
 
-        for (String k : new String[]{"chain", "chainUsed", "rod", "rodUsed"}) saved.remove(k);
-        PresetData.applyBlocks(saved, t, (family, block) -> { });
+        for (String k : new String[] {"chain", "chainUsed", "rod", "rodUsed"}) saved.remove(k);
+        PresetData.applyBlocks(saved, t, (family, block) -> {});
         assertFalse(t.chain || t.rod, "an older preset turns them off");
         assertTrue(t.shelf && t.wall);
     }
@@ -120,7 +150,15 @@ class PresetDataTest {
     @Test
     void examplesMatchTheOldExampleButton() {
         assertEquals(7, PresetData.examples().size());
-        String[] names = {"curvegen.preset.example.sine_wave", "curvegen.preset.example.parabolic_arch", "curvegen.preset.example.catenary_arch", "curvegen.preset.example.gothic_arch", "curvegen.preset.example.circle", "curvegen.preset.example.heart", "curvegen.preset.example.tangent"};
+        String[] names = {
+            "curvegen.preset.example.sine_wave",
+            "curvegen.preset.example.parabolic_arch",
+            "curvegen.preset.example.catenary_arch",
+            "curvegen.preset.example.gothic_arch",
+            "curvegen.preset.example.circle",
+            "curvegen.preset.example.heart",
+            "curvegen.preset.example.tangent"
+        };
         for (int k = 0; k < names.length; k++) {
             PresetData.Example e = PresetData.examples().get(k);
             assertEquals(names[k], e.name());
@@ -134,7 +172,9 @@ class PresetDataTest {
     void fileStemsAreSafeFileNames() {
         assertEquals("equation-heart", PresetData.fileStem(ShapeSettings.Gen.EQUATION, "Heart"));
         assertEquals("equation-y-2sin-x", PresetData.fileStem(ShapeSettings.Gen.EQUATION, "y = 2sin(x)"));
-        assertEquals("bezier-cubic-bezier-40-20-line-1", PresetData.fileStem(ShapeSettings.Gen.BEZIER, "Cubic Bézier 40×20, line 1"));
+        assertEquals(
+                "bezier-cubic-bezier-40-20-line-1",
+                PresetData.fileStem(ShapeSettings.Gen.BEZIER, "Cubic Bézier 40×20, line 1"));
         assertEquals("ellipse-a-b-c", PresetData.fileStem(ShapeSettings.Gen.ELLIPSE, "../a\\b:c*?"));
         assertEquals("ellipse", PresetData.fileStem(ShapeSettings.Gen.ELLIPSE, "???"));
         String longName = PresetData.fileStem(ShapeSettings.Gen.ELLIPSE, "x".repeat(59) + " yz");

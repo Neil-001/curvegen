@@ -1,5 +1,7 @@
 package dev.curvegen.core;
 
+import static dev.curvegen.core.Pieces3.*;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.BitSet;
@@ -8,22 +10,27 @@ import java.util.List;
 import java.util.function.BooleanSupplier;
 import java.util.stream.IntStream;
 
-import static dev.curvegen.core.Pieces3.*;
-
 public final class Solver3 {
     private Solver3() {}
 
-    public record Result(short[] grid, int nx, int ny, int nz, double err, double volume, int[] counts, Shape3 shape, int sweeps) {
-        public int at(int x, int y, int z) { return grid[(y * nz + z) * nx + x]; }
+    public record Result(
+            short[] grid, int nx, int ny, int nz, double err, double volume, int[] counts, Shape3 shape, int sweeps) {
+        public int at(int x, int y, int z) {
+            return grid[(y * nz + z) * nx + x];
+        }
     }
 
     private static final int EMPTY = -1, SOLID = -2, NO_DATA = -3;
     public static final int MAX_SWEEPS = 30;
     private static final int STRIP = 8;
 
-    private static final int[][] PART_ROWS = new int[PART_COUNT][], PART_ROWS_FLIPPED = new int[PART_COUNT][], PART_MASKS = new int[PART_COUNT][];
+    private static final int[][] PART_ROWS = new int[PART_COUNT][],
+            PART_ROWS_FLIPPED = new int[PART_COUNT][],
+            PART_MASKS = new int[PART_COUNT][];
     private static final short[] SOLID_OVERLAP = new short[PART_COUNT], EMPTY_OVERLAP = new short[PART_COUNT];
-    private static final int[][] NEAR = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {2, 0}, {-2, 0}, {0, 2}, {0, -2}, {1, 1}, {1, -1}, {-1, 1}, {-1, -1}};
+    private static final int[][] NEAR = {
+        {1, 0}, {-1, 0}, {0, 1}, {0, -1}, {2, 0}, {-2, 0}, {0, 2}, {0, -2}, {1, 1}, {1, -1}, {-1, 1}, {-1, -1}
+    };
 
     static {
         for (int p = 0; p < PART_COUNT; p++) {
@@ -34,21 +41,28 @@ public final class Solver3 {
             for (int[] b : PART_BOXES[p])
                 for (int y = b[1]; y < b[4]; y++)
                     for (int z = b[2]; z < b[5]; z++) {
-                        rows[n] = y * 16 + z; flipped[n] = (15 - y) * 16 + z;
+                        rows[n] = y * 16 + z;
+                        flipped[n] = (15 - y) * 16 + z;
                         masks[n++] = (1 << b[3]) - (1 << b[0]);
                     }
-            PART_ROWS[p] = rows; PART_ROWS_FLIPPED[p] = flipped; PART_MASKS[p] = masks;
+            PART_ROWS[p] = rows;
+            PART_ROWS_FLIPPED[p] = flipped;
+            PART_MASKS[p] = masks;
             SOLID_OVERLAP[p] = (short) PART_VOL[p];
         }
     }
 
-    public static Result run(ShapeSettings s) { return solve(Shape3.of(s), s, () -> false); }
+    public static Result run(ShapeSettings s) {
+        return solve(Shape3.of(s), s, () -> false);
+    }
 
     public static Result solve(Shape3 shape, ShapeSettings s, BooleanSupplier cancelled) {
         return new Run(shape, s, cancelled).solve();
     }
 
-    public static BitSet carve(Shape3 sh) { return carve(sh, () -> false); }
+    public static BitSet carve(Shape3 sh) {
+        return carve(sh, () -> false);
+    }
 
     public static BitSet carve(Shape3 sh, BooleanSupplier cancelled) {
         double[] band = sh.carve();
@@ -64,8 +78,11 @@ public final class Solver3 {
                     double d = sh.field(i + .5, j + .5, k + .5);
                     if (!(d > band[0] && d < band[1]) || (cuts && sh.cut(i + .5, j + .5, k + .5))) continue;
                     for (int m = 0; m < 8; m++) {
-                        if (((m & 1) != 0 && i0 == 0) || ((m & 2) != 0 && j0 == 0) || ((m & 4) != 0 && k0 == 0)) continue;
-                        int x = (m & 1) != 0 ? nx - 1 - i : i, y = (m & 2) != 0 ? ny - 1 - j : j, z = (m & 4) != 0 ? nz - 1 - k : k;
+                        if (((m & 1) != 0 && i0 == 0) || ((m & 2) != 0 && j0 == 0) || ((m & 4) != 0 && k0 == 0))
+                            continue;
+                        int x = (m & 1) != 0 ? nx - 1 - i : i,
+                                y = (m & 2) != 0 ? ny - 1 - j : j,
+                                z = (m & 4) != 0 ? nz - 1 - k : k;
                         out.set((y * nz + z) * nx + x);
                     }
                 }
@@ -74,11 +91,14 @@ public final class Solver3 {
     }
 
     public static Result settle(Result r, BitSet gone, boolean fullConnects, BooleanSupplier cancelled) {
-        return nearIsQuicker(gone.cardinality(), r.grid().length) ? settleNear(r, gone, fullConnects, cancelled)
+        return nearIsQuicker(gone.cardinality(), r.grid().length)
+                ? settleNear(r, gone, fullConnects, cancelled)
                 : settleAll(r, gone, fullConnects, cancelled);
     }
 
-    static boolean nearIsQuicker(long gone, long cells) { return gone * NEAR_COST <= cells; }
+    static boolean nearIsQuicker(long gone, long cells) {
+        return gone * NEAR_COST <= cells;
+    }
 
     private static final int NEAR_COST = 8;
 
@@ -112,11 +132,16 @@ public final class Solver3 {
     static Result settleAll(Result r, BitSet gone, boolean fullConnects, BooleanSupplier cancelled) {
         int nx = r.nx(), ny = r.ny(), nz = r.nz();
         States s = new States(nx, ny, nz, fullConnects);
-        for (int v = WALL; v < COUNT; v++) if (r.counts()[v] > 0) { s.cacheWalls(); break; }
+        for (int v = WALL; v < COUNT; v++)
+            if (r.counts()[v] > 0) {
+                s.cacheWalls();
+                break;
+            }
         for (int j = 0, c = 0; j < ny; j++) {
             if (cancelled.getAsBoolean()) return null;
             for (int k = 0; k < nz; k++)
-                for (int i = 0; i < nx; i++, c++) s.tok[s.at(i, j, k)] = (short) (gone.get(c) ? AIR : token(r.grid()[c]));
+                for (int i = 0; i < nx; i++, c++)
+                    s.tok[s.at(i, j, k)] = (short) (gone.get(c) ? AIR : token(r.grid()[c]));
         }
         short[] grid = new short[r.grid().length];
         int[] counts = new int[COUNT];
@@ -145,7 +170,9 @@ public final class Solver3 {
 
         Near(Result r, BitSet gone, boolean fullConnects, BooleanSupplier cancelled) {
             super(r.nx(), r.ny(), r.nz(), fullConnects, false);
-            grid = r.grid(); this.gone = gone; this.cancelled = cancelled;
+            grid = r.grid();
+            this.gone = gone;
+            this.cancelled = cancelled;
         }
 
         boolean stop() {
@@ -156,17 +183,27 @@ public final class Solver3 {
 
         static final int ASK_EVERY = 4096;
 
-        int token(int c) { return gone.get(c) ? AIR : Solver3.token(grid[c]); }
+        int token(int c) {
+            return gone.get(c) ? AIR : Solver3.token(grid[c]);
+        }
 
-        @Override int tok(int p) {
+        @Override
+        int tok(int p) {
             int i = p % px - 1, q = p / px, k = q % pz - 1, j = q / pz - 1;
             if (i < 0 || i >= nx || k < 0 || k >= nz || j < 0 || j >= ny) return AIR;
             return token((j * nz + k) * nx + i);
         }
 
-        @Override int wallCached(int p) { Short v = walls.get(p); return v == null ? -1 : v; }
+        @Override
+        int wallCached(int p) {
+            Short v = walls.get(p);
+            return v == null ? -1 : v;
+        }
 
-        @Override void cacheWall(int p, int state) { walls.put(p, (short) state); }
+        @Override
+        void cacheWall(int p, int state) {
+            walls.put(p, (short) state);
+        }
 
         boolean column(int c) {
             int level = nx * nz;
@@ -198,27 +235,51 @@ public final class Solver3 {
         short[] wallAt;
         int stamp = 1;
 
-        States(int nx, int ny, int nz, boolean fullConnects) { this(nx, ny, nz, fullConnects, true); }
+        States(int nx, int ny, int nz, boolean fullConnects) {
+            this(nx, ny, nz, fullConnects, true);
+        }
 
         States(int nx, int ny, int nz, boolean fullConnects, boolean tokens) {
-            this.nx = nx; this.ny = ny; this.nz = nz; this.fullConnects = fullConnects;
-            px = nx + 2; pz = nz + 2;
-            up = px * pz; down = -up;
-            off = new int[]{-px, 1, px, -1, down, up};
+            this.nx = nx;
+            this.ny = ny;
+            this.nz = nz;
+            this.fullConnects = fullConnects;
+            px = nx + 2;
+            pz = nz + 2;
+            up = px * pz;
+            down = -up;
+            off = new int[] {-px, 1, px, -1, down, up};
             tok = tokens ? new short[px * pz * (ny + 2)] : null;
         }
 
-        int tok(int p) { return tok[p]; }
+        int tok(int p) {
+            return tok[p];
+        }
 
-        int wallCached(int p) { return wallSeen[p] == stamp ? wallAt[p] : -1; }
+        int wallCached(int p) {
+            return wallSeen[p] == stamp ? wallAt[p] : -1;
+        }
 
-        void cacheWall(int p, int state) { wallSeen[p] = stamp; wallAt[p] = (short) state; }
+        void cacheWall(int p, int state) {
+            wallSeen[p] = stamp;
+            wallAt[p] = (short) state;
+        }
 
-        int at(int i, int j, int k) { return ((j + 1) * pz + k + 1) * px + i + 1; }
+        int at(int i, int j, int k) {
+            return ((j + 1) * pz + k + 1) * px + i + 1;
+        }
 
-        void cacheWalls() { wallSeen = new int[tok.length]; wallAt = new short[tok.length]; }
+        void cacheWalls() {
+            wallSeen = new int[tok.length];
+            wallAt = new short[tok.length];
+        }
 
-        void changed() { if (++stamp == 0 && wallSeen != null) { Arrays.fill(wallSeen, 0); stamp = 1; } }
+        void changed() {
+            if (++stamp == 0 && wallSeen != null) {
+                Arrays.fill(wallSeen, 0);
+                stamp = 1;
+            }
+        }
 
         boolean hidden(short[] st, int p) {
             for (int d = 0; d < 4; d++) if (!FACE[st[p + off[d]]][d ^ 2]) return false;
@@ -230,7 +291,8 @@ public final class Solver3 {
             int n = tok(p + off[f]);
             if (isStairs(n) && (n - STAIRS) / 20 == half) {
                 int nf = (n - STAIRS) / 5 % 4;
-                if (((nf ^ f) & 1) != 0 && differs(p + off[nf ^ 2], t)) return t + (nf == left ? OUTER_LEFT : OUTER_RIGHT);
+                if (((nf ^ f) & 1) != 0 && differs(p + off[nf ^ 2], t))
+                    return t + (nf == left ? OUTER_LEFT : OUTER_RIGHT);
             }
             n = tok(p + off[f ^ 2]);
             if (isStairs(n) && (n - STAIRS) / 20 == half) {
@@ -240,7 +302,9 @@ public final class Solver3 {
             return t;
         }
 
-        boolean differs(int p, int t) { return tok(p) != t; }
+        boolean differs(int p, int t) {
+            return tok(p) != t;
+        }
 
         boolean connects(int kind, int p, int d) {
             int n = tok(p);
@@ -254,7 +318,10 @@ public final class Solver3 {
             if (!dependent(t)) return t;
             if (t < FENCE) return stairState(p, t);
             int kind = t >= WALL ? 2 : t >= PANE ? 1 : 0, bits = 0;
-            if (kind == 2) { int seen = wallCached(p); if (seen >= 0) return seen; }
+            if (kind == 2) {
+                int seen = wallCached(p);
+                if (seen >= 0) return seen;
+            }
             for (int d = 0; d < 4; d++) if (connects(kind, p + off[d], d)) bits |= 1 << d;
             if (kind < 2) return t + bits;
             int above = resolve(p + up);
@@ -264,13 +331,22 @@ public final class Solver3 {
         }
 
         static int wallState(int bits, int cover, boolean postAbove) {
-            int tall = bits & cover, n = height(bits, tall, N), e = height(bits, tall, E), s = height(bits, tall, S), w = height(bits, tall, W);
-            boolean post = postAbove || bits == 0 || (n == 0) != (s == 0) || (e == 0) != (w == 0)
+            int tall = bits & cover,
+                    n = height(bits, tall, N),
+                    e = height(bits, tall, E),
+                    s = height(bits, tall, S),
+                    w = height(bits, tall, W);
+            boolean post = postAbove
+                    || bits == 0
+                    || (n == 0) != (s == 0)
+                    || (e == 0) != (w == 0)
                     || (!(n == 2 && s == 2) && !(e == 2 && w == 2) && (cover & COVER_POST) != 0);
             return wall(n, e, s, w, post);
         }
 
-        static int height(int bits, int tall, int d) { return (bits >> d & 1) + (tall >> d & 1); }
+        static int height(int bits, int tall, int d) {
+            return (bits >> d & 1) + (tall >> d & 1);
+        }
     }
 
     private static final class Run extends States {
@@ -293,19 +369,30 @@ public final class Solver3 {
 
         Run(Shape3 sh, ShapeSettings s, BooleanSupplier cancelled) {
             super(sh.nx(), sh.ny(), sh.nz(), s.fullConnects);
-            this.sh = sh; this.s = s; this.cancelled = cancelled;
-            sx = sh.symX(); sy = sh.symY(); sz = sh.symZ();
-            i0 = sx ? nx / 2 : 0; j0 = sy ? ny / 2 : 0; k0 = sz ? nz / 2 : 0;
+            this.sh = sh;
+            this.s = s;
+            this.cancelled = cancelled;
+            sx = sh.symX();
+            sy = sh.symY();
+            sz = sh.symZ();
+            i0 = sx ? nx / 2 : 0;
+            j0 = sy ? ny / 2 : 0;
+            k0 = sz ? nz / 2 : 0;
             ref = new int[tok.length];
             Arrays.fill(ref, EMPTY);
-            lo = sh.lo(); hi = sh.hi();
-            for (int p = 0; p < PART_COUNT; p++) wanted[p] = PART_FAMILY[p] == Pieces.Family.FULL || s.allows(PART_FAMILY[p]);
+            lo = sh.lo();
+            hi = sh.hi();
+            for (int p = 0; p < PART_COUNT; p++)
+                wanted[p] = PART_FAMILY[p] == Pieces.Family.FULL || s.allows(PART_FAMILY[p]);
         }
 
         Result solve() {
             short[] grid = new short[nx * ny * nz];
             int[] counts = new int[COUNT];
-            if (sh.error() != null) { counts[AIR] = grid.length; return new Result(grid, nx, ny, nz, 0, 0, counts, sh, 0); }
+            if (sh.error() != null) {
+                counts[AIR] = grid.length;
+                return new Result(grid, nx, ny, nz, 0, 0, counts, sh, 0);
+            }
             if (!sample()) return null;
             List<int[]> orbits = start();
             int sweeps = orbits == null ? -1 : refine(orbits);
@@ -390,13 +477,15 @@ public final class Solver3 {
                 if (l == null || l.stopped) return false;
                 if (slots + 2 * l.n > count.length) {
                     int size = Math.max(slots + 2 * l.n, count.length * 2);
-                    count = Arrays.copyOf(count, size); overlap = Arrays.copyOf(overlap, size);
+                    count = Arrays.copyOf(count, size);
+                    overlap = Arrays.copyOf(overlap, size);
                 }
                 int j = t / perLayer;
                 for (int q = 0; q < l.n; q++) {
                     int p = l.cells[q];
                     ref[p] = store(l.overlaps.get(2 * q), l.counts[q]);
-                    if (sy && 2 * j + 1 != ny) ref[p + (ny - 1 - 2 * j) * up] = store(l.overlaps.get(2 * q + 1), l.counts[q]);
+                    if (sy && 2 * j + 1 != ny)
+                        ref[p + (ny - 1 - 2 * j) * up] = store(l.overlaps.get(2 * q + 1), l.counts[q]);
                 }
             }
             if (sx || sz)
@@ -412,7 +501,11 @@ public final class Solver3 {
             return true;
         }
 
-        int store(short[] ov, int cnt) { overlap[slots] = ov; count[slots] = cnt; return slots++; }
+        int store(short[] ov, int cnt) {
+            overlap[slots] = ov;
+            count[slots] = cnt;
+            return slots++;
+        }
 
         final class Strip {
             int[] cells = new int[64], counts = new int[64];
@@ -425,20 +518,33 @@ public final class Solver3 {
             Strip(int j, int from) {
                 int jm = ny - 1 - j;
                 for (int k = from; k < Math.min(nz, from + STRIP); k++) {
-                    if (cancelled.getAsBoolean()) { stopped = true; return; }
+                    if (cancelled.getAsBoolean()) {
+                        stopped = true;
+                        return;
+                    }
                     for (int i = i0; i < nx; ) {
                         int run = sh.uniform(i, j, k);
-                        if (run < 0) { i -= run; continue; }
+                        if (run < 0) {
+                            i -= run;
+                            continue;
+                        }
                         if (run > 0) {
                             for (int e = Math.min(nx, i + run); i < e; i++) solid(i, j, jm, k);
                             continue;
                         }
-                        if (cancelled.getAsBoolean()) { stopped = true; return; }
+                        if (cancelled.getAsBoolean()) {
+                            stopped = true;
+                            return;
+                        }
                         int c = sampleCell(i, j, k);
                         if (c == 4096) solid(i, j, jm, k);
                         else if (c > 0) {
-                            if (n == cells.length) { cells = Arrays.copyOf(cells, n * 2); counts = Arrays.copyOf(counts, n * 2); }
-                            cells[n] = at(i, j, k); counts[n++] = c;
+                            if (n == cells.length) {
+                                cells = Arrays.copyOf(cells, n * 2);
+                                counts = Arrays.copyOf(counts, n * 2);
+                            }
+                            cells[n] = at(i, j, k);
+                            counts[n++] = c;
                             overlaps.add(overlaps(PART_ROWS));
                             overlaps.add(sy && jm != j ? overlaps(PART_ROWS_FLIPPED) : null);
                         }
@@ -456,14 +562,18 @@ public final class Solver3 {
                 if (!sh.smooth()) return sampleEvery(i, j, k);
                 int in = 0, above = 0, below = 0, cnt = 0;
                 sh.lattice(i, j, k, lattice);
-                for (double v : lattice) if (v > hi) above++; else if (v < lo) below++; else if (!Double.isNaN(v)) in++;
+                for (double v : lattice)
+                    if (v > hi) above++;
+                    else if (v < lo) below++;
+                    else if (!Double.isNaN(v)) in++;
                 if (in == 125) return 4096;
                 if (above == 125 || below == 125) return 0;
                 if (!sh.follows(lattice)) return sampleEvery(i, j, k);
                 for (int y = 0; y < 16; y++) {
                     int b = (y >> 2) * 25;
                     double ty = ((y & 3) + .5) / 4;
-                    for (int q = 0; q < 25; q++) plane[q] = lattice[b + q] + (lattice[b + 25 + q] - lattice[b + q]) * ty;
+                    for (int q = 0; q < 25; q++)
+                        plane[q] = lattice[b + q] + (lattice[b + 25 + q] - lattice[b + q]) * ty;
                     for (int z = 0; z < 16; z++) {
                         int c = (z >> 2) * 5;
                         double tz = ((z & 3) + .5) / 4;
@@ -474,7 +584,8 @@ public final class Solver3 {
                             double v = line[a] + (line[a + 1] - line[a]) * (((x & 3) + .5) / 4);
                             if (v >= lo && v <= hi) bits |= 1 << x;
                         }
-                        rows[y * 16 + z] = bits; cnt += Integer.bitCount(bits);
+                        rows[y * 16 + z] = bits;
+                        cnt += Integer.bitCount(bits);
                     }
                 }
                 return cnt;
@@ -489,7 +600,8 @@ public final class Solver3 {
                         double v = sh.field(i + (x + .5) / 16, y, z);
                         if (v >= lo && v <= hi) bits |= 1 << x;
                     }
-                    rows[r] = bits; cnt += Integer.bitCount(bits);
+                    rows[r] = bits;
+                    cnt += Integer.bitCount(bits);
                 }
                 return cnt;
             }
@@ -507,8 +619,15 @@ public final class Solver3 {
             }
         }
 
-        short[] overlapOf(int p) { int r = ref[p]; return r >= 0 ? overlap[r] : r == SOLID ? SOLID_OVERLAP : EMPTY_OVERLAP; }
-        int countOf(int p) { int r = ref[p]; return r >= 0 ? count[r] : r == SOLID ? 4096 : 0; }
+        short[] overlapOf(int p) {
+            int r = ref[p];
+            return r >= 0 ? overlap[r] : r == SOLID ? SOLID_OVERLAP : EMPTY_OVERLAP;
+        }
+
+        int countOf(int p) {
+            int r = ref[p];
+            return r >= 0 ? count[r] : r == SOLID ? 4096 : 0;
+        }
 
         int error(int p, int state) {
             short[] ov = overlapOf(p);
@@ -526,11 +645,14 @@ public final class Solver3 {
             }
             short[] ov = overlapOf(p);
             int e = countOf(p), first, last;
-            if (t >= WALL) { first = WALL_PART; last = PART_COUNT; }
-            else {
+            if (t >= WALL) {
+                first = WALL_PART;
+                last = PART_COUNT;
+            } else {
                 int post = t >= PANE ? PANE_POST : FENCE_POST;
                 e += PART_VOL[post] - 2 * ov[post];
-                first = post + 1; last = post + 5;
+                first = post + 1;
+                last = post + 5;
             }
             for (int part = first; part < last; part++) e += Math.min(0, PART_VOL[part] - 2 * ov[part]);
             return e;
@@ -539,7 +661,8 @@ public final class Solver3 {
         List<int[]> start() {
             List<Integer> ids = new ArrayList<>(List.of(AIR, FULL));
             if (s.slab) ids.addAll(List.of(SLAB_B, SLAB_T));
-            if (s.stair) for (int half = 0; half < 2; half++) for (int f = 0; f < 4; f++) ids.add(stair(half, f, STRAIGHT));
+            if (s.stair)
+                for (int half = 0; half < 2; half++) for (int f = 0; f < 4; f++) ids.add(stair(half, f, STRAIGHT));
             if (s.trap) for (int t = TRAP_B; t < SHELF; t++) ids.add(t);
             if (s.shelf) for (int t = SHELF; t < CHAIN; t++) ids.add(t);
             if (s.fence) ids.add(FENCE);
@@ -550,8 +673,12 @@ public final class Solver3 {
             candidates = new int[8][];
             for (int m = 0; m < 8; m++) {
                 final int mm = m;
-                candidates[m] = ids.stream().mapToInt(Integer::intValue)
-                        .filter(t -> ((mm & 1) == 0 || MX[t] == t) && ((mm & 2) == 0 || MY[t] == t) && ((mm & 4) == 0 || MZ[t] == t)).toArray();
+                candidates[m] = ids.stream()
+                        .mapToInt(Integer::intValue)
+                        .filter(t -> ((mm & 1) == 0 || MX[t] == t)
+                                && ((mm & 2) == 0 || MY[t] == t)
+                                && ((mm & 4) == 0 || MZ[t] == t))
+                        .toArray();
             }
             List<int[]> orbits = new ArrayList<>();
             for (int j = j0; j < ny; j++) {
@@ -560,19 +687,29 @@ public final class Solver3 {
                     for (int i = i0; i < nx; i++) {
                         int p = at(i, j, k);
                         if (ref[p] == EMPTY) continue;
-                        if (ref[p] < 0) { place(i, j, k, FULL); continue; }
-                        int list = (sx && 2 * i + 1 == nx ? 1 : 0) | (sy && 2 * j + 1 == ny ? 2 : 0) | (sz && 2 * k + 1 == nz ? 4 : 0);
+                        if (ref[p] < 0) {
+                            place(i, j, k, FULL);
+                            continue;
+                        }
+                        int list = (sx && 2 * i + 1 == nx ? 1 : 0)
+                                | (sy && 2 * j + 1 == ny ? 2 : 0)
+                                | (sz && 2 * k + 1 == nz ? 4 : 0);
                         int bits = 0;
                         for (int d = 0; d < 4; d++) if (ref[p + off[d]] != EMPTY) bits |= 1 << d;
                         int over = ref[p + up];
                         int wallGuess = wallState(bits, over == SOLID ? 31 : over == EMPTY ? 0 : COVER_POST, false);
                         int best = AIR, bestE = Integer.MAX_VALUE;
                         for (int cand : candidates[list]) {
-                            int e = error(p, cand == WALL_POST ? wallGuess : cand == FENCE || cand == PANE ? cand + bits : cand);
-                            if (e < bestE || (e == bestE && best == AIR && isLine(cand))) { bestE = e; best = cand; }
+                            int e = error(
+                                    p,
+                                    cand == WALL_POST ? wallGuess : cand == FENCE || cand == PANE ? cand + bits : cand);
+                            if (e < bestE || (e == bestE && best == AIR && isLine(cand))) {
+                                bestE = e;
+                                best = cand;
+                            }
                         }
                         place(i, j, k, best);
-                        orbits.add(new int[]{i, j, k, list});
+                        orbits.add(new int[] {i, j, k, list});
                     }
             }
             return orbits;
@@ -622,7 +759,10 @@ public final class Solver3 {
                         place(i, j, k, cand);
                         int e = 0;
                         for (int q = 0; q < affN; q++) e += error(aff[q], resolve(aff[q]));
-                        if (e < bestE || (e == bestE && tieWins)) { bestE = e; best = cand; }
+                        if (e < bestE || (e == bestE && tieWins)) {
+                            bestE = e;
+                            best = cand;
+                        }
                     }
                     place(i, j, k, best);
                     if (best != cur) changed = true;

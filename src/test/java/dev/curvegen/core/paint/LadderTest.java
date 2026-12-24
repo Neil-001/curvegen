@@ -13,7 +13,9 @@ import org.junit.jupiter.api.Test;
 class LadderTest {
     private static final Set<Family> ALL = EnumSet.allOf(Family.class);
 
-    private static Pattern one(Cell c) { return Pattern.of("t", new Cell[][]{{c}}); }
+    private static Pattern one(Cell c) {
+        return Pattern.of("t", new Cell[][] {{c}});
+    }
 
     private static String pick(Ladder l, Family f) {
         int k = l.pick(0, f);
@@ -79,7 +81,12 @@ class LadderTest {
         Ladder l = new Ladder(TestWorld.catalog(), one(Cell.block(m("nether_bricks"))), false, true, ALL);
         String fence = pick(l, Family.FENCE);
         assertTrue(fence.equals(m("oak_fence")) || fence.equals(m("spruce_fence")), fence);
-        l = new Ladder(TestWorld.catalog(java.util.Map.of(Family.FENCE, m("nether_brick_fence"))), one(Cell.block(m("oak_planks"))), false, true, ALL);
+        l = new Ladder(
+                TestWorld.catalog(java.util.Map.of(Family.FENCE, m("nether_brick_fence"))),
+                one(Cell.block(m("oak_planks"))),
+                false,
+                true,
+                ALL);
         assertEquals(m("nether_brick_fence"), pick(l, Family.FENCE));
     }
 
@@ -109,7 +116,9 @@ class LadderTest {
 
     @Test
     void theMajorityOfAPatternsBlocksDecidesWhetherFencesAttach() {
-        Pattern p = Pattern.of("t", new Cell[][]{{Cell.block(m("oak_leaves")), Cell.block(m("oak_leaves")), Cell.block(m("stone_bricks"))}});
+        Pattern p = Pattern.of("t", new Cell[][] {
+            {Cell.block(m("oak_leaves")), Cell.block(m("oak_leaves")), Cell.block(m("stone_bricks"))}
+        });
         assertEquals(false, Paint.connects(p, id -> !id.equals(m("oak_leaves"))));
         assertNull(Paint.connects(one(Cell.colour(0x123456)), unused -> true));
     }

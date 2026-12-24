@@ -70,7 +70,9 @@ class RadialTest {
                 assertEquals(Radial.wedgeAt(x, y, 5, 9, 1, true), Radial.wedgeAt(x, y, 5, 9, 1, false));
     }
 
-    private static final int[][] SCREENS = {{427, 240}, {320, 240}, {640, 360}, {960, 540}, {1920, 1080}, {860, 360}, {300, 500}};
+    private static final int[][] SCREENS = {
+        {427, 240}, {320, 240}, {640, 360}, {960, 540}, {1920, 1080}, {860, 360}, {300, 500}
+    };
 
     @Test
     void theRoundRingIsACircleOnEveryScreen() {
@@ -86,14 +88,21 @@ class RadialTest {
                     for (int i = 0; i < size; i++) {
                         double dx = i + 0.5 - Radial.RING, dy = j + 0.5 - Radial.RING, d = Math.hypot(dx, dy);
                         boolean drawn = ring[j * size + i] >= 0;
-                        if (d > Radial.RING || d < Radial.RING_IN) assertFalse(drawn, "nothing outside the ring or in its hole");
+                        if (d > Radial.RING || d < Radial.RING_IN)
+                            assertFalse(drawn, "nothing outside the ring or in its hole");
                         else if (n == 1) assertTrue(drawn, "one wedge fills the ring");
                         if (!drawn) continue;
-                        lo[0] = Math.min(lo[0], i); hi[0] = Math.max(hi[0], i);
-                        lo[1] = Math.min(lo[1], j); hi[1] = Math.max(hi[1], j);
+                        lo[0] = Math.min(lo[0], i);
+                        hi[0] = Math.max(hi[0], i);
+                        lo[1] = Math.min(lo[1], j);
+                        hi[1] = Math.max(hi[1], j);
                     }
-                assertArrayEquals(new int[]{0, 0}, lo, screen[0] + " wide, " + n + " wedges: it reaches its square's top and left");
-                assertArrayEquals(new int[]{size - 1, size - 1}, hi, "and its bottom and right, so it's as wide as it is tall");
+                assertArrayEquals(
+                        new int[] {0, 0},
+                        lo,
+                        screen[0] + " wide, " + n + " wedges: it reaches its square's top and left");
+                assertArrayEquals(
+                        new int[] {size - 1, size - 1}, hi, "and its bottom and right, so it's as wide as it is tall");
             }
         }
     }
@@ -112,16 +121,28 @@ class RadialTest {
                         int w = ring[j * size + i];
                         if (w < 0) continue;
                         pixels[w]++;
-                        for (double[] in : new double[][]{{0.5, 0.5}, {0.05, 0.05}, {0.95, 0.05}, {0.05, 0.95}, {0.95, 0.95}})
-                            assertEquals(w, Radial.wedgeAt(i + in[0] - Radial.RING, j + in[1] - Radial.RING, n, 0, stretch, true),
+                        for (double[] in :
+                                new double[][] {{0.5, 0.5}, {0.05, 0.05}, {0.95, 0.05}, {0.05, 0.95}, {0.95, 0.95}})
+                            assertEquals(
+                                    w,
+                                    Radial.wedgeAt(
+                                            i + in[0] - Radial.RING, j + in[1] - Radial.RING, n, 0, stretch, true),
                                     screen[0] + " wide, " + n + " wedges: pixel " + i + ", " + j);
                     }
-                for (int k = 0; k < n; k++) assertTrue(pixels[k] >= 20, screen[0] + " wide, " + n + " wedges: wedge " + k + " has a slice to show");
+                for (int k = 0; k < n; k++)
+                    assertTrue(
+                            pixels[k] >= 20,
+                            screen[0] + " wide, " + n + " wedges: wedge " + k + " has a slice to show");
                 int[][] at = Radial.labels(n, 0, 0, r[0], r[1]);
                 for (int k = 0; k < n; k++) {
-                    double lx = at[k][0] + Radial.LABEL_W / 2.0, ly = at[k][1] + Radial.LABEL_H / 2.0, far = Math.hypot(lx, ly);
-                    double px = lx / far * (Radial.RING + Radial.RING_IN) / 2.0, py = ly / far * (Radial.RING + Radial.RING_IN) / 2.0;
-                    assertEquals(k, ring[(int) Math.floor(py + Radial.RING) * size + (int) Math.floor(px + Radial.RING)],
+                    double lx = at[k][0] + Radial.LABEL_W / 2.0,
+                            ly = at[k][1] + Radial.LABEL_H / 2.0,
+                            far = Math.hypot(lx, ly);
+                    double px = lx / far * (Radial.RING + Radial.RING_IN) / 2.0,
+                            py = ly / far * (Radial.RING + Radial.RING_IN) / 2.0;
+                    assertEquals(
+                            k,
+                            ring[(int) Math.floor(py + Radial.RING) * size + (int) Math.floor(px + Radial.RING)],
                             screen[0] + " wide, " + n + " wedges: the ring towards label " + k);
                 }
             }
@@ -145,14 +166,19 @@ class RadialTest {
                     for (int i = 0; i < wide; i++) {
                         double d = Math.hypot((i + 0.5 - half) / stretch, j + 0.5 - Radial.RING);
                         boolean drawn = ring[j * wide + i] >= 0;
-                        if (d > Radial.RING || d < Radial.RING_IN) assertFalse(drawn, "nothing outside the ring or in its hole");
+                        if (d > Radial.RING || d < Radial.RING_IN)
+                            assertFalse(drawn, "nothing outside the ring or in its hole");
                         else if (n == 1) assertTrue(drawn, "one wedge fills the ring");
                         if (!drawn) continue;
-                        lo[0] = Math.min(lo[0], i); hi[0] = Math.max(hi[0], i);
-                        lo[1] = Math.min(lo[1], j); hi[1] = Math.max(hi[1], j);
+                        lo[0] = Math.min(lo[0], i);
+                        hi[0] = Math.max(hi[0], i);
+                        lo[1] = Math.min(lo[1], j);
+                        hi[1] = Math.max(hi[1], j);
                     }
-                assertTrue(lo[0] <= 1 && hi[0] >= wide - 2, screen[0] + " wide, " + n + " wedges: it reaches its box's sides");
-                assertArrayEquals(new int[]{0, high - 1}, new int[]{lo[1], hi[1]}, "and its top and bottom");
+                assertTrue(
+                        lo[0] <= 1 && hi[0] >= wide - 2,
+                        screen[0] + " wide, " + n + " wedges: it reaches its box's sides");
+                assertArrayEquals(new int[] {0, high - 1}, new int[] {lo[1], hi[1]}, "and its top and bottom");
             }
         }
     }
@@ -172,20 +198,36 @@ class RadialTest {
                         int w = ring[j * wide + i];
                         if (w < 0) continue;
                         pixels[w]++;
-                        for (double[] in : new double[][]{{0.5, 0.5}, {0.25, 0.25}, {0.75, 0.25}, {0.25, 0.75}, {0.75, 0.75}})
-                            assertEquals(w, Radial.wedgeAt(i + in[0] - half, j + in[1] - Radial.RING, n, 0, stretch, false),
+                        for (double[] in :
+                                new double[][] {{0.5, 0.5}, {0.25, 0.25}, {0.75, 0.25}, {0.25, 0.75}, {0.75, 0.75}})
+                            assertEquals(
+                                    w,
+                                    Radial.wedgeAt(i + in[0] - half, j + in[1] - Radial.RING, n, 0, stretch, false),
                                     screen[0] + " wide, " + n + " wedges: pixel " + i + ", " + j);
-                        assertEquals(w, Radial.wedgeAt(i + 0.5 - half, j + 0.5 - Radial.RING, n, Radial.RING_IN, stretch, false));
+                        assertEquals(
+                                w,
+                                Radial.wedgeAt(
+                                        i + 0.5 - half, j + 0.5 - Radial.RING, n, Radial.RING_IN, stretch, false));
                     }
                 int least = Integer.MAX_VALUE, most = 0;
-                for (int k = 0; k < n; k++) { least = Math.min(least, pixels[k]); most = Math.max(most, pixels[k]); }
+                for (int k = 0; k < n; k++) {
+                    least = Math.min(least, pixels[k]);
+                    most = Math.max(most, pixels[k]);
+                }
                 assertTrue(least >= 20, screen[0] + " wide, " + n + " wedges: every wedge has a slice to show");
-                assertTrue(most - least <= 0.15 * most, screen[0] + " wide, " + n + " wedges: slices of " + least + " to " + most + " pixels are even");
+                assertTrue(
+                        most - least <= 0.15 * most,
+                        screen[0] + " wide, " + n + " wedges: slices of " + least + " to " + most + " pixels are even");
                 int[][] at = Radial.labels(n, 0, 0, r[0], r[1]);
                 for (int k = 0; k < n; k++) {
-                    double lx = (at[k][0] + Radial.LABEL_W / 2.0) / stretch, ly = at[k][1] + Radial.LABEL_H / 2.0, far = Math.hypot(lx, ly);
-                    double px = lx / far * (Radial.RING + Radial.RING_IN) / 2.0 * stretch, py = ly / far * (Radial.RING + Radial.RING_IN) / 2.0;
-                    assertEquals(k, ring[(int) Math.floor(py + Radial.RING) * wide + (int) Math.floor(px + half)],
+                    double lx = (at[k][0] + Radial.LABEL_W / 2.0) / stretch,
+                            ly = at[k][1] + Radial.LABEL_H / 2.0,
+                            far = Math.hypot(lx, ly);
+                    double px = lx / far * (Radial.RING + Radial.RING_IN) / 2.0 * stretch,
+                            py = ly / far * (Radial.RING + Radial.RING_IN) / 2.0;
+                    assertEquals(
+                            k,
+                            ring[(int) Math.floor(py + Radial.RING) * wide + (int) Math.floor(px + half)],
                             screen[0] + " wide, " + n + " wedges: the ring towards label " + k);
                 }
             }
@@ -200,8 +242,24 @@ class RadialTest {
         assertEquals(120, Radial.centre(240, true));
         int[] r = Radial.radii(427, 240);
         double stretch = Radial.stretch(r[0], r[1]);
-        assertEquals(0, Radial.wedgeAt(247 - Radial.centre(427, false), 103 - Radial.centre(240, false), 4, Radial.RING_IN, stretch, false));
-        assertEquals(-1, Radial.wedgeAt(231 - Radial.centre(427, false), 120 - Radial.centre(240, false), 4, Radial.RING_IN, stretch, false));
+        assertEquals(
+                0,
+                Radial.wedgeAt(
+                        247 - Radial.centre(427, false),
+                        103 - Radial.centre(240, false),
+                        4,
+                        Radial.RING_IN,
+                        stretch,
+                        false));
+        assertEquals(
+                -1,
+                Radial.wedgeAt(
+                        231 - Radial.centre(427, false),
+                        120 - Radial.centre(240, false),
+                        4,
+                        Radial.RING_IN,
+                        stretch,
+                        false));
     }
 
     @Test
@@ -219,7 +277,9 @@ class RadialTest {
                                 int x = i + di, y = j + dj;
                                 if (x < 0 || y < 0 || x >= size || y >= size) continue;
                                 int other = ring[y * size + x];
-                                if (other >= 0 && other != w) fail("scale " + scale + ", " + n + " wedges: wedges " + w + " and " + other + " touch at " + i + ", " + j);
+                                if (other >= 0 && other != w)
+                                    fail("scale " + scale + ", " + n + " wedges: wedges " + w + " and " + other
+                                            + " touch at " + i + ", " + j);
                             }
                     }
             }
@@ -231,7 +291,9 @@ class RadialTest {
         byte[] ring = Radial.ring(4, Radial.stretch(r[0], r[1]), true);
         int[] pixels = new int[4];
         for (byte w : ring) if (w >= 0) pixels[w]++;
-        assertTrue(pixels[0] > 1.5 * pixels[1], "the top slice of " + pixels[0] + " pixels is wider than the side one of " + pixels[1]);
+        assertTrue(
+                pixels[0] > 1.5 * pixels[1],
+                "the top slice of " + pixels[0] + " pixels is wider than the side one of " + pixels[1]);
     }
 
     @Test
@@ -260,7 +322,10 @@ class RadialTest {
                 double a = Math.toRadians(step / 2.0);
                 int w = Radial.wedgeAt(100 * Math.sin(a), -100 * Math.cos(a), n, 9, 1, true);
                 assertTrue(w >= 0 && w < n);
-                if (w != last) { assertEquals((last + 1) % n, w); turns++; }
+                if (w != last) {
+                    assertEquals((last + 1) % n, w);
+                    turns++;
+                }
                 last = w;
             }
             assertEquals(n == 1 ? 0 : n, turns, "once round passes every wedge once");
@@ -275,15 +340,38 @@ class RadialTest {
             int[][] at = Radial.labels(n, width / 2, height / 2, r[0], r[1]);
             for (int a = 0; a < n; a++) {
                 int x = at[a][0], y = at[a][1];
-                assertTrue(x >= 0 && x + Radial.LABEL_W <= width && y >= 0, n + " wedges: label " + a + " is on the screen");
-                assertTrue(y + Radial.LABEL_H <= height - Radial.FOOT, n + " wedges: label " + a + " is clear of the text at the bottom");
-                for (boolean round : new boolean[]{false, true}) {
+                assertTrue(
+                        x >= 0 && x + Radial.LABEL_W <= width && y >= 0,
+                        n + " wedges: label " + a + " is on the screen");
+                assertTrue(
+                        y + Radial.LABEL_H <= height - Radial.FOOT,
+                        n + " wedges: label " + a + " is clear of the text at the bottom");
+                for (boolean round : new boolean[] {false, true}) {
                     int ringW = Radial.ringHalf(Radial.stretch(r[0], r[1]), round);
-                    assertFalse(overlap(x, y, Radial.LABEL_W, Radial.LABEL_H, width / 2 - ringW, height / 2 - ring, 2 * ringW, 2 * ring),
-                            n + " wedges: label " + a + " is clear of the " + (round ? "round" : "stretched") + " ring");
+                    assertFalse(
+                            overlap(
+                                    x,
+                                    y,
+                                    Radial.LABEL_W,
+                                    Radial.LABEL_H,
+                                    width / 2 - ringW,
+                                    height / 2 - ring,
+                                    2 * ringW,
+                                    2 * ring),
+                            n + " wedges: label " + a + " is clear of the " + (round ? "round" : "stretched")
+                                    + " ring");
                 }
                 for (int b = a + 1; b < n; b++)
-                    assertFalse(overlap(x, y, Radial.LABEL_W, Radial.LABEL_H, at[b][0], at[b][1], Radial.LABEL_W, Radial.LABEL_H),
+                    assertFalse(
+                            overlap(
+                                    x,
+                                    y,
+                                    Radial.LABEL_W,
+                                    Radial.LABEL_H,
+                                    at[b][0],
+                                    at[b][1],
+                                    Radial.LABEL_W,
+                                    Radial.LABEL_H),
                             n + " wedges: labels " + a + " and " + b + " overlap");
             }
         }
@@ -295,7 +383,7 @@ class RadialTest {
 
     @Test
     void aMenuIsAsRoundAsItsLabelsAllowAndTheyStayApart() {
-        for (int[] screen : new int[][]{{427, 240}, {640, 360}, {960, 540}, {1920, 1080}}) {
+        for (int[] screen : new int[][] {{427, 240}, {640, 360}, {960, 540}, {1920, 1080}}) {
             int[] r = Radial.radii(screen[0], screen[1]);
             for (int n = 1; n <= Radial.MAX_WEDGES; n++) {
                 int[] f = Radial.fit(n, r[0], r[1]);
@@ -307,19 +395,45 @@ class RadialTest {
                 assertTrue(stretch >= 0.99, what + ": never taller than wide");
                 int[][] at = Radial.labels(n, 0, 0, f[0], f[1]);
                 for (int a = 0; a < n; a++) {
-                    assertTrue(at[a][1] + Radial.LABEL_H <= screen[1] / 2 - Radial.FOOT, what + ": label " + a + " is clear of the text at the bottom");
-                    assertFalse(overlap(at[a][0], at[a][1], Radial.LABEL_W, Radial.LABEL_H, -half - gap, -Radial.RING - gap, 2 * (half + gap), 2 * (Radial.RING + gap)),
+                    assertTrue(
+                            at[a][1] + Radial.LABEL_H <= screen[1] / 2 - Radial.FOOT,
+                            what + ": label " + a + " is clear of the text at the bottom");
+                    assertFalse(
+                            overlap(
+                                    at[a][0],
+                                    at[a][1],
+                                    Radial.LABEL_W,
+                                    Radial.LABEL_H,
+                                    -half - gap,
+                                    -Radial.RING - gap,
+                                    2 * (half + gap),
+                                    2 * (Radial.RING + gap)),
                             what + ": label " + a + " is clear of the ring");
                     for (int b = a + 1; b < n; b++)
-                        assertFalse(overlap(at[a][0] - gap, at[a][1] - gap, Radial.LABEL_W + 2 * gap, Radial.LABEL_H + 2 * gap, at[b][0], at[b][1], Radial.LABEL_W, Radial.LABEL_H),
+                        assertFalse(
+                                overlap(
+                                        at[a][0] - gap,
+                                        at[a][1] - gap,
+                                        Radial.LABEL_W + 2 * gap,
+                                        Radial.LABEL_H + 2 * gap,
+                                        at[b][0],
+                                        at[b][1],
+                                        Radial.LABEL_W,
+                                        Radial.LABEL_H),
                                 what + ": labels " + a + " and " + b + " are apart");
                 }
             }
         }
         int[] r = Radial.radii(640, 360);
-        for (int n : new int[]{3, 5, 7, 8})
-            assertEquals(1, Radial.stretch(Radial.fit(n, r[0], r[1])[0], Radial.fit(n, r[0], r[1])[1]), 0.02, n + " wedges make a circle");
-        assertTrue(Radial.fit(5, r[0], r[1])[1] < Radial.fit(10, r[0], r[1])[1], "a short menu keeps its labels closer than a long one");
+        for (int n : new int[] {3, 5, 7, 8})
+            assertEquals(
+                    1,
+                    Radial.stretch(Radial.fit(n, r[0], r[1])[0], Radial.fit(n, r[0], r[1])[1]),
+                    0.02,
+                    n + " wedges make a circle");
+        assertTrue(
+                Radial.fit(5, r[0], r[1])[1] < Radial.fit(10, r[0], r[1])[1],
+                "a short menu keeps its labels closer than a long one");
     }
 
     @Test
@@ -328,19 +442,23 @@ class RadialTest {
             int[][] at = Radial.labels(n, 213, 120, 100, 70);
             for (int k = 1; k < n; k++) {
                 assertEquals(at[k][1], at[n - k][1], n + " wedges: labels " + k + " and " + (n - k));
-                assertEquals(213 - (at[k][0] + Radial.LABEL_W - 213), at[n - k][0], n + " wedges: mirrored across the middle");
+                assertEquals(
+                        213 - (at[k][0] + Radial.LABEL_W - 213),
+                        at[n - k][0],
+                        n + " wedges: mirrored across the middle");
             }
         }
     }
 
     @Test
     void aLabelPicksItsOwnWedge() {
-        for (int[] screen : new int[][]{{427, 240}, {640, 360}})
+        for (int[] screen : new int[][] {{427, 240}, {640, 360}})
             for (int n = 1; n <= Radial.MAX_WEDGES; n++) {
                 int[][] at = Radial.layout(n, screen[0], screen[1]).at();
                 for (int k = 0; k < n; k++) {
                     assertEquals(k, Radial.labelAt(at, at[k][0], at[k][1]));
-                    assertEquals(k, Radial.labelAt(at, at[k][0] + Radial.LABEL_W - 0.5, at[k][1] + Radial.LABEL_H - 0.5));
+                    assertEquals(
+                            k, Radial.labelAt(at, at[k][0] + Radial.LABEL_W - 0.5, at[k][1] + Radial.LABEL_H - 0.5));
                 }
                 assertEquals(-1, Radial.labelAt(at, 0, 0));
             }
@@ -353,10 +471,13 @@ class RadialTest {
             if (width < 427) continue;
             for (int n = 1; n <= Radial.MAX_WEDGES; n++) {
                 int[][] labels = Radial.layout(n, width, height).at();
-                int low = Arrays.stream(labels).mapToInt(a -> height / 2 + a[1] + Radial.LABEL_H).max().orElseThrow();
+                int low = Arrays.stream(labels)
+                        .mapToInt(a -> height / 2 + a[1] + Radial.LABEL_H)
+                        .max()
+                        .orElseThrow();
                 int bottom = Radial.footerBottom(height, labels);
                 String where = width + " wide, " + n + " wedges";
-                for (int lines : new int[]{1, 2}) {
+                for (int lines : new int[] {1, 2}) {
                     int top = bottom - lines * 10 - 3;
                     assertTrue(top >= low + 2 && bottom + 1 < height, where);
                 }
@@ -367,7 +488,7 @@ class RadialTest {
 
     @Test
     void labelsSitEvenlyOutsideTheRingAndApart() {
-        for (int[] screen : new int[][]{{427, 240}, {640, 360}, {960, 540}})
+        for (int[] screen : new int[][] {{427, 240}, {640, 360}, {960, 540}})
             for (int n = 1; n <= Radial.MAX_WEDGES; n++) {
                 Radial.Layout l = Radial.layout(n, screen[0], screen[1]);
                 String where = screen[0] + " " + n;
@@ -375,16 +496,34 @@ class RadialTest {
                 int[][] at = l.at();
                 double lo = Double.MAX_VALUE, hi = 0;
                 for (int k = 0; k < n; k++) {
-                    double gx = Math.max(Math.abs(at[k][0] + Radial.LABEL_W / 2.0) - Radial.LABEL_W / 2.0, 0), gy = Math.max(Math.abs(at[k][1] + Radial.LABEL_H / 2.0) - Radial.LABEL_H / 2.0, 0);
+                    double gx = Math.max(Math.abs(at[k][0] + Radial.LABEL_W / 2.0) - Radial.LABEL_W / 2.0, 0),
+                            gy = Math.max(Math.abs(at[k][1] + Radial.LABEL_H / 2.0) - Radial.LABEL_H / 2.0, 0);
                     double gap = Math.hypot(gx / l.stretch(), gy) - l.ring();
                     lo = Math.min(lo, gap);
                     hi = Math.max(hi, gap);
                     assertTrue(at[k][0] >= -screen[0] / 2 + 4 && at[k][0] + Radial.LABEL_W <= screen[0] / 2 - 4, where);
-                    assertTrue(at[k][1] >= -screen[1] / 2 + Radial.FOOT && at[k][1] + Radial.LABEL_H <= screen[1] / 2 - Radial.FOOT, where);
-                    if (n > 1) assertEquals(k, Radial.wedgeAt(at[k][0] + Radial.LABEL_W / 2.0, at[k][1] + Radial.LABEL_H / 2.0, n, 0, l.stretch(), false), where);
+                    assertTrue(
+                            at[k][1] >= -screen[1] / 2 + Radial.FOOT
+                                    && at[k][1] + Radial.LABEL_H <= screen[1] / 2 - Radial.FOOT,
+                            where);
+                    if (n > 1)
+                        assertEquals(
+                                k,
+                                Radial.wedgeAt(
+                                        at[k][0] + Radial.LABEL_W / 2.0,
+                                        at[k][1] + Radial.LABEL_H / 2.0,
+                                        n,
+                                        0,
+                                        l.stretch(),
+                                        false),
+                                where);
                     for (int j = k + 1; j < n; j++)
-                        assertFalse(at[k][0] < at[j][0] + Radial.LABEL_W && at[j][0] < at[k][0] + Radial.LABEL_W
-                                && at[k][1] < at[j][1] + Radial.LABEL_H && at[j][1] < at[k][1] + Radial.LABEL_H, where);
+                        assertFalse(
+                                at[k][0] < at[j][0] + Radial.LABEL_W
+                                        && at[j][0] < at[k][0] + Radial.LABEL_W
+                                        && at[k][1] < at[j][1] + Radial.LABEL_H
+                                        && at[j][1] < at[k][1] + Radial.LABEL_H,
+                                where);
                 }
                 assertTrue(lo >= Radial.SPOKE - 1.5 && hi - lo <= 1.5, where + " " + lo + ".." + hi);
             }
@@ -397,15 +536,20 @@ class RadialTest {
 
     @Test
     void theRingGrowsIntoRoomTheLabelsLeave() {
-        for (int[] screen : new int[][]{{427, 240}, {640, 360}, {960, 540}})
+        for (int[] screen : new int[][] {{427, 240}, {640, 360}, {960, 540}})
             for (int n = 1; n <= Radial.MAX_WEDGES; n++) {
                 int[] r = Radial.radii(screen[0], screen[1]), f = Radial.fit(n, r[0], r[1]);
-                int radius = Radial.ringFor(n, f[0], f[1]), half = Radial.ringHalf(Radial.stretch(f[0], f[1]), false, 1, radius);
+                int radius = Radial.ringFor(n, f[0], f[1]),
+                        half = Radial.ringHalf(Radial.stretch(f[0], f[1]), false, 1, radius);
                 assertTrue(radius >= Radial.RING && radius <= Radial.RING_MAX);
                 if (Arrays.equals(f, r)) continue;
                 for (int[] at : Radial.labels(n, 0, 0, f[0], f[1]))
-                    assertFalse(at[0] < half + Radial.GAP && at[0] + Radial.LABEL_W > -half - Radial.GAP
-                            && at[1] < radius + Radial.GAP && at[1] + Radial.LABEL_H > -radius - Radial.GAP, screen[0] + " " + n);
+                    assertFalse(
+                            at[0] < half + Radial.GAP
+                                    && at[0] + Radial.LABEL_W > -half - Radial.GAP
+                                    && at[1] < radius + Radial.GAP
+                                    && at[1] + Radial.LABEL_H > -radius - Radial.GAP,
+                            screen[0] + " " + n);
             }
         int[] r = Radial.radii(640, 360), f = Radial.fit(10, r[0], r[1]);
         assertEquals(Radial.RING_MAX, Radial.ringFor(10, f[0], f[1]));
@@ -414,7 +558,7 @@ class RadialTest {
 
     @Test
     void aSharperRingShowsTheSameWedges() {
-        for (boolean round : new boolean[]{false, true})
+        for (boolean round : new boolean[] {false, true})
             for (int n = 1; n <= Radial.MAX_WEDGES; n++) {
                 int scale = 3, half = Radial.ringHalf(1.6, round, scale), high = Radial.RING * scale;
                 byte[] ring = Radial.ring(n, 1.6, round, scale);
@@ -423,7 +567,11 @@ class RadialTest {
                 for (int j = 0; j < 2 * high; j++)
                     for (int i = 0; i < 2 * half; i++) {
                         int w = ring[j * 2 * half + i];
-                        if (w >= 0) assertEquals(w, Radial.wedgeAt((i + 0.5 - half) / scale, (j + 0.5 - high) / scale, n, 0, 1.6, round));
+                        if (w >= 0)
+                            assertEquals(
+                                    w,
+                                    Radial.wedgeAt(
+                                            (i + 0.5 - half) / scale, (j + 0.5 - high) / scale, n, 0, 1.6, round));
                     }
             }
     }
@@ -434,8 +582,16 @@ class RadialTest {
         for (int n = 1; n <= Radial.MAX_WEDGES; n++) {
             int[][] at = Radial.labels(n, 213, 120, r[0], r[1]);
             for (int k = 0; k < n; k++)
-                for (boolean round : new boolean[]{false, true})
-                    assertEquals(k, Radial.wedgeAt(at[k][0] + Radial.LABEL_W / 2.0 - 213, at[k][1] + Radial.LABEL_H / 2.0 - 120, n, 9, Radial.stretch(r[0], r[1]), round),
+                for (boolean round : new boolean[] {false, true})
+                    assertEquals(
+                            k,
+                            Radial.wedgeAt(
+                                    at[k][0] + Radial.LABEL_W / 2.0 - 213,
+                                    at[k][1] + Radial.LABEL_H / 2.0 - 120,
+                                    n,
+                                    9,
+                                    Radial.stretch(r[0], r[1]),
+                                    round),
                             n + " wedges: pointing at label " + k + " picks its wedge");
         }
     }
@@ -448,17 +604,23 @@ class RadialTest {
 
     @Test
     void aSavedOrderKeepsItsOrderAndTheRestFollowTheirNeighbours() {
-        assertEquals(List.of("options", "place", "cancel", "blocks", "paint", "presets", "export", "full"),
+        assertEquals(
+                List.of("options", "place", "cancel", "blocks", "paint", "presets", "export", "full"),
                 Radial.order(Radial.EDIT, List.of("place", "blocks")));
-        assertEquals(List.of("cancel", "place", "full", "export", "presets", "blocks", "paint", "options"),
-                Radial.order(Radial.EDIT, List.of("cancel", "place", "full", "export", "presets", "blocks", "options")));
-        assertEquals(List.of("2d", "3d", "presets", "last", "capture"), Radial.order(Radial.START, List.of("nonsense", "place", "last", "last")));
+        assertEquals(
+                List.of("cancel", "place", "full", "export", "presets", "blocks", "paint", "options"),
+                Radial.order(
+                        Radial.EDIT, List.of("cancel", "place", "full", "export", "presets", "blocks", "options")));
+        assertEquals(
+                List.of("2d", "3d", "presets", "last", "capture"),
+                Radial.order(Radial.START, List.of("nonsense", "place", "last", "last")));
     }
 
     @Test
     void bothMenusOrdersSurviveBeingSavedAsOneList() {
         List<String> start = new ArrayList<>(List.of("last", "capture", "presets", "3d", "2d"));
-        List<String> edit = new ArrayList<>(List.of("cancel", "place", "full", "export", "presets", "paint", "blocks", "options"));
+        List<String> edit =
+                new ArrayList<>(List.of("cancel", "place", "full", "export", "presets", "paint", "blocks", "options"));
         List<String> saved = Radial.merge(start, edit);
         assertEquals(start, Radial.order(Radial.START, saved));
         assertEquals(edit, Radial.order(Radial.EDIT, saved));
@@ -482,14 +644,17 @@ class RadialTest {
         JsonObject font;
         try (InputStream in = RadialTest.class.getResourceAsStream("/assets/minecraft/font/include/default.json")) {
             assertNotNull(in, "the game's font is on the test classpath");
-            font = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
+            font = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8))
+                    .getAsJsonObject();
         }
         for (var e : font.getAsJsonArray("providers")) {
             JsonObject p = e.getAsJsonObject();
             if (!p.get("type").getAsString().equals("bitmap")) continue;
             String file = p.get("file").getAsString().replace("minecraft:", "");
             BufferedImage img;
-            try (InputStream in = RadialTest.class.getResourceAsStream("/assets/minecraft/textures/" + file)) { img = ImageIO.read(in); }
+            try (InputStream in = RadialTest.class.getResourceAsStream("/assets/minecraft/textures/" + file)) {
+                img = ImageIO.read(in);
+            }
             var rows = p.getAsJsonArray("chars");
             int cols = (int) rows.get(0).getAsString().codePoints().count();
             int cw = img.getWidth() / cols, ch = img.getHeight() / rows.size();
@@ -500,8 +665,7 @@ class RadialTest {
                     if (cps[c] == 0 || advance.containsKey(cps[c])) continue;
                     int last = -1;
                     for (int x = 0; x < cw; x++)
-                        for (int y = 0; y < ch; y++)
-                            if ((img.getRGB(c * cw + x, r * ch + y) >>> 24) != 0) last = x;
+                        for (int y = 0; y < ch; y++) if ((img.getRGB(c * cw + x, r * ch + y) >>> 24) != 0) last = x;
                     advance.put(cps[c], (int) (0.5 + (last + 1) * scale) + 1);
                 }
             }
@@ -512,9 +676,11 @@ class RadialTest {
     @Test
     void fixedShapeAndBlockLabelsFitTheWedgeOrOneFooterLine() throws Exception {
         Map<Integer, Integer> advance = fontAdvances();
-        Set<String> keys = new LinkedHashSet<>(List.of("curvegen.editor.add_point", "curvegen.editor.remove_point", "curvegen.radial.always_on"));
+        Set<String> keys = new LinkedHashSet<>(
+                List.of("curvegen.editor.add_point", "curvegen.editor.remove_point", "curvegen.radial.always_on"));
         for (Family family : Family.values())
-            if (family != Family.AIR) keys.add("curvegen.family." + family.name().toLowerCase(Locale.ROOT));
+            if (family != Family.AIR)
+                keys.add("curvegen.family." + family.name().toLowerCase(Locale.ROOT));
         ShapeSettings settings = new ShapeSettings();
         for (ShapeSettings.Gen gen : ShapeSettings.Gen.values()) {
             keys.add("curvegen.radial.kind." + gen.name().toLowerCase(Locale.ROOT));
@@ -530,10 +696,13 @@ class RadialTest {
                 for (String key : keys) {
                     assertTrue(lang.has(key), f.getFileName() + " has " + key);
                     String text = lang.get(key).getAsString();
-                    int width = text.codePoints().map(cp -> advance.getOrDefault(cp, 9)).sum();
+                    int width = text.codePoints()
+                            .map(cp -> advance.getOrDefault(cp, 9))
+                            .sum();
                     boolean status = key.equals("curvegen.choice.on") || key.equals("curvegen.choice.off");
                     int room = status || key.startsWith("curvegen.family.") || key.equals("curvegen.radial.always_on")
-                            ? Radial.LABEL_W - 26 : Radial.LABEL_W - 8;
+                            ? Radial.LABEL_W - 26
+                            : Radial.LABEL_W - 8;
                     if (width > room) assertTrue(!status && width <= 427 - 12, f.getFileName() + " " + text);
                 }
             }
@@ -543,14 +712,22 @@ class RadialTest {
     @Test
     void theTopAndPaintWedgesFitTheirLabelsInEveryLanguage() throws Exception {
         Map<Integer, Integer> advance = fontAdvances();
-        for (Object[] seen : new Object[][]{{"Choose a gradient", 92}, {"Выбрать градиент", 95}, {"グラデーションを選ぶ", 90}, {"Mélange moussu", 79}})
-            assertEquals(seen[1], ((String) seen[0]).codePoints().map(cp -> advance.getOrDefault(cp, 9)).sum(), (String) seen[0]);
+        for (Object[] seen : new Object[][] {
+            {"Choose a gradient", 92}, {"Выбрать градиент", 95}, {"グラデーションを選ぶ", 90}, {"Mélange moussu", 79}
+        })
+            assertEquals(
+                    seen[1],
+                    ((String) seen[0])
+                            .codePoints()
+                            .map(cp -> advance.getOrDefault(cp, 9))
+                            .sum(),
+                    (String) seen[0]);
         Set<String> keys = new LinkedHashSet<>(List.of("curvegen.radial.back", "curvegen.radial.paint.choose"));
         for (String id : Radial.START) keys.add(Radial.name(id));
         for (String id : Radial.EDIT) keys.add(Radial.name(id));
         for (Paint.Source src : Paint.Source.values())
-            for (boolean gradients : new boolean[]{false, true})
-                for (boolean wraps : new boolean[]{false, true}) {
+            for (boolean gradients : new boolean[] {false, true})
+                for (boolean wraps : new boolean[] {false, true}) {
                     Paint p = new Paint();
                     p.source = src;
                     for (Option o : PaintOptions.of(p, gradients, wraps)) {
@@ -566,7 +743,9 @@ class RadialTest {
                 for (String key : keys) {
                     assertTrue(lang.has(key), f.getFileName() + " has " + key);
                     String text = lang.get(key).getAsString();
-                    int w = text.codePoints().map(cp -> advance.getOrDefault(cp, 9)).sum();
+                    int w = text.codePoints()
+                            .map(cp -> advance.getOrDefault(cp, 9))
+                            .sum();
                     if (w > room) cut.add(f.getFileName() + " " + key + " \"" + text + "\" is " + w + " pixels");
                 }
             }

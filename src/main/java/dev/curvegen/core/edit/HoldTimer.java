@@ -1,18 +1,28 @@
 package dev.curvegen.core.edit;
 
 public final class HoldTimer {
-    public enum Event { NONE, STEP, OPEN }
+    public enum Event {
+        NONE,
+        STEP,
+        OPEN
+    }
 
     private int key = -1;
     private long since;
     private boolean cancelled;
     private long fresh;
 
-    public int key() { return key; }
+    public int key() {
+        return key;
+    }
 
-    public void reset() { key = -1; }
+    public void reset() {
+        key = -1;
+    }
 
-    public void cancel() { cancelled = true; }
+    public void cancel() {
+        cancelled = true;
+    }
 
     public Event update(int pressed, boolean down, long nowMillis, double holdSeconds) {
         if (key >= 0 && !down) key = -1;
@@ -26,9 +36,13 @@ public final class HoldTimer {
         return Event.NONE;
     }
 
-    public void opened() { key = -1; }
+    public void opened() {
+        key = -1;
+    }
 
-    public void press(int key) { fresh |= 1L << key; }
+    public void press(int key) {
+        fresh |= 1L << key;
+    }
 
     public int takePress() {
         int pressed = -1;

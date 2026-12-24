@@ -15,25 +15,41 @@ import org.junit.jupiter.api.Test;
 class Painter2DTest {
     static List<ShapeSettings> shapes() {
         List<ShapeSettings> out = new ArrayList<>();
-        for (boolean floor : new boolean[]{false, true})
-            for (int depth : new int[]{1, 3}) {
+        for (boolean floor : new boolean[] {false, true})
+            for (int depth : new int[] {1, 3}) {
                 for (ShapeSettings.EllipseMode mode : ShapeSettings.EllipseMode.values()) {
                     ShapeSettings s = new ShapeSettings();
-                    s.eMode = mode; s.eT = 2; s.floor = floor; s.depth = depth;
+                    s.eMode = mode;
+                    s.eT = 2;
+                    s.floor = floor;
+                    s.depth = depth;
                     out.add(s);
                 }
                 for (ShapeSettings.EqMode mode : ShapeSettings.EqMode.values()) {
                     ShapeSettings s = new ShapeSettings();
-                    s.gen = Gen.EQUATION; s.qMode = mode; s.floor = floor; s.depth = depth;
+                    s.gen = Gen.EQUATION;
+                    s.qMode = mode;
+                    s.floor = floor;
+                    s.depth = depth;
                     out.add(s);
                 }
                 ShapeSettings circle = new ShapeSettings();
-                circle.gen = Gen.EQUATION; circle.src = "x^2 + y^2 = 16"; circle.xmin = "-5"; circle.xmax = "5"; circle.ymin = "-5"; circle.ymax = "5";
-                circle.floor = floor; circle.depth = depth;
+                circle.gen = Gen.EQUATION;
+                circle.src = "x^2 + y^2 = 16";
+                circle.xmin = "-5";
+                circle.xmax = "5";
+                circle.ymin = "-5";
+                circle.ymax = "5";
+                circle.floor = floor;
+                circle.depth = depth;
                 out.add(circle);
                 for (ShapeSettings.BzMode mode : ShapeSettings.BzMode.values()) {
                     ShapeSettings s = new ShapeSettings();
-                    s.gen = Gen.BEZIER; s.bMode = mode; s.bLW = 3; s.floor = floor; s.depth = depth;
+                    s.gen = Gen.BEZIER;
+                    s.bMode = mode;
+                    s.bLW = 3;
+                    s.floor = floor;
+                    s.depth = depth;
                     out.add(s);
                 }
             }
@@ -60,7 +76,10 @@ class Painter2DTest {
                 for (Paint.On on : Paint.On.values())
                     for (Paint.Fit fit : Paint.Fit.values()) {
                         Paint paint = paint(p);
-                        paint.on = on; paint.fit = fit; paint.turn = 30; paint.patternOneMaterial = true;
+                        paint.on = on;
+                        paint.fit = fit;
+                        paint.turn = 30;
+                        paint.patternOneMaterial = true;
                         Painted out = Painter2D.paint(r, s.depth, paint, s.fullConnects, TestWorld.catalog());
                         assertArrayEquals(before, r.grid(), "painting changed the solve");
                         assertNotNull(out);
@@ -85,24 +104,31 @@ class Painter2DTest {
     void stripesAlternateRoundAnEllipse() {
         ShapeSettings s = new ShapeSettings();
         s.shelf = s.slab = s.stair = s.trap = s.fence = s.pane = s.wall = false;
-        Pattern two = Pattern.of("two", new Cell[][]{{Cell.block(m("oak_planks")), Cell.block(m("stone_bricks"))}});
+        Pattern two = Pattern.of("two", new Cell[][] {{Cell.block(m("oak_planks")), Cell.block(m("stone_bricks"))}});
         Solver.Result r = Solver.run(s);
         Painted out = Painter2D.paint(r, 1, paint(two), true, TestWorld.catalog());
         int oak = 0, stone = 0;
         for (int c = 0; c < r.nx() * r.ny(); c++) {
             if (r.grid()[c] == Pieces.EMPTY) continue;
             String b = out.blocks().get(out.at(c));
-            if (b.equals(m("oak_planks"))) oak++; else if (b.equals(m("stone_bricks"))) stone++;
+            if (b.equals(m("oak_planks"))) oak++;
+            else if (b.equals(m("stone_bricks"))) stone++;
         }
-        assertTrue(oak > 10 && stone > 10 && Math.abs(oak - stone) < (oak + stone) / 4, oak + " oak, " + stone + " stone");
+        assertTrue(
+                oak > 10 && stone > 10 && Math.abs(oak - stone) < (oak + stone) / 4, oak + " oak, " + stone + " stone");
     }
 
     @Test
     void theTwoLaneRoadLiesAlongAFlatCurve() {
         ShapeSettings s = new ShapeSettings();
-        s.gen = Gen.BEZIER; s.floor = true; s.bW = 60; s.bH = 20; s.bLW = 9;
+        s.gen = Gen.BEZIER;
+        s.floor = true;
+        s.bW = 60;
+        s.bH = 20;
+        s.bLW = 9;
         s.pts.clear();
-        s.pts.add(new double[]{0, 10.5}); s.pts.add(new double[]{60, 10.5});
+        s.pts.add(new double[] {0, 10.5});
+        s.pts.add(new double[] {60, 10.5});
         s.shelf = s.trap = s.fence = s.pane = s.wall = false;
         Solver.Result r = Solver.run(s);
         Painted out = Painter2D.paint(r, 1, paint(Patterns.TWO_LANE_ROAD), true, TestWorld.catalog());
@@ -123,9 +149,11 @@ class Painter2DTest {
     void edgeRunsThroughTheDepth() {
         ShapeSettings s = new ShapeSettings();
         s.depth = 4;
-        Pattern rows = Pattern.of("rows", new Cell[][]{{Cell.block(m("oak_planks"))}, {Cell.block(m("stone_bricks"))}});
+        Pattern rows =
+                Pattern.of("rows", new Cell[][] {{Cell.block(m("oak_planks"))}, {Cell.block(m("stone_bricks"))}});
         Paint p = paint(rows);
-        p.on = Paint.On.EDGE; p.fit = Paint.Fit.STRETCH;
+        p.on = Paint.On.EDGE;
+        p.fit = Paint.Fit.STRETCH;
         Solver.Result r = Solver.run(s);
         Painted out = Painter2D.paint(r, 4, p, true, TestWorld.catalog());
         assertEquals(4, out.layers());
@@ -134,7 +162,10 @@ class Painter2DTest {
         int n = r.nx() * r.ny();
         assertEquals(m("stone_bricks"), out.blocks().get(out.at(c)));
         assertEquals(m("oak_planks"), out.blocks().get(out.at(3 * n + c)));
-        assertEquals(1, Painter2D.paint(Solver.run(new ShapeSettings()), 1, p, true, TestWorld.catalog()).layers());
+        assertEquals(
+                1,
+                Painter2D.paint(Solver.run(new ShapeSettings()), 1, p, true, TestWorld.catalog())
+                        .layers());
     }
 
     @Test
@@ -154,7 +185,9 @@ class Painter2DTest {
     @Test
     void repaintingIsQuick() {
         ShapeSettings s = Paint2DTiming.painted(new ShapeSettings());
-        s.eW = s.eH = 200; s.eMode = ShapeSettings.EllipseMode.MIDDLE; s.eT = 4;
+        s.eW = s.eH = 200;
+        s.eMode = ShapeSettings.EllipseMode.MIDDLE;
+        s.eT = 4;
         Solver.Result r = Solver.run(s);
         Paint2DTiming.millis(r, s, TestWorld.catalog());
         assertTrue(Paint2DTiming.millis(r, s, TestWorld.catalog()) < 100);
@@ -163,27 +196,47 @@ class Painter2DTest {
     @Test
     void blocksTurnWithTheNudgedAngle() {
         ShapeSettings s = new ShapeSettings();
-        s.eW = s.eH = 31; s.eMode = ShapeSettings.EllipseMode.MIDDLE; s.eT = 3;
-        Paint p = paint(Pattern.of("two", new Cell[][]{{Cell.block(m("oak_log[axis=x]")), Cell.block(m("stone_bricks"))}}));
-        p.fit = Paint.Fit.REPEAT; p.size = 3; p.turn = 44;
+        s.eW = s.eH = 31;
+        s.eMode = ShapeSettings.EllipseMode.MIDDLE;
+        s.eT = 3;
+        Paint p =
+                paint(Pattern.of("two", new Cell[][] {{Cell.block(m("oak_log[axis=x]")), Cell.block(m("stone_bricks"))}
+                }));
+        p.fit = Paint.Fit.REPEAT;
+        p.size = 3;
+        p.turn = 44;
         Painted out = Painter2D.paint(Solver.run(s), 1, p, true, TestWorld.catalog());
         for (int k = 0; k < out.blocks().size(); k++)
-            if (out.blocks().get(k).startsWith(m("oak_log"))) assertEquals(1, out.quarters()[k], "44° is nudged past 45°");
+            if (out.blocks().get(k).startsWith(m("oak_log")))
+                assertEquals(1, out.quarters()[k], "44° is nudged past 45°");
     }
 
     @Test
     void eachLoopTurnsItsOwnBlocks() {
         ShapeSettings s = new ShapeSettings();
-        s.gen = Gen.EQUATION; s.src = "((x+6)^2+y^2-9)*((x-6)^2+y^2-4)=0"; s.qLW = 3; s.qLock = false;
-        s.xmin = "-10"; s.xmax = "10"; s.ymin = "-5"; s.ymax = "5"; s.qW = 80; s.qH = 40;
-        Paint p = paint(Pattern.of("two", new Cell[][]{{Cell.block(m("oak_log[axis=x]")), Cell.block(m("stone_bricks"))}}));
-        p.fit = Paint.Fit.REPEAT; p.size = 3; p.turn = 44;
+        s.gen = Gen.EQUATION;
+        s.src = "((x+6)^2+y^2-9)*((x-6)^2+y^2-4)=0";
+        s.qLW = 3;
+        s.qLock = false;
+        s.xmin = "-10";
+        s.xmax = "10";
+        s.ymin = "-5";
+        s.ymax = "5";
+        s.qW = 80;
+        s.qH = 40;
+        Paint p =
+                paint(Pattern.of("two", new Cell[][] {{Cell.block(m("oak_log[axis=x]")), Cell.block(m("stone_bricks"))}
+                }));
+        p.fit = Paint.Fit.REPEAT;
+        p.size = 3;
+        p.turn = 44;
         Solver.Result r = Solver.run(s);
         Painted out = Painter2D.paint(r, 1, p, true, TestWorld.catalog());
         java.util.Set<Integer> turns = new java.util.HashSet<>();
         for (int c = 0; c < r.nx() * r.ny(); c++) {
             int e = out.at(c);
-            if (e >= 0 && out.blocks().get(e).startsWith(m("oak_log"))) turns.add(out.quarters()[e] * 1000 + (c % r.nx() < r.nx() / 2 ? 0 : 1));
+            if (e >= 0 && out.blocks().get(e).startsWith(m("oak_log")))
+                turns.add(out.quarters()[e] * 1000 + (c % r.nx() < r.nx() / 2 ? 0 : 1));
         }
         assertEquals(java.util.Set.of(0, 1001), turns, "the left loop turns 0 quarters, the right one 1");
     }

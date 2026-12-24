@@ -1,9 +1,9 @@
 package dev.curvegen.client.edit;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import dev.curvegen.client.Lang;
 import dev.curvegen.client.CurveGenClient;
 import dev.curvegen.client.CurveGenClient.StepKey;
+import dev.curvegen.client.Lang;
 import dev.curvegen.client.ModSettings;
 import dev.curvegen.client.screen.InputScreen;
 import dev.curvegen.core.edit.HoldTimer;
@@ -31,10 +31,14 @@ public final class StepHold {
             if (clicked && !onKeyboard(keys.get(k).key())) TIMER.press(k);
         }
         int pressed = TIMER.takePress();
-        if (!Editor.isActive() || mc.screen != null) { TIMER.reset(); return; }
+        if (!Editor.isActive() || mc.screen != null) {
+            TIMER.reset();
+            return;
+        }
 
         int held = TIMER.key();
-        switch (TIMER.update(pressed, held >= 0 && keys.get(held).key().isDown(), Util.getMillis(), ModSettings.holdSeconds)) {
+        switch (TIMER.update(
+                pressed, held >= 0 && keys.get(held).key().isDown(), Util.getMillis(), ModSettings.holdSeconds)) {
             case STEP -> {
                 Object before = Editor.lastStep();
                 keys.get(TIMER.key()).action().accept(1);
@@ -44,30 +48,45 @@ public final class StepHold {
                 StepKey key = keys.get(TIMER.key());
                 Object pressStep = step;
                 TIMER.opened();
-                mc.setScreen(InputScreen.number(Lang.tr("curvegen.editor.step_amount", Component.translatable(key.key().getName()).getString()),
-                        "1", true, -MAX_AMOUNT, MAX_AMOUNT, typed -> {
-                            int n = (int) typed;
-                            if (pressStep == null || Editor.retract(pressStep)) key.action().accept(n);
-                            else key.action().accept(n - 1);
-                        }).ignoring(key.key()));
+                mc.setScreen(InputScreen.number(
+                                Lang.tr(
+                                        "curvegen.editor.step_amount",
+                                        Component.translatable(key.key().getName())
+                                                .getString()),
+                                "1",
+                                true,
+                                -MAX_AMOUNT,
+                                MAX_AMOUNT,
+                                typed -> {
+                                    int n = (int) typed;
+                                    if (pressStep == null || Editor.retract(pressStep))
+                                        key.action().accept(n);
+                                    else key.action().accept(n - 1);
+                                })
+                        .ignoring(key.key()));
             }
-            default -> { }
+            default -> {}
         }
     }
 
     public static void keyEvent(KeyEvent event, int action) {
         if (action != 1 || Minecraft.getInstance().screen != null) return;
         List<StepKey> keys = CurveGenClient.STEP_KEYS;
-        for (int k = 0; k < keys.size(); k++) if (onKeyboard(keys.get(k).key()) && keys.get(k).key().matches(event)) TIMER.press(k);
+        for (int k = 0; k < keys.size(); k++)
+            if (onKeyboard(keys.get(k).key()) && keys.get(k).key().matches(event)) TIMER.press(k);
     }
 
     private static boolean onKeyboard(KeyMapping mapping) {
         return InputConstants.getKey(mapping.saveString()).getType() != InputConstants.Type.MOUSE;
     }
 
-    static void cancel() { TIMER.cancel(); }
+    static void cancel() {
+        TIMER.cancel();
+    }
 
-    static int barBottom(GuiGraphics dc) { return dc.guiHeight() / 2 + 14; }
+    static int barBottom(GuiGraphics dc) {
+        return dc.guiHeight() / 2 + 14;
+    }
 
     static void renderBar(GuiGraphics dc) {
         double f = TIMER.progress(Util.getMillis(), ModSettings.barDelaySeconds, ModSettings.holdSeconds);

@@ -22,11 +22,17 @@ public class WedgeOrderScreen extends ControlScreen {
 
     private final Screen parent;
     private List<String> start, edit;
+
     private record Label(int x, int y, String text, int color) {}
+
     private record Card(int x, int y, int h) {}
+
     private record Row(int x0, int y0, int x1, int y1, int index, int col) {
-        boolean contains(int mx, int my) { return mx >= x0 && mx < x1 && my >= y0 && my < y1; }
+        boolean contains(int mx, int my) {
+            return mx >= x0 && mx < x1 && my >= y0 && my < y1;
+        }
     }
+
     private final List<Label> labels = new ArrayList<>();
     private final List<Card> cards = new ArrayList<>();
     private final List<Row> rows = new ArrayList<>();
@@ -46,7 +52,8 @@ public class WedgeOrderScreen extends ControlScreen {
         rows.clear();
         ups.clear();
         downs.clear();
-        subtitle = font.split(Component.translatable("curvegen.screen.the_first_wedge_is_at_the_top_and_the"), width - 2 * M);
+        subtitle = font.split(
+                Component.translatable("curvegen.screen.the_first_wedge_is_at_the_top_and_the"), width - 2 * M);
         cardTop = 28 + 10 * subtitle.size();
         row = Math.min(20, (height - 34 - cardTop - HEAD - INSET) / Math.max(start.size(), edit.size()));
         rowH = Math.min(18, row - 2);
@@ -55,16 +62,29 @@ public class WedgeOrderScreen extends ControlScreen {
         column(left, 0, tr("curvegen.screen.before_a_shape_is_out"), start);
         column(right, 1, tr("curvegen.screen.while_a_shape_is_out"), edit);
 
-        int by = height - 26, pad = 16, resetW = tw(tr("curvegen.screen.default_order")) + pad, doneW = tw(tr("curvegen.screen.done")) + pad + 8, end = right + colW;
+        int by = height - 26,
+                pad = 16,
+                resetW = tw(tr("curvegen.screen.default_order")) + pad,
+                doneW = tw(tr("curvegen.screen.done")) + pad + 8,
+                end = right + colW;
         boolean custom = !ModSettings.radialOrder.isEmpty();
         Button reset = Button.builder(Component.translatable("curvegen.screen.default_order"), b -> {
-            start = new ArrayList<>(Radial.START); edit = new ArrayList<>(Radial.EDIT);
-            store();
-        }).bounds(end - doneW - 4 - resetW, by, resetW, 20).build();
+                    start = new ArrayList<>(Radial.START);
+                    edit = new ArrayList<>(Radial.EDIT);
+                    store();
+                })
+                .bounds(end - doneW - 4 - resetW, by, resetW, 20)
+                .build();
         reset.active = custom;
-        reset.setTooltip(custom ? null : Tooltip.create(Component.translatable("curvegen.screen.the_wedges_are_already_in_their_default_order")));
+        reset.setTooltip(
+                custom
+                        ? null
+                        : Tooltip.create(Component.translatable(
+                                "curvegen.screen.the_wedges_are_already_in_their_default_order")));
         addRenderableWidget(reset);
-        addRenderableWidget(Button.builder(Component.translatable("curvegen.screen.done"), b -> onClose()).bounds(end - doneW, by, doneW, 20).build());
+        addRenderableWidget(Button.builder(Component.translatable("curvegen.screen.done"), b -> onClose())
+                .bounds(end - doneW, by, doneW, 20)
+                .build());
     }
 
     private void column(int x, int col, String heading, List<String> ids) {
@@ -77,20 +97,34 @@ public class WedgeOrderScreen extends ControlScreen {
             String name = tr(Radial.name(ids.get(k)));
             labels.add(new Label(x + 6, y + (row - 8) / 2 + 1, String.valueOf(k + 1), 0xFF7F8A98));
             labels.add(new Label(x + 22, y + (row - 8) / 2 + 1, name, 0xFFE4E9EF));
-            Button up = arrow(x + colW - INSET - 2 * ARROW_W - 2, by, "curvegen.screen.move_s_earlier", name, () -> move(ids, at, -1));
-            Button down = arrow(x + colW - INSET - ARROW_W, by, "curvegen.screen.move_s_later", name, () -> move(ids, at, 1));
+            Button up = arrow(
+                    x + colW - INSET - 2 * ARROW_W - 2,
+                    by,
+                    "curvegen.screen.move_s_earlier",
+                    name,
+                    () -> move(ids, at, -1));
+            Button down =
+                    arrow(x + colW - INSET - ARROW_W, by, "curvegen.screen.move_s_later", name, () -> move(ids, at, 1));
             ups.add(up);
             downs.add(down);
             up.active = k > 0;
             down.active = k < ids.size() - 1;
-            up.setTooltip(Tooltip.create(Component.translatable(up.active ? "curvegen.screen.move_this_wedge_earlier" : "curvegen.screen.this_wedge_is_already_first")));
-            down.setTooltip(Tooltip.create(Component.translatable(down.active ? "curvegen.screen.move_this_wedge_later" : "curvegen.screen.this_wedge_is_already_last")));
+            up.setTooltip(Tooltip.create(Component.translatable(
+                    up.active
+                            ? "curvegen.screen.move_this_wedge_earlier"
+                            : "curvegen.screen.this_wedge_is_already_first")));
+            down.setTooltip(Tooltip.create(Component.translatable(
+                    down.active
+                            ? "curvegen.screen.move_this_wedge_later"
+                            : "curvegen.screen.this_wedge_is_already_last")));
         }
     }
 
     private Button arrow(int x, int y, String narration, String name, Runnable action) {
-        return addRenderableWidget(Button.builder(Component.empty(), unused -> action.run()).bounds(x, y, ARROW_W, rowH)
-                .createNarration(unused -> Component.translatable(narration, name)).build());
+        return addRenderableWidget(Button.builder(Component.empty(), unused -> action.run())
+                .bounds(x, y, ARROW_W, rowH)
+                .createNarration(unused -> Component.translatable(narration, name))
+                .build());
     }
 
     private void move(List<String> ids, int row, int by) {
@@ -121,7 +155,8 @@ public class WedgeOrderScreen extends ControlScreen {
         for (Button b : ups) triangle(ctx, b, true);
         for (Button b : downs) triangle(ctx, b, false);
         ctx.drawCenteredString(font, title, width / 2, 9, 0xFFFFFFFF);
-        for (int i = 0; i < subtitle.size(); i++) ctx.drawCenteredString(font, subtitle.get(i), width / 2, 21 + 10 * i, 0xFFC8CED6);
+        for (int i = 0; i < subtitle.size(); i++)
+            ctx.drawCenteredString(font, subtitle.get(i), width / 2, 21 + 10 * i, 0xFFC8CED6);
         for (Label l : labels) ctx.drawString(font, l.text, l.x, l.y, l.color, false);
     }
 
@@ -133,7 +168,14 @@ public class WedgeOrderScreen extends ControlScreen {
         int cy = (top + bottom) / 2;
         for (int col = 0; col < cards.size(); col++) {
             Card c = cards.get(col);
-            ring(ctx, col == 0 ? start : edit, hovered != null && hovered.col == col ? hovered.index : -1, c.x + colW / 2, cy, r, c.x);
+            ring(
+                    ctx,
+                    col == 0 ? start : edit,
+                    hovered != null && hovered.col == col ? hovered.index : -1,
+                    c.x + colW / 2,
+                    cy,
+                    r,
+                    c.x);
         }
     }
 
@@ -153,7 +195,8 @@ public class WedgeOrderScreen extends ControlScreen {
                 }
                 if (color != runColor) {
                     if (runColor != 0) ctx.fill(cx + runStart, cy + dy, cx + dx, cy + dy + 1, runColor);
-                    runStart = dx; runColor = color;
+                    runStart = dx;
+                    runColor = color;
                 }
             }
         }
@@ -162,7 +205,13 @@ public class WedgeOrderScreen extends ControlScreen {
             double a = i * slice, sin = Math.sin(a), cos = Math.cos(a);
             int color = i == lit ? 0xFFFFFFFF : 0xFFC8CED6;
             String num = String.valueOf(i + 1);
-            ctx.drawString(font, num, cx + (int) Math.round(sin * mid) - font.width(num) / 2 + 1, cy - (int) Math.round(cos * mid) - 3, color, false);
+            ctx.drawString(
+                    font,
+                    num,
+                    cx + (int) Math.round(sin * mid) - font.width(num) / 2 + 1,
+                    cy - (int) Math.round(cos * mid) - 3,
+                    color,
+                    false);
             int lx = cx + (int) Math.round(sin * (r + 4)), ly = cy - (int) Math.round(cos * (r + 4)) - 4;
             String name = tr(Radial.name(ids.get(i)));
             if (Math.abs(sin) < 0.3) {
@@ -190,5 +239,7 @@ public class WedgeOrderScreen extends ControlScreen {
     }
 
     @Override
-    public void onClose() { minecraft.setScreen(parent); }
+    public void onClose() {
+        minecraft.setScreen(parent);
+    }
 }
