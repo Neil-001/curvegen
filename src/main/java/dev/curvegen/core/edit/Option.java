@@ -1,16 +1,15 @@
 package dev.curvegen.core.edit;
 
+import dev.curvegen.core.Message;
 import java.util.List;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.DoubleConsumer;
 import java.util.function.DoubleSupplier;
+import java.util.function.Function;
 import java.util.function.IntConsumer;
 import java.util.function.IntSupplier;
 import java.util.function.Supplier;
-import java.util.function.Function;
-
-import dev.curvegen.core.Message;
 
 public sealed interface Option {
     String label();
@@ -18,8 +17,26 @@ public sealed interface Option {
     String off();
 
     @SuppressWarnings("AvoidCommonTypeNames")
-    record Number(String label, String off, DoubleSupplier get, DoubleConsumer set, double min, double max, double step, boolean whole, boolean round) implements Option {
-        public Number(String label, String off, DoubleSupplier get, DoubleConsumer set, double min, double max, double step, boolean whole) {
+    record Number(
+            String label,
+            String off,
+            DoubleSupplier get,
+            DoubleConsumer set,
+            double min,
+            double max,
+            double step,
+            boolean whole,
+            boolean round)
+            implements Option {
+        public Number(
+                String label,
+                String off,
+                DoubleSupplier get,
+                DoubleConsumer set,
+                double min,
+                double max,
+                double step,
+                boolean whole) {
             this(label, off, get, set, min, max, step, whole, false);
         }
 
@@ -37,11 +54,17 @@ public sealed interface Option {
 
     record Cycler(String label, String off, List<String> names, IntSupplier get, IntConsumer set) implements Option {}
 
-    record Text(String label, String off, Supplier<String> get, Consumer<String> set, Function<String, Message> check) implements Option {}
+    record Text(String label, String off, Supplier<String> get, Consumer<String> set, Function<String, Message> check)
+            implements Option {}
 
     record Action(String label, String off, Runnable run) implements Option {}
 
     static Cycler toggle(String label, String off, BooleanSupplier get, Consumer<Boolean> set) {
-        return new Cycler(label, off, List.of("curvegen.choice.off", "curvegen.choice.on"), () -> get.getAsBoolean() ? 1 : 0, v -> set.accept(v == 1));
+        return new Cycler(
+                label,
+                off,
+                List.of("curvegen.choice.off", "curvegen.choice.on"),
+                () -> get.getAsBoolean() ? 1 : 0,
+                v -> set.accept(v == 1));
     }
 }

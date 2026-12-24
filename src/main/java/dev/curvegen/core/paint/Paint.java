@@ -6,14 +6,52 @@ import java.util.Map;
 import java.util.function.Predicate;
 
 public final class Paint {
-    public enum Source { OFF, PATTERN, MIX, GRADIENT }
-    public enum Arrange { SCATTER, PATCHES }
-    public enum On { FACE, EDGE }
-    public enum Fit { REPEAT, REPEAT_ALONG, STRETCH }
-    public enum Empty { FILL, OPEN }
-    public enum Flow { UP, ALONG, ACROSS, OUT }
-    public enum Edges { SHARP, RAGGED }
-    public enum Mapping { WRAP, ABOVE, FRONT, SIDE }
+    public enum Source {
+        OFF,
+        PATTERN,
+        MIX,
+        GRADIENT
+    }
+
+    public enum Arrange {
+        SCATTER,
+        PATCHES
+    }
+
+    public enum On {
+        FACE,
+        EDGE
+    }
+
+    public enum Fit {
+        REPEAT,
+        REPEAT_ALONG,
+        STRETCH
+    }
+
+    public enum Empty {
+        FILL,
+        OPEN
+    }
+
+    public enum Flow {
+        UP,
+        ALONG,
+        ACROSS,
+        OUT
+    }
+
+    public enum Edges {
+        SHARP,
+        RAGGED
+    }
+
+    public enum Mapping {
+        WRAP,
+        ABOVE,
+        FRONT,
+        SIDE
+    }
 
     public static final int MAX_SIZE = 8, MAX_SLIDE = 4096;
 
@@ -41,15 +79,25 @@ public final class Paint {
     public Edges edges = Edges.RAGGED;
     public boolean gradientOneMaterial = true;
 
-    public boolean on() { return source != Source.OFF && (source != Source.GRADIENT || gradient != null); }
+    public boolean on() {
+        return source != Source.OFF && (source != Source.GRADIENT || gradient != null);
+    }
 
-    public Fit fitFor(boolean line) { return fit != null ? fit : line ? Fit.REPEAT_ALONG : Fit.REPEAT; }
+    public Fit fitFor(boolean line) {
+        return fit != null ? fit : line ? Fit.REPEAT_ALONG : Fit.REPEAT;
+    }
 
-    public Mapping mappingFor(boolean wraps) { return mapping == Mapping.WRAP && !wraps ? Mapping.ABOVE : mapping; }
+    public Mapping mappingFor(boolean wraps) {
+        return mapping == Mapping.WRAP && !wraps ? Mapping.ABOVE : mapping;
+    }
 
-    public Flow flowFor(boolean wraps) { return !wraps && (flow == Flow.ALONG || flow == Flow.ACROSS) ? Flow.UP : flow; }
+    public Flow flowFor(boolean wraps) {
+        return !wraps && (flow == Flow.ALONG || flow == Flow.ACROSS) ? Flow.UP : flow;
+    }
 
-    public On onFor(int depth) { return depth > 1 ? on : On.FACE; }
+    public On onFor(int depth) {
+        return depth > 1 ? on : On.FACE;
+    }
 
     public boolean oneMaterial() {
         return switch (source) {
@@ -71,7 +119,9 @@ public final class Paint {
         return false;
     }
 
-    private static boolean opens(Pattern p, int k) { return p.count(k) > 0 && p.cell(k).equals(Pattern.Cell.EMPTY); }
+    private static boolean opens(Pattern p, int k) {
+        return p.count(k) > 0 && p.cell(k).equals(Pattern.Cell.EMPTY);
+    }
 
     public Palette palette() {
         return source == Source.MIX ? mix : source == Source.GRADIENT && gradient != null ? gradient : pattern;
@@ -84,18 +134,53 @@ public final class Paint {
     }
 
     public void set(Paint o) {
-        source = o.source; pattern = o.pattern; on = o.on; mapping = o.mapping; fit = o.fit; size = o.size; turn = o.turn;
-        mirror = o.mirror; along = o.along; across = o.across; empty = o.empty; patternOneMaterial = o.patternOneMaterial;
-        mix = o.mix; arrange = o.arrange; patch = o.patch; seed = o.seed; mixOneMaterial = o.mixOneMaterial;
-        gradient = o.gradient; flow = o.flow; reverse = o.reverse; edges = o.edges; gradientOneMaterial = o.gradientOneMaterial;
+        source = o.source;
+        pattern = o.pattern;
+        on = o.on;
+        mapping = o.mapping;
+        fit = o.fit;
+        size = o.size;
+        turn = o.turn;
+        mirror = o.mirror;
+        along = o.along;
+        across = o.across;
+        empty = o.empty;
+        patternOneMaterial = o.patternOneMaterial;
+        mix = o.mix;
+        arrange = o.arrange;
+        patch = o.patch;
+        seed = o.seed;
+        mixOneMaterial = o.mixOneMaterial;
+        gradient = o.gradient;
+        flow = o.flow;
+        reverse = o.reverse;
+        edges = o.edges;
+        gradientOneMaterial = o.gradientOneMaterial;
     }
 
     public boolean same(Paint o) {
-        return source == o.source && pattern.equals(o.pattern) && on == o.on && mapping == o.mapping && fit == o.fit && size == o.size
-                && turn == o.turn && mirror == o.mirror && along == o.along && across == o.across && empty == o.empty
-                && patternOneMaterial == o.patternOneMaterial && mix.equals(o.mix) && arrange == o.arrange && patch == o.patch
-                && seed == o.seed && mixOneMaterial == o.mixOneMaterial && java.util.Objects.equals(gradient, o.gradient)
-                && flow == o.flow && reverse == o.reverse && edges == o.edges && gradientOneMaterial == o.gradientOneMaterial;
+        return source == o.source
+                && pattern.equals(o.pattern)
+                && on == o.on
+                && mapping == o.mapping
+                && fit == o.fit
+                && size == o.size
+                && turn == o.turn
+                && mirror == o.mirror
+                && along == o.along
+                && across == o.across
+                && empty == o.empty
+                && patternOneMaterial == o.patternOneMaterial
+                && mix.equals(o.mix)
+                && arrange == o.arrange
+                && patch == o.patch
+                && seed == o.seed
+                && mixOneMaterial == o.mixOneMaterial
+                && java.util.Objects.equals(gradient, o.gradient)
+                && flow == o.flow
+                && reverse == o.reverse
+                && edges == o.edges
+                && gradientOneMaterial == o.gradientOneMaterial;
     }
 
     public static Boolean connects(Palette p, Predicate<String> connects) {
@@ -103,7 +188,8 @@ public final class Paint {
         for (int k = 0; k < p.paletteSize(); k++) {
             String b = p.cell(k).block();
             if (b == null) continue;
-            if (connects.test(b)) yes += p.count(k); else no += p.count(k);
+            if (connects.test(b)) yes += p.count(k);
+            else no += p.count(k);
         }
         return yes + no == 0 ? null : yes >= no;
     }
@@ -165,14 +251,19 @@ public final class Paint {
 
     private static Map<String, String> under(Map<String, String> d, String prefix) {
         Map<String, String> p = new LinkedHashMap<>();
-        for (var e : d.entrySet()) if (e.getKey().startsWith(prefix)) p.put(e.getKey().substring(prefix.length()), e.getValue());
+        for (var e : d.entrySet())
+            if (e.getKey().startsWith(prefix)) p.put(e.getKey().substring(prefix.length()), e.getValue());
         return p;
     }
 
     private static int integer(Map<String, String> d, String k, int lo, int hi, int def) {
         String v = d.get(k);
         if (v == null) return def;
-        try { return Math.max(lo, Math.min(hi, Integer.parseInt(v.trim()))); } catch (NumberFormatException ignored) { return def; }
+        try {
+            return Math.max(lo, Math.min(hi, Integer.parseInt(v.trim())));
+        } catch (NumberFormatException ignored) {
+            return def;
+        }
     }
 
     private static boolean bool(Map<String, String> d, String k, boolean def) {
@@ -186,6 +277,10 @@ public final class Paint {
 
     private static <E extends Enum<E>> E enumOf(Class<E> c, String v, E def) {
         if (v == null) return def;
-        try { return Enum.valueOf(c, v.trim().toUpperCase(Locale.ROOT)); } catch (IllegalArgumentException ignored) { return def; }
+        try {
+            return Enum.valueOf(c, v.trim().toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException ignored) {
+            return def;
+        }
     }
 }

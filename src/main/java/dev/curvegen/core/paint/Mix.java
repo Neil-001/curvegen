@@ -15,7 +15,8 @@ public final class Mix implements Palette {
     public Mix(String name, List<Cell> cells, int[] weights) {
         if (cells.isEmpty() || cells.size() != weights.length || name == null) throw new IllegalArgumentException();
         for (int k = 0; k < weights.length; k++)
-            if (weights[k] <= 0 || cells.get(k).empty() || cells.indexOf(cells.get(k)) != k) throw new IllegalArgumentException();
+            if (weights[k] <= 0 || cells.get(k).empty() || cells.indexOf(cells.get(k)) != k)
+                throw new IllegalArgumentException();
         this.name = name;
         this.cells = cells.toArray(new Cell[0]);
         this.weights = weights.clone();
@@ -33,15 +34,27 @@ public final class Mix implements Palette {
         return new Mix(p.name, cells, w.stream().mapToInt(Integer::intValue).toArray());
     }
 
-    @Override public int paletteSize() { return cells.length; }
-    @Override public Cell cell(int index) { return cells[index]; }
-    @Override public int count(int index) { return weights[index]; }
+    @Override
+    public int paletteSize() {
+        return cells.length;
+    }
+
+    @Override
+    public Cell cell(int index) {
+        return cells[index];
+    }
+
+    @Override
+    public int count(int index) {
+        return weights[index];
+    }
 
     public Map<String, String> encode() {
         Map<String, String> d = new LinkedHashMap<>();
         d.put("name", name);
         StringBuilder b = new StringBuilder();
-        for (int k = 0; k < cells.length; k++) b.append(k == 0 ? "" : " ").append(cells[k].text()).append('*').append(weights[k]);
+        for (int k = 0; k < cells.length; k++)
+            b.append(k == 0 ? "" : " ").append(cells[k].text()).append('*').append(weights[k]);
         d.put("blocks", b.toString());
         return d;
     }
@@ -69,9 +82,14 @@ public final class Mix implements Palette {
 
     @Override
     public boolean equals(Object o) {
-        return o instanceof Mix m && m.name.equals(name) && Arrays.equals(m.cells, cells) && Arrays.equals(m.weights, weights);
+        return o instanceof Mix m
+                && m.name.equals(name)
+                && Arrays.equals(m.cells, cells)
+                && Arrays.equals(m.weights, weights);
     }
 
     @Override
-    public int hashCode() { return (name.hashCode() * 31 + Arrays.hashCode(cells)) * 31 + Arrays.hashCode(weights); }
+    public int hashCode() {
+        return (name.hashCode() * 31 + Arrays.hashCode(cells)) * 31 + Arrays.hashCode(weights);
+    }
 }

@@ -4,15 +4,15 @@ import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import dev.curvegen.client.chroma.Chroma;
-import dev.curvegen.client.Lang;
 import dev.curvegen.client.BlockChoices;
 import dev.curvegen.client.CurveGenClient;
+import dev.curvegen.client.Lang;
 import dev.curvegen.client.LitematicExporter;
 import dev.curvegen.client.ModSettings;
 import dev.curvegen.client.PaintBlocks;
 import dev.curvegen.client.PatternStore;
 import dev.curvegen.client.Placement;
+import dev.curvegen.client.chroma.Chroma;
 import dev.curvegen.client.screen.RadialScreen;
 import dev.curvegen.core.Pieces;
 import dev.curvegen.core.ShapeSettings;
@@ -98,9 +98,15 @@ public final class Editor {
     private static boolean viewOverwrite, viewCarve;
 
     private record Handle(int point, int[] sign) {
-        boolean isPoint() { return sign == null; }
-        boolean same(Handle o) { return o != null && point == o.point && Arrays.equals(sign, o.sign); }
+        boolean isPoint() {
+            return sign == null;
+        }
+
+        boolean same(Handle o) {
+            return o != null && point == o.point && Arrays.equals(sign, o.sign);
+        }
     }
+
     private static Handle hover;
 
     private static final class Drag {
@@ -117,6 +123,7 @@ public final class Editor {
         double scroll;
         boolean recorded;
     }
+
     private static Drag drag;
     private static int swallowed;
 
@@ -126,9 +133,13 @@ public final class Editor {
     private static Object editGroup;
     private static Snapshot editStep;
 
-    public static boolean isActive() { return active; }
-    public static boolean isLocked() { return locked; }
+    public static boolean isActive() {
+        return active;
+    }
 
+    public static boolean isLocked() {
+        return locked;
+    }
 
     public static void start() {
         Minecraft mc = Minecraft.getInstance();
@@ -147,18 +158,27 @@ public final class Editor {
         reset();
         S.set(last.settings);
         reshape();
-        orient = last.orient; box = last.box;
+        orient = last.orient;
+        box = last.box;
         begin();
         return true;
     }
 
-    public static boolean hasLast() { return last != null; }
+    public static boolean hasLast() {
+        return last != null;
+    }
 
     private static void reshape() {
         EditShape next = EditShape.of(S);
         if (shape == null || next.getClass() != shape.getClass()) {
             dropJob();
-            solved = null; hologram = null; hologramOrigin = null; shown = null; shownPaint = null; paintJob = null; paintChoices = null;
+            solved = null;
+            hologram = null;
+            hologramOrigin = null;
+            shown = null;
+            shownPaint = null;
+            paintJob = null;
+            paintChoices = null;
         }
         shape = next;
     }
@@ -167,7 +187,10 @@ public final class Editor {
         reshape();
         orient = shape.orient(orient);
         Box fitted = box.refit(worldSize());
-        if (!fitted.equals(box)) { box = fitted; pivot = null; }
+        if (!fitted.equals(box)) {
+            box = fitted;
+            pivot = null;
+        }
         dirty = true;
     }
 
@@ -184,20 +207,37 @@ public final class Editor {
 
     private static void reset() {
         dropJob();
-        solved = null; hologram = null; hologramOrigin = null; viewOrigin = null; shownPaint = null; paintJob = null; paintChoices = null;
-        undo.clear(); redo.clear(); editGroup = null; editStep = null;
-        drag = null; hover = null; follow = new int[3]; pivot = null;
-        screenOpen = Minecraft.getInstance().screen != null; beforeScreen = null;
+        solved = null;
+        hologram = null;
+        hologramOrigin = null;
+        viewOrigin = null;
+        shownPaint = null;
+        paintJob = null;
+        paintChoices = null;
+        undo.clear();
+        redo.clear();
+        editGroup = null;
+        editStep = null;
+        drag = null;
+        hover = null;
+        follow = new int[3];
+        pivot = null;
+        screenOpen = Minecraft.getInstance().screen != null;
+        beforeScreen = null;
     }
 
     private static void begin() {
         S.fullConnects = BlockChoices.fullConnects(S);
-        locked = true; active = true; dirty = true;
+        locked = true;
+        active = true;
+        dirty = true;
     }
 
     private static void end() {
         last = snapshot();
-        active = false; drag = null; hover = null;
+        active = false;
+        drag = null;
+        hover = null;
         dropJob();
     }
 
@@ -215,13 +255,26 @@ public final class Editor {
             return;
         }
         if (drag != null) endDrag();
-        if (hologram == null || dirty || job != null || painting()) { Placement.say(Lang.component("curvegen.editor.still_working")); return; }
-        if (hologram.error != null) { Placement.say(Lang.component("curvegen.editor.fix_shape", Lang.component(hologram.error)).withStyle(ChatFormatting.RED)); return; }
-        if (hologram.size() == 0) { Placement.say(Lang.component("curvegen.editor.empty_place")); return; }
+        if (hologram == null || dirty || job != null || painting()) {
+            Placement.say(Lang.component("curvegen.editor.still_working"));
+            return;
+        }
+        if (hologram.error != null) {
+            Placement.say(Lang.component("curvegen.editor.fix_shape", Lang.component(hologram.error))
+                    .withStyle(ChatFormatting.RED));
+            return;
+        }
+        if (hologram.size() == 0) {
+            Placement.say(Lang.component("curvegen.editor.empty_place"));
+            return;
+        }
         List<BlockPos> pos = new ArrayList<>(hologram.size());
         List<BlockState> states = new ArrayList<>(hologram.size()), old = new ArrayList<>(hologram.size());
         hologram.collect(mc, origin(), S.overwrite, S.carve, pos, states, old);
-        if (pos.isEmpty()) { Placement.say(Lang.component("curvegen.editor.occupied")); return; }
+        if (pos.isEmpty()) {
+            Placement.say(Lang.component("curvegen.editor.occupied"));
+            return;
+        }
         Placement.place(mc, pos, states, old);
         end();
     }
@@ -235,7 +288,11 @@ public final class Editor {
         try {
             String author = mc.player != null ? mc.player.getName().getString() : Lang.tr("key.category.curvegen.main");
             String name = LitematicExporter.defaultName(S.gen.name().toLowerCase(java.util.Locale.ROOT));
-            return Lang.tr("curvegen.editor.exported", LitematicExporter.export(hologram.blocks(), name, author).getFileName().toString());
+            return Lang.tr(
+                    "curvegen.editor.exported",
+                    LitematicExporter.export(hologram.blocks(), name, author)
+                            .getFileName()
+                            .toString());
         } catch (Exception e) {
             return Lang.tr("curvegen.editor.export_failed", e.getMessage());
         }
@@ -247,9 +304,13 @@ public final class Editor {
         return hologram == null || dirty || job != null || painting();
     }
 
-    private static boolean painting() { return paintJob != null || shownPaint != null && !S.paint.same(shownPaint); }
+    private static boolean painting() {
+        return paintJob != null || shownPaint != null && !S.paint.same(shownPaint);
+    }
 
-    private static boolean stale() { return !solvedFor(true); }
+    private static boolean stale() {
+        return !solvedFor(true);
+    }
 
     private static boolean solvedFor(boolean shownOnly) {
         boolean running = !shownOnly && job != null && !jobCancelled.get();
@@ -263,12 +324,21 @@ public final class Editor {
         return now.same(ref);
     }
 
+    private static Snapshot snapshot() {
+        return new Snapshot(S.copy(), box, orient, follow.clone(), pivot == null ? null : pivot.clone());
+    }
 
-    private static Snapshot snapshot() { return new Snapshot(S.copy(), box, orient, follow.clone(), pivot == null ? null : pivot.clone()); }
-    private static int[] worldSize() { return orient.worldSize(shape.size()); }
-    private static BlockPos origin() { return new BlockPos(hologramOrigin[0], hologramOrigin[1], hologramOrigin[2]); }
+    private static int[] worldSize() {
+        return orient.worldSize(shape.size());
+    }
 
-    private static void record() { record(snapshot()); }
+    private static BlockPos origin() {
+        return new BlockPos(hologramOrigin[0], hologramOrigin[1], hologramOrigin[2]);
+    }
+
+    private static void record() {
+        record(snapshot());
+    }
 
     private static void record(Snapshot before) {
         rebase = true;
@@ -283,7 +353,9 @@ public final class Editor {
         S.fullConnects = BlockChoices.fullConnects(S);
         reshape();
         boolean moved = !s.box.equals(box) || !s.orient.equals(orient);
-        box = s.box; orient = s.orient; follow = s.follow.clone();
+        box = s.box;
+        orient = s.orient;
+        follow = s.follow.clone();
         pivot = s.pivot == null ? null : s.pivot.clone();
         if (moved) dirty = true;
         else resolveUnlessPaintOnly();
@@ -298,7 +370,10 @@ public final class Editor {
     public static void undo() {
         StepHold.cancel();
         if (drag != null) endDrag();
-        if (undo.isEmpty()) { Placement.say(Lang.component("curvegen.editor.no_undo")); return; }
+        if (undo.isEmpty()) {
+            Placement.say(Lang.component("curvegen.editor.no_undo"));
+            return;
+        }
         redo.push(snapshot());
         restore(undo.pop());
     }
@@ -306,12 +381,17 @@ public final class Editor {
     public static void redo() {
         StepHold.cancel();
         if (drag != null) endDrag();
-        if (redo.isEmpty()) { Placement.say(Lang.component("curvegen.editor.no_redo")); return; }
+        if (redo.isEmpty()) {
+            Placement.say(Lang.component("curvegen.editor.no_redo"));
+            return;
+        }
         undo.push(snapshot());
         restore(redo.pop());
     }
 
-    public static Object lastStep() { return undo.peek(); }
+    public static Object lastStep() {
+        return undo.peek();
+    }
 
     public static boolean retract(Object step) {
         if (step == null || undo.peek() != step) return false;
@@ -320,7 +400,10 @@ public final class Editor {
     }
 
     public static void edit(Object group, Runnable change) {
-        if (!active) { change.run(); return; }
+        if (!active) {
+            change.run();
+            return;
+        }
         if (drag != null) endDrag();
         Snapshot before = snapshot();
         change.run();
@@ -329,7 +412,8 @@ public final class Editor {
         boolean merges = group != null && group.equals(editGroup) && undo.peek() == editStep;
         if (!merges) {
             record(before);
-            editGroup = group; editStep = before;
+            editGroup = group;
+            editStep = before;
         }
         rebase = true;
         reshape();
@@ -343,21 +427,32 @@ public final class Editor {
         int[] shift = shape.settle();
         if (shift == null) return;
         Box grown = box.regrown(orient, shift, shape.size());
-        if (!grown.equals(box)) { box = grown; pivot = null; }
+        if (!grown.equals(box)) {
+            box = grown;
+            pivot = null;
+        }
     }
 
     private static void translate(int dx, int dy, int dz) {
         if (dx == 0 && dy == 0 && dz == 0) return;
         box = box.moved(dx, dy, dz);
-        if (pivot != null) { pivot[0] += 2 * dx; pivot[1] += 2 * dz; }
-        for (int[] o : new int[][]{hologramOrigin, jobOrigin})
-            if (o != null) { o[0] += dx; o[1] += dy; o[2] += dz; }
+        if (pivot != null) {
+            pivot[0] += 2 * dx;
+            pivot[1] += 2 * dz;
+        }
+        for (int[] o : new int[][] {hologramOrigin, jobOrigin})
+            if (o != null) {
+                o[0] += dx;
+                o[1] += dy;
+                o[2] += dz;
+            }
     }
 
     private static void turned() {
         if (pivot == null) pivot = box.pivot();
         box = box.about(pivot, worldSize());
-        if (!shape.solveUsesOrient() && solved != null && !dirty && job == null) rebuild(new int[]{box.x(), box.y(), box.z()});
+        if (!shape.solveUsesOrient() && solved != null && !dirty && job == null)
+            rebuild(new int[] {box.x(), box.y(), box.z()});
         else dirty = true;
     }
 
@@ -369,8 +464,9 @@ public final class Editor {
         viewOrigin = null;
     }
 
-
-    private static int playerFacing() { return Minecraft.getInstance().player.getDirection().get3DDataValue(); }
+    private static int playerFacing() {
+        return Minecraft.getInstance().player.getDirection().get3DDataValue();
+    }
 
     public static void rotate() {
         if (drag != null) return;
@@ -393,10 +489,16 @@ public final class Editor {
         record();
         int dx = d.getStepX() * amount, dy = d.getStepY() * amount, dz = d.getStepZ() * amount;
         translate(dx, dy, dz);
-        if (!locked) { follow[0] += dx; follow[1] += dy; follow[2] += dz; }
+        if (!locked) {
+            follow[0] += dx;
+            follow[1] += dy;
+            follow[2] += dz;
+        }
     }
 
-    public static void nudgeWithView(int amount) { nudge(Minecraft.getInstance().player.getNearestViewDirection(), amount); }
+    public static void nudgeWithView(int amount) {
+        nudge(Minecraft.getInstance().player.getNearestViewDirection(), amount);
+    }
 
     public static void bump(int amount) {
         if (drag != null || amount == 0) return;
@@ -408,9 +510,14 @@ public final class Editor {
         Snapshot before = snapshot();
         int own = orient.ownAxis(axis);
         int[] shift = shape.bump(own, sign[axis] * Orient.sign(orient.dir(own)), amount);
-        if (shift != null) { box = box.regrown(orient, shift, shape.size()); pivot = null; }
-        else resize(box, sign, false, want);
-        if (!S.same(before.settings)) { record(before); dirty = true; }
+        if (shift != null) {
+            box = box.regrown(orient, shift, shape.size());
+            pivot = null;
+        } else resize(box, sign, false, want);
+        if (!S.same(before.settings)) {
+            record(before);
+            dirty = true;
+        }
     }
 
     private static void resize(Box from, int[] sign, boolean symmetric, int[] worldWant) {
@@ -440,37 +547,57 @@ public final class Editor {
         if (drag != null) endDrag();
         locked = !locked;
         hover = null;
-        if (!locked) { facing = playerFacing(); follow = new int[3]; }
+        if (!locked) {
+            facing = playerFacing();
+            follow = new int[3];
+        }
     }
 
     public static void addPoint() {
         if (!locked || drag != null) return;
-        if (shape.points().isEmpty()) { Placement.say(Lang.component("curvegen.editor.points_only")); return; }
+        if (shape.points().isEmpty()) {
+            Placement.say(Lang.component("curvegen.editor.points_only"));
+            return;
+        }
         boolean alt = sneaking();
         edit(null, () -> insertAtLook(alt));
     }
 
-    private static boolean sneaking() { return Minecraft.getInstance().options.keyShift.isDown(); }
-    private static boolean grid() { return shape.pointColumns() > 0; }
+    private static boolean sneaking() {
+        return Minecraft.getInstance().options.keyShift.isDown();
+    }
+
+    private static boolean grid() {
+        return shape.pointColumns() > 0;
+    }
+
     private static String full(boolean alt) {
-        return Lang.tr(grid() ? (alt ? "curvegen.editor.full_columns" : "curvegen.editor.full_rows") : "curvegen.editor.full_points");
+        return Lang.tr(
+                grid()
+                        ? (alt ? "curvegen.editor.full_columns" : "curvegen.editor.full_rows")
+                        : "curvegen.editor.full_points");
     }
+
     private static String least(boolean alt) {
-        return Lang.tr(grid() ? (alt ? "curvegen.editor.least_columns" : "curvegen.editor.least_rows") : "curvegen.editor.least_points");
+        return Lang.tr(
+                grid()
+                        ? (alt ? "curvegen.editor.least_columns" : "curvegen.editor.least_rows")
+                        : "curvegen.editor.least_points");
     }
+
     private static String lookHere() {
         return Lang.tr(grid() ? "curvegen.editor.look_surface" : "curvegen.editor.look_curve");
     }
 
     private static double[] lookOnCurve() {
-        double[] from = toOwn(eye), to = toOwn(new double[]{eye[0] + look[0], eye[1] + look[1], eye[2] + look[2]});
-        double[] near = shape.lookAt(from, new double[]{to[0] - from[0], to[1] - from[1], to[2] - from[2]});
+        double[] from = toOwn(eye), to = toOwn(new double[] {eye[0] + look[0], eye[1] + look[1], eye[2] + look[2]});
+        double[] near = shape.lookAt(from, new double[] {to[0] - from[0], to[1] - from[1], to[2] - from[2]});
         if (near == null) {
             double[] segs = worldCurve();
             double[] world = segs == null ? null : HandleMath.nearestOnSegments(eye, look, segs);
             if (world == null) return null;
             double[] own = toOwn(world);
-            near = new double[]{own[0], own[1], own[2], world[3], world[4]};
+            near = new double[] {own[0], own[1], own[2], world[3], world[4]};
         }
         return near[3] > HandleMath.scaled(ModSettings.pickRadius * 2, near[4]) ? null : near;
     }
@@ -483,7 +610,10 @@ public final class Editor {
 
     public static void removePoint() {
         if (!locked || drag != null) return;
-        if (hover == null || !hover.isPoint()) { Placement.say(Lang.component("curvegen.editor.look_remove")); return; }
+        if (hover == null || !hover.isPoint()) {
+            Placement.say(Lang.component("curvegen.editor.look_remove"));
+            return;
+        }
         removePoint(hover.point, sneaking());
     }
 
@@ -492,19 +622,28 @@ public final class Editor {
         List<Option> out = new ArrayList<>(shape.options());
         if (!grid() && !shape.points().isEmpty()) {
             String unlocked = locked ? null : "curvegen.editor.lock_first";
-            out.add(new Option.Action("curvegen.editor.add_point", unlocked != null ? unlocked
-                    : lookOnCurve() == null ? "curvegen.editor.menu_look_add" : null, () -> insertAtLook(false)));
+            out.add(new Option.Action(
+                    "curvegen.editor.add_point",
+                    unlocked != null ? unlocked : lookOnCurve() == null ? "curvegen.editor.menu_look_add" : null,
+                    () -> insertAtLook(false)));
             Handle aimed = hover;
-            out.add(new Option.Action("curvegen.editor.remove_point", unlocked != null ? unlocked
-                    : aimed == null || !aimed.isPoint() ? "curvegen.editor.menu_look_remove" : null, () -> {
-                        if (!shape.removePoint(aimed.point)) Placement.say(Lang.component("curvegen.editor.least_points"));
+            out.add(new Option.Action(
+                    "curvegen.editor.remove_point",
+                    unlocked != null
+                            ? unlocked
+                            : aimed == null || !aimed.isPoint() ? "curvegen.editor.menu_look_remove" : null,
+                    () -> {
+                        if (!shape.removePoint(aimed.point))
+                            Placement.say(Lang.component("curvegen.editor.least_points"));
                         hover = null;
                     }));
         }
         return out;
     }
 
-    public static String describe() { return active ? shape.describe() : ""; }
+    public static String describe() {
+        return active ? shape.describe() : "";
+    }
 
     public static String notReady() {
         if (!active) return Lang.tr("curvegen.editor.no_shape");
@@ -516,13 +655,15 @@ public final class Editor {
 
     private static void removePoint(int index, boolean alt) {
         Snapshot before = snapshot();
-        if (!shape.removePoint(index, alt)) { Placement.say(Component.literal(least(alt))); return; }
+        if (!shape.removePoint(index, alt)) {
+            Placement.say(Component.literal(least(alt)));
+            return;
+        }
         settle();
         record(before);
         hover = null;
         dirty = true;
     }
-
 
     public static boolean mouseButton(int button, boolean pressed) {
         int bit = 1 << button;
@@ -536,9 +677,13 @@ public final class Editor {
         boolean took = false;
         if (drag != null) took = true;
         else if (hover != null) {
-            if (button == InputConstants.MOUSE_BUTTON_LEFT) { beginDrag(hover, button, false); took = true; }
-            else if (hover.isPoint() && button == InputConstants.MOUSE_BUTTON_RIGHT) { removePoint(hover.point, sneaking()); took = true; }
-            else if (hover.isPoint() && button == InputConstants.MOUSE_BUTTON_MIDDLE) {
+            if (button == InputConstants.MOUSE_BUTTON_LEFT) {
+                beginDrag(hover, button, false);
+                took = true;
+            } else if (hover.isPoint() && button == InputConstants.MOUSE_BUTTON_RIGHT) {
+                removePoint(hover.point, sneaking());
+                took = true;
+            } else if (hover.isPoint() && button == InputConstants.MOUSE_BUTTON_MIDDLE) {
                 Snapshot before = snapshot();
                 boolean alt = sneaking();
                 int copy = shape.duplicatePoint(hover.point, alt);
@@ -563,7 +708,9 @@ public final class Editor {
 
     private static void beginDrag(Handle h, int button, boolean recorded) {
         Drag d = new Drag();
-        d.handle = h; d.button = button; d.recorded = recorded;
+        d.handle = h;
+        d.button = button;
+        d.recorded = recorded;
         d.grab = snapshot();
         if (h.isPoint()) {
             d.ownPoint = shape.points().get(h.point);
@@ -575,10 +722,17 @@ public final class Editor {
             d.start = box.handle(h.sign);
             d.target = d.start.clone();
             int moving = 0, fixed = -1, only = -1;
-            for (int a = 0; a < 3; a++) if (h.sign[a] != 0) { moving++; only = a; } else fixed = a;
+            for (int a = 0; a < 3; a++)
+                if (h.sign[a] != 0) {
+                    moving++;
+                    only = a;
+                } else fixed = a;
             if (moving == 1) d.axis = only;
             else if (moving == 2) d.normal = fixed;
-            else { d.normal = HandleMath.facingAxis(look); d.scrolls = true; }
+            else {
+                d.normal = HandleMath.facingAxis(look);
+                d.scrolls = true;
+            }
         }
         if (d.normal >= 0) {
             d.coord = d.start[d.normal];
@@ -628,13 +782,13 @@ public final class Editor {
             pivot = null;
         } else {
             double[] target = new double[3];
-            for (int a = 0; a < 3; a++) target[a] = d.handle.sign[a] != 0 && (d.axis < 0 || d.axis == a) ? d.target[a] : Double.NaN;
+            for (int a = 0; a < 3; a++)
+                target[a] = d.handle.sign[a] != 0 && (d.axis < 0 || d.axis == a) ? d.target[a] : Double.NaN;
             boolean symmetric = mc.options.keyShift.isDown();
             resize(box, d.handle.sign, symmetric, box.dragSize(d.handle.sign, target, symmetric));
         }
         if (!S.same(before) || !box.equals(boxBefore)) dirty = true;
     }
-
 
     private static double[] eye = new double[3], look = {0, 0, 1};
 
@@ -644,11 +798,11 @@ public final class Editor {
 
     private static double[] pointInWorld(double[] point) {
         double[] w = orient.toWorld(point, shape.size());
-        return new double[]{box.x() + w[0], box.y() + w[1], box.z() + w[2]};
+        return new double[] {box.x() + w[0], box.y() + w[1], box.z() + w[2]};
     }
 
     private static double[] toOwn(double[] world) {
-        return orient.toOwn(new double[]{world[0] - box.x(), world[1] - box.y(), world[2] - box.z()}, shape.size());
+        return orient.toOwn(new double[] {world[0] - box.x(), world[1] - box.y(), world[2] - box.z()}, shape.size());
     }
 
     private static double[] worldCurve() {
@@ -658,9 +812,13 @@ public final class Editor {
         double[] out = new double[own.length];
         double[] p = new double[3];
         for (int k = 0; k + 2 < own.length; k += 3) {
-            p[0] = own[k]; p[1] = own[k + 1]; p[2] = own[k + 2];
+            p[0] = own[k];
+            p[1] = own[k + 1];
+            p[2] = own[k + 2];
             double[] w = orient.toWorld(p, size);
-            out[k] = box.x() + w[0]; out[k + 1] = box.y() + w[1]; out[k + 2] = box.z() + w[2];
+            out[k] = box.x() + w[0];
+            out[k + 1] = box.y() + w[1];
+            out[k + 2] = box.z() + w[2];
         }
         return out;
     }
@@ -678,14 +836,17 @@ public final class Editor {
 
     private static BlockPos target(Minecraft mc) {
         HitResult hit = mc.player.pick(128, 1f, false);
-        if (hit instanceof BlockHitResult b && hit.getType() == HitResult.Type.BLOCK) return b.getBlockPos().relative(b.getDirection());
+        if (hit instanceof BlockHitResult b && hit.getType() == HitResult.Type.BLOCK)
+            return b.getBlockPos().relative(b.getDirection());
         return BlockPos.containing(hit.getLocation());
     }
 
-
     public static void tick(Minecraft mc) {
         if (!active) return;
-        if (mc.player == null || mc.level == null) { end(); return; }
+        if (mc.player == null || mc.level == null) {
+            end();
+            return;
+        }
 
         boolean open = mc.screen != null;
         if (open && !screenOpen) {
@@ -710,7 +871,10 @@ public final class Editor {
         if (!locked && !open) {
             int now = playerFacing();
             if (now != facing) {
-                while (facing != now) { facing = Orient.clockwise(facing); orient = orient.turn(); }
+                while (facing != now) {
+                    facing = Orient.clockwise(facing);
+                    orient = orient.turn();
+                }
                 turned();
             }
             BlockPos at = target(mc);
@@ -720,10 +884,15 @@ public final class Editor {
 
         if (job != null && job.isDone()) {
             Object result = null;
-            try { result = job.get(); }
-            catch (Exception e) { Placement.say(Lang.component("curvegen.editor.build_failed", e.getMessage()).withStyle(ChatFormatting.RED)); }
+            try {
+                result = job.get();
+            } catch (Exception e) {
+                Placement.say(Lang.component("curvegen.editor.build_failed", e.getMessage())
+                        .withStyle(ChatFormatting.RED));
+            }
             int[] at = jobOrigin;
-            job = null; jobOrigin = null;
+            job = null;
+            jobOrigin = null;
             if (result != null) {
                 solved = result;
                 paintChoices = jobPaintChoices;
@@ -734,14 +903,19 @@ public final class Editor {
                 droppingSince = 0;
                 Box fitted = box.refit(worldSize());
                 boolean current = !dirty && (!shape.solveUsesOrient() || orient.equals(jobOrient));
-                if (!fitted.equals(box)) { box = fitted; pivot = null; current = false; }
-                rebuild(current ? new int[]{box.x(), box.y(), box.z()} : at);
+                if (!fitted.equals(box)) {
+                    box = fitted;
+                    pivot = null;
+                    current = false;
+                }
+                rebuild(current ? new int[] {box.x(), box.y(), box.z()} : at);
             }
         }
         if (dirty && job != null && !jobCancelled.get()) {
             long now = System.currentTimeMillis();
             if (droppingSince == 0) droppingSince = now;
-            if (lastSolveMillis > SLOW_MS || now - jobStarted > SLOW_MS || now - droppingSince < STARVED_MS) jobCancelled.set(true);
+            if (lastSolveMillis > SLOW_MS || now - jobStarted > SLOW_MS || now - droppingSince < STARVED_MS)
+                jobCancelled.set(true);
         }
         if (dirty && job == null) {
             dirty = false;
@@ -750,7 +924,7 @@ public final class Editor {
             jobSettings = S.copy();
             EditShape solver = shape;
             Orient o = jobOrient = orient;
-            jobOrigin = new int[]{box.x(), box.y(), box.z()};
+            jobOrigin = new int[] {box.x(), box.y(), box.z()};
             AtomicBoolean cancelled = jobCancelled = new AtomicBoolean();
             jobStarted = System.currentTimeMillis();
             Paint paint = jobSettings.paint.copy();
@@ -769,7 +943,10 @@ public final class Editor {
             BlockPos at = origin();
             if (!at.equals(viewOrigin) || viewOverwrite != S.overwrite || viewCarve != S.carve || ++viewAge >= 10) {
                 hologram.refresh(mc, at, S.overwrite, S.carve);
-                viewOrigin = at; viewOverwrite = S.overwrite; viewCarve = S.carve; viewAge = 0;
+                viewOrigin = at;
+                viewOverwrite = S.overwrite;
+                viewCarve = S.carve;
+                viewAge = 0;
             }
         }
     }
@@ -777,16 +954,24 @@ public final class Editor {
     private static void repaint() {
         if (paintJob != null && paintJob.isDone()) {
             Object result = null;
-            try { result = paintJob.get(); }
-            catch (Exception e) { Placement.say(Lang.component("curvegen.editor.build_failed", e.getMessage()).withStyle(ChatFormatting.RED)); }
+            try {
+                result = paintJob.get();
+            } catch (Exception e) {
+                Placement.say(Lang.component("curvegen.editor.build_failed", e.getMessage())
+                        .withStyle(ChatFormatting.RED));
+            }
             paintJob = null;
             if (result != null && job == null && !dirty) {
                 solved = result;
                 paintChoices = repaintChoices;
-                rebuild(new int[]{box.x(), box.y(), box.z()});
+                rebuild(new int[] {box.x(), box.y(), box.z()});
             }
         }
-        if (paintJob == null && job == null && !dirty && solved != null && shownPaint != null
+        if (paintJob == null
+                && job == null
+                && !dirty
+                && solved != null
+                && shownPaint != null
                 && (!S.paint.same(shownPaint) || S.paint.on() && Chroma.matcherVersion() != shownMatcher)) {
             Paint paint = S.paint.copy();
             Catalog catalog = paint.on() ? PaintBlocks.catalog(S) : null;
@@ -799,17 +984,23 @@ public final class Editor {
         }
     }
 
-
     static final class Lines {
         float[] xyz = new float[1024];
         int[] color = new int[170];
         int n;
 
         void add(double x1, double y1, double z1, double x2, double y2, double z2, int argb) {
-            if (n * 6 + 6 > xyz.length) { xyz = Arrays.copyOf(xyz, xyz.length * 2); color = Arrays.copyOf(color, xyz.length / 6); }
+            if (n * 6 + 6 > xyz.length) {
+                xyz = Arrays.copyOf(xyz, xyz.length * 2);
+                color = Arrays.copyOf(color, xyz.length / 6);
+            }
             int o = n * 6;
-            xyz[o] = (float) x1; xyz[o + 1] = (float) y1; xyz[o + 2] = (float) z1;
-            xyz[o + 3] = (float) x2; xyz[o + 4] = (float) y2; xyz[o + 5] = (float) z2;
+            xyz[o] = (float) x1;
+            xyz[o + 1] = (float) y1;
+            xyz[o + 2] = (float) z1;
+            xyz[o + 3] = (float) x2;
+            xyz[o + 4] = (float) y2;
+            xyz[o + 5] = (float) z2;
             color[n++] = argb;
         }
 
@@ -820,37 +1011,68 @@ public final class Editor {
             Hologram.submit(ms, Hologram.filled(), true, (pose, vc) -> {
                 for (int k = 0; k < n; k++) {
                     int o = k * 6;
-                    double x1 = xyz[o], y1 = xyz[o + 1], z1 = xyz[o + 2], x2 = xyz[o + 3], y2 = xyz[o + 4], z2 = xyz[o + 5];
+                    double x1 = xyz[o],
+                            y1 = xyz[o + 1],
+                            z1 = xyz[o + 2],
+                            x2 = xyz[o + 3],
+                            y2 = xyz[o + 4],
+                            z2 = xyz[o + 5];
                     double near = (x1 - cam[0]) * forward[0] + (y1 - cam[1]) * forward[1] + (z1 - cam[2]) * forward[2];
                     double far = (x2 - cam[0]) * forward[0] + (y2 - cam[1]) * forward[1] + (z2 - cam[2]) * forward[2];
                     if (near < NEAR && far < NEAR) continue;
                     if (near < NEAR) {
                         double t = (NEAR - near) / (far - near);
-                        x1 += (x2 - x1) * t; y1 += (y2 - y1) * t; z1 += (z2 - z1) * t; near = NEAR;
+                        x1 += (x2 - x1) * t;
+                        y1 += (y2 - y1) * t;
+                        z1 += (z2 - z1) * t;
+                        near = NEAR;
                     } else if (far < NEAR) {
                         double t = (NEAR - far) / (near - far);
-                        x2 += (x1 - x2) * t; y2 += (y1 - y2) * t; z2 += (z1 - z2) * t; far = NEAR;
+                        x2 += (x1 - x2) * t;
+                        y2 += (y1 - y2) * t;
+                        z2 += (z1 - z2) * t;
+                        far = NEAR;
                     }
-                    double dx = x2 - x1, dy = y2 - y1, dz = z2 - z1, ax = cam[0] - x1, ay = cam[1] - y1, az = cam[2] - z1;
+                    double dx = x2 - x1,
+                            dy = y2 - y1,
+                            dz = z2 - z1,
+                            ax = cam[0] - x1,
+                            ay = cam[1] - y1,
+                            az = cam[2] - z1;
                     double px = dy * az - dz * ay, py = dz * ax - dx * az, pz = dx * ay - dy * ax;
                     double len = Math.sqrt(px * px + py * py + pz * pz);
                     if (len < 1e-9) continue;
                     double a = near * spread / len, b = far * spread / len;
-                    vc.addVertex(pose, (float) (x1 - px * a), (float) (y1 - py * a), (float) (z1 - pz * a)).setColor(color[k]);
-                    vc.addVertex(pose, (float) (x1 + px * a), (float) (y1 + py * a), (float) (z1 + pz * a)).setColor(color[k]);
-                    vc.addVertex(pose, (float) (x2 + px * b), (float) (y2 + py * b), (float) (z2 + pz * b)).setColor(color[k]);
-                    vc.addVertex(pose, (float) (x2 - px * b), (float) (y2 - py * b), (float) (z2 - pz * b)).setColor(color[k]);
+                    vc.addVertex(pose, (float) (x1 - px * a), (float) (y1 - py * a), (float) (z1 - pz * a))
+                            .setColor(color[k]);
+                    vc.addVertex(pose, (float) (x1 + px * a), (float) (y1 + py * a), (float) (z1 + pz * a))
+                            .setColor(color[k]);
+                    vc.addVertex(pose, (float) (x2 + px * b), (float) (y2 + py * b), (float) (z2 + pz * b))
+                            .setColor(color[k]);
+                    vc.addVertex(pose, (float) (x2 - px * b), (float) (y2 - py * b), (float) (z2 - pz * b))
+                            .setColor(color[k]);
                 }
             });
         }
     }
 
-    private static final int WHITE = 0xE6FFFFFF, CURVE = 0xFFFFD24A, POINT = 0xFF3F7BE0, FACE = 0xFFF2F2F2, EDGE = 0xFFF07AD8,
-            CORNER = 0xFFFFA646, HOT = 0xFF6BFF8A, GRID = 0x50FFFFFF, POLYGON = 0xAA6EA0FF;
+    private static final int WHITE = 0xE6FFFFFF,
+            CURVE = 0xFFFFD24A,
+            POINT = 0xFF3F7BE0,
+            FACE = 0xFFF2F2F2,
+            EDGE = 0xFFF07AD8,
+            CORNER = 0xFFFFA646,
+            HOT = 0xFF6BFF8A,
+            GRID = 0x50FFFFFF,
+            POLYGON = 0xAA6EA0FF;
     private static final int HIDDEN_ALPHA = 90;
     private static final int[] KIND_COLOURS = {POINT, FACE, EDGE, CORNER};
-    private static final String[] KIND_NAMES = {"curvegen.editor.legend.point", "curvegen.editor.legend.face",
-            "curvegen.editor.legend.edge", "curvegen.editor.legend.corner"};
+    private static final String[] KIND_NAMES = {
+        "curvegen.editor.legend.point",
+        "curvegen.editor.legend.face",
+        "curvegen.editor.legend.edge",
+        "curvegen.editor.legend.corner"
+    };
     private static int handleKinds;
 
     private static int handleKind(Handle h) {
@@ -864,7 +1086,9 @@ public final class Editor {
         return Math.min(moving, 3);
     }
 
-    static float lineWidth(Minecraft mc) { return Math.max(2.5f, mc.getWindow().getWidth() / 1920f * 2.5f); }
+    static float lineWidth(Minecraft mc) {
+        return Math.max(2.5f, mc.getWindow().getWidth() / 1920f * 2.5f);
+    }
 
     static double halfViewHeight(Minecraft mc) {
         float m11 = RenderSystem.getProjectionMatrix().m11();
@@ -882,13 +1106,14 @@ public final class Editor {
         if (!active || mc.player == null) return;
         sync();
         Vector3fc forward = mc.gameRenderer.getMainCamera().getLookVector();
-        eye = new double[]{cam.x, cam.y, cam.z};
-        look = new double[]{forward.x(), forward.y(), forward.z()};
+        eye = new double[] {cam.x, cam.y, cam.z};
+        look = new double[] {forward.x(), forward.y(), forward.z()};
 
         Screen screen = mc.screen;
         boolean aiming = locked && screen == null, editing = aiming || locked && screen instanceof RadialScreen;
         if (drag != null) {
-            if (aiming) updateDrag(mc); else endDrag();
+            if (aiming) updateDrag(mc);
+            else endDrag();
         }
         List<Handle> handles = editing ? handles() : List.of();
         List<double[]> at = new ArrayList<>(handles.size());
@@ -924,13 +1149,20 @@ public final class Editor {
         double[] curve = worldCurve();
         if (curve != null)
             for (int k = 0; k + 5 < curve.length; k += 6)
-                solid.add(curve[k] - ox, curve[k + 1] - oy, curve[k + 2] - oz, curve[k + 3] - ox, curve[k + 4] - oy, curve[k + 5] - oz, CURVE);
+                solid.add(
+                        curve[k] - ox,
+                        curve[k + 1] - oy,
+                        curve[k + 2] - oz,
+                        curve[k + 3] - ox,
+                        curve[k + 4] - oy,
+                        curve[k + 5] - oz,
+                        CURVE);
         if (editing) {
             int points = 0, cols = shape.pointColumns();
             while (points < handles.size() && handles.get(points).isPoint()) points++;
             for (int k = 0; k < points; k++) {
                 double[] p = at.get(k);
-                for (int next : new int[]{cols > 0 && (k + 1) % cols == 0 ? -1 : k + 1, cols > 0 ? k + cols : -1}) {
+                for (int next : new int[] {cols > 0 && (k + 1) % cols == 0 ? -1 : k + 1, cols > 0 ? k + cols : -1}) {
                     if (next < 0 || next >= points) continue;
                     double[] q = at.get(next);
                     faint.add(p[0] - ox, p[1] - oy, p[2] - oz, q[0] - ox, q[1] - oy, q[2] - oz, POLYGON);
@@ -948,14 +1180,16 @@ public final class Editor {
         handleKinds = kinds;
         if (!handles.isEmpty()) {
             double base = ModSettings.handleSize;
-            for (boolean through : new boolean[]{true, false})
+            for (boolean through : new boolean[] {true, false})
                 Hologram.submit(ms, through ? Hologram.throughWalls() : Hologram.filled(), true, (pose, vc) -> {
                     VertexConsumer fill = through ? Hologram.lit(vc) : vc;
                     for (int k = 0; k < handles.size(); k++) {
                         Handle h = handles.get(k);
                         double[] p = at.get(k);
                         boolean hot = h.same(hover);
-                        double dist = Math.sqrt((p[0] - eye[0]) * (p[0] - eye[0]) + (p[1] - eye[1]) * (p[1] - eye[1]) + (p[2] - eye[2]) * (p[2] - eye[2]));
+                        double dist = Math.sqrt((p[0] - eye[0]) * (p[0] - eye[0])
+                                + (p[1] - eye[1]) * (p[1] - eye[1])
+                                + (p[2] - eye[2]) * (p[2] - eye[2]));
                         double r = HandleMath.scaled(base, dist) / 2 * (hot ? 1.35 : 1);
                         int color = hot ? HOT : KIND_COLOURS[handleKind(h)];
                         if (through) color = ARGB32.color(HIDDEN_ALPHA, color);
@@ -974,7 +1208,8 @@ public final class Editor {
         int reach = 8;
         if (d.normal < 0) {
             double[] a = p.clone(), b = p.clone();
-            a[d.axis] -= reach * 2; b[d.axis] += reach * 2;
+            a[d.axis] -= reach * 2;
+            b[d.axis] += reach * 2;
             lines.add(a[0] - ox, a[1] - oy, a[2] - oz, b[0] - ox, b[1] - oy, b[2] - oz, GRID);
             return;
         }
@@ -982,16 +1217,22 @@ public final class Editor {
         double cu = Math.floor(p[u]), cv = Math.floor(p[v]);
         for (int k = -reach; k <= reach + 1; k++) {
             double[] a = p.clone(), b = p.clone();
-            a[u] = b[u] = cu + k; a[v] = cv - reach; b[v] = cv + reach + 1;
+            a[u] = b[u] = cu + k;
+            a[v] = cv - reach;
+            b[v] = cv + reach + 1;
             lines.add(a[0] - ox, a[1] - oy, a[2] - oz, b[0] - ox, b[1] - oy, b[2] - oz, GRID);
-            a = p.clone(); b = p.clone();
-            a[v] = b[v] = cv + k; a[u] = cu - reach; b[u] = cu + reach + 1;
+            a = p.clone();
+            b = p.clone();
+            a[v] = b[v] = cv + k;
+            a[u] = cu - reach;
+            b[u] = cu + reach + 1;
             lines.add(a[0] - ox, a[1] - oy, a[2] - oz, b[0] - ox, b[1] - oy, b[2] - oz, GRID);
         }
     }
 
-
-    static String key(KeyMapping k) { return k.getTranslatedKeyMessage().getString(); }
+    static String key(KeyMapping k) {
+        return k.getTranslatedKeyMessage().getString();
+    }
 
     public static void renderHud(GuiGraphics dc) {
         renderEditorHud(dc);
@@ -1010,10 +1251,13 @@ public final class Editor {
         else if (hologram == null) panel.note(Lang.tr("curvegen.editor.working"), HudPanel.TEXT);
         else {
             int skipped = hologram.size() - hologram.placing();
-            String what = Lang.tr(S.carve
-                    ? (skipped > 0 ? "curvegen.editor.counts_carve_skipped" : "curvegen.editor.counts_carve")
-                    : (skipped > 0 ? "curvegen.editor.counts_skipped" : "curvegen.editor.counts"),
-                    hologram.placing(), skipped, hologram.clearing());
+            String what = Lang.tr(
+                    S.carve
+                            ? (skipped > 0 ? "curvegen.editor.counts_carve_skipped" : "curvegen.editor.counts_carve")
+                            : (skipped > 0 ? "curvegen.editor.counts_skipped" : "curvegen.editor.counts"),
+                    hologram.placing(),
+                    skipped,
+                    hologram.clearing());
             boolean updating = dirty || job != null || painting();
             String idle = what, busy = Lang.tr("curvegen.editor.updating");
             if (!info) what = updating ? busy : "";
@@ -1021,7 +1265,11 @@ public final class Editor {
             panel.aside(what, info ? idle : busy, busy);
             if (!hologram.isDrawn()) panel.note(Lang.tr("curvegen.editor.outline_only"), HudPanel.NOTICE);
             if (hologram.size() > VERY_LARGE)
-                panel.note(Lang.tr("curvegen.editor.million_blocks", String.format(java.util.Locale.ROOT, "%.1f", hologram.size() / 1e6)), HudPanel.NOTICE);
+                panel.note(
+                        Lang.tr(
+                                "curvegen.editor.million_blocks",
+                                String.format(java.util.Locale.ROOT, "%.1f", hologram.size() / 1e6)),
+                        HudPanel.NOTICE);
         }
         if (info && !locked) panel.note(Lang.tr("curvegen.editor.unlocked"), HudPanel.NOTICE);
         if (info && S.paint.on()) panel.note(paintNote(), HudPanel.MUTED);
@@ -1032,17 +1280,28 @@ public final class Editor {
                     .hint(hint("curvegen.editor.hint.place"), cap(CurveGenClient.CONFIRM))
                     .hint(hint("curvegen.editor.hint.cancel"), cap(CurveGenClient.CANCEL))
                     .hint(hint("curvegen.editor.hint.menu"), cap(CurveGenClient.RADIAL))
-                    .hint(hint(locked ? "curvegen.editor.hint.unlock" : "curvegen.editor.hint.lock"), cap(CurveGenClient.LOCK));
+                    .hint(
+                            hint(locked ? "curvegen.editor.hint.unlock" : "curvegen.editor.hint.lock"),
+                            cap(CurveGenClient.LOCK));
             panel.gridRow()
                     .hint(hint("curvegen.editor.hint.undo"), cap(CurveGenClient.UNDO))
                     .hint(hint("curvegen.editor.hint.redo"), cap(CurveGenClient.REDO))
                     .hint(hint("curvegen.editor.hint.rotate"), cap(CurveGenClient.ROTATE))
                     .hint(hint("curvegen.editor.hint.tip"), cap(CurveGenClient.TIP));
-            panel.row().hint(hint("curvegen.editor.hint.move"), cap(CurveGenClient.FORWARD), cap(CurveGenClient.BACK))
-                    .hint(hint("curvegen.editor.hint.resize"), cap(CurveGenClient.BUMP_OUT), cap(CurveGenClient.BUMP_IN));
-            if (points) panel.row()
-                    .hint(hint(grid() ? "curvegen.editor.hint.add_row" : "curvegen.editor.hint.add_point"), cap(CurveGenClient.ADD_POINT))
-                    .hint(hint(grid() ? "curvegen.editor.hint.remove_row" : "curvegen.editor.hint.remove_point"), cap(CurveGenClient.REMOVE_POINT));
+            panel.row()
+                    .hint(hint("curvegen.editor.hint.move"), cap(CurveGenClient.FORWARD), cap(CurveGenClient.BACK))
+                    .hint(
+                            hint("curvegen.editor.hint.resize"),
+                            cap(CurveGenClient.BUMP_OUT),
+                            cap(CurveGenClient.BUMP_IN));
+            if (points)
+                panel.row()
+                        .hint(
+                                hint(grid() ? "curvegen.editor.hint.add_row" : "curvegen.editor.hint.add_point"),
+                                cap(CurveGenClient.ADD_POINT))
+                        .hint(
+                                hint(grid() ? "curvegen.editor.hint.remove_row" : "curvegen.editor.hint.remove_point"),
+                                cap(CurveGenClient.REMOVE_POINT));
             panel.row()
                     .hint(hint("curvegen.editor.hint.replace"), cap(CurveGenClient.REPLACE), toggle(S.overwrite))
                     .hint(hint("curvegen.editor.hint.carve"), cap(CurveGenClient.CARVE), toggle(S.carve));
@@ -1058,7 +1317,8 @@ public final class Editor {
 
         Handle aimed = hover;
         if (hints && locked && aimed != null) {
-            String tip = !aimed.isPoint() ? Lang.tr("curvegen.editor.hint.drag_handle", Lang.tr(KIND_NAMES[handleKind(aimed)]))
+            String tip = !aimed.isPoint()
+                    ? Lang.tr("curvegen.editor.hint.drag_handle", Lang.tr(KIND_NAMES[handleKind(aimed)]))
                     : Lang.tr(grid() ? "curvegen.editor.hint.drag_surface_point" : "curvegen.editor.hint.drag_point");
             HudPanel.labelAbove(dc, mc.font, tip, dc.guiWidth() / 2, Placement.messageTop(dc) - 4, HudPanel.TEXT);
         }
@@ -1078,7 +1338,9 @@ public final class Editor {
         };
     }
 
-    private static HudPanel.Token cap(KeyMapping k) { return HudPanel.key(key(k)); }
+    private static HudPanel.Token cap(KeyMapping k) {
+        return HudPanel.key(key(k));
+    }
 
     private static HudPanel.Token toggle(boolean on) {
         return HudPanel.value(Lang.optionStatus(on).getString(), on ? HudPanel.ON : HudPanel.MUTED);

@@ -9,17 +9,21 @@ class Preview3Timing {
     @Test
     @Disabled("prints timings; asserts nothing")
     void timings() {
-        for (int size : new int[]{64, 128, 256})
-            for (ShapeSettings.EllipseMode mode : new ShapeSettings.EllipseMode[]{ShapeSettings.EllipseMode.THIN, ShapeSettings.EllipseMode.FILLED}) {
+        for (int size : new int[] {64, 128, 256})
+            for (ShapeSettings.EllipseMode mode :
+                    new ShapeSettings.EllipseMode[] {ShapeSettings.EllipseMode.THIN, ShapeSettings.EllipseMode.FILLED
+                    }) {
                 ShapeSettings s = new ShapeSettings();
-                s.gen = ShapeSettings.Gen.ELLIPSOID; s.e3W = s.e3H = s.e3D = size; s.e3Mode = mode;
+                s.gen = ShapeSettings.Gen.ELLIPSOID;
+                s.e3W = s.e3H = s.e3D = size;
+                s.e3Mode = mode;
                 Solver3.Result r = Solver3.run(s);
                 long t = System.nanoTime();
                 Mesh3 m = new Mesh3(r);
                 double build = (System.nanoTime() - t) / 1e6;
                 int[] palette = new int[Pieces.Family.values().length];
                 Arrays.fill(palette, 0x808080);
-                for (double zoom : new double[]{1, 5}) {
+                for (double zoom : new double[] {1, 5}) {
                     Raster3 raster = new Raster3(777, 432);
                     Orbit o = new Orbit();
                     o.fit(size, size, size, 0, 0, 777, 432, 18);
@@ -33,7 +37,9 @@ class Preview3Timing {
                         took[k] = System.nanoTime() - t;
                     }
                     Arrays.sort(took);
-                    System.out.printf("%s sphere %3d: %7d faces built in %6.1f ms, drawn at zoom %.0f in %5.1f ms%n", mode, size, m.faces(), build, zoom, took[took.length / 2] / 1e6);
+                    System.out.printf(
+                            "%s sphere %3d: %7d faces built in %6.1f ms, drawn at zoom %.0f in %5.1f ms%n",
+                            mode, size, m.faces(), build, zoom, took[took.length / 2] / 1e6);
                 }
             }
     }

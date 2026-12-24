@@ -2,14 +2,13 @@ package dev.curvegen.client.screen;
 
 import static dev.curvegen.client.Lang.tr;
 
-import dev.curvegen.client.Lang;
-
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.curvegen.client.BlockChoices;
 import dev.curvegen.client.CurveGenClient;
+import dev.curvegen.client.Lang;
 import dev.curvegen.client.PaintBlocks;
-import dev.curvegen.client.PresetStore.Preset;
 import dev.curvegen.client.PresetStore;
+import dev.curvegen.client.PresetStore.Preset;
 import dev.curvegen.core.Pieces.Family;
 import dev.curvegen.core.PresetData;
 import dev.curvegen.core.ShapeSettings;
@@ -18,8 +17,8 @@ import dev.curvegen.core.paint.Catalog;
 import dev.curvegen.core.paint.Paint;
 import dev.curvegen.core.paint.Painted;
 import dev.curvegen.core.paint.Painter2D;
-import java.util.EnumMap;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -55,12 +54,18 @@ public class PresetsScreen extends ControlScreen {
 
     private final PreviewTexture texture = new PreviewTexture();
     private Preset textureFor;
+
     private record Key(Preset preset, boolean blocks) {}
+
     private record Shown(Solver.Result result, Painted painted) {}
+
     private final Map<Key, Shown> results = new HashMap<>();
     private final Map<Key, Future<Shown>> jobs = new HashMap<>();
+
     private record Shown3(CurveScreen.Solved3 solved, Repaint3.View painted) {}
+
     private record Job3(Future<Shown3> future, AtomicBoolean cancelled) {}
+
     private final Map<Key, Shown3> solved3 = new HashMap<>();
     private final Map<Key, Job3> jobs3 = new HashMap<>();
     private final Preview3 picture = new Preview3();
@@ -71,52 +76,134 @@ public class PresetsScreen extends ControlScreen {
     private static final int ROW = 22, ICON = 12, FOOTER = 14, INFO = 34;
     private static final int PANEL = 0xFF15181D, EDGE = 0xFF3A424D, MUTED = 0xFF9AA5B3;
     static final String[] PIN = {
-            "..#####..", "..#####..", "...###...", "...###...", ".#######.", "#########", "....#....", "....#....", "....#...."};
+        "..#####..",
+        "..#####..",
+        "...###...",
+        "...###...",
+        ".#######.",
+        "#########",
+        "....#....",
+        "....#....",
+        "....#...."
+    };
     static final String[] PENCIL = {
-            "......##.", ".....#..#", "....#..#.", "...#..#..", "..#..#...", ".#..#....", "#.##.....", "##.......", "#........"};
+        "......##.",
+        ".....#..#",
+        "....#..#.",
+        "...#..#..",
+        "..#..#...",
+        ".#..#....",
+        "#.##.....",
+        "##.......",
+        "#........"
+    };
     static final String[] TRASH = {
-            "...###...", "#########", ".#######.", ".#.#.#.#.", ".#.#.#.#.", ".#.#.#.#.", ".#.#.#.#.", ".#.#.#.#.", "..#####.."};
+        "...###...",
+        "#########",
+        ".#######.",
+        ".#.#.#.#.",
+        ".#.#.#.#.",
+        ".#.#.#.#.",
+        ".#.#.#.#.",
+        ".#.#.#.#.",
+        "..#####.."
+    };
 
     public PresetsScreen(Screen parent, ShapeSettings.Gen gen, BiConsumer<Preset, Boolean> onLoad) {
-        super(Component.literal(switch (gen) { case ELLIPSE -> tr("curvegen.screen.load_a_preset_ellipse"); case EQUATION -> tr("curvegen.screen.load_a_preset_equation"); case BEZIER -> tr("curvegen.screen.load_a_preset_bezier_curve"); case ELLIPSOID -> tr("curvegen.screen.load_a_preset_ellipsoid"); case TORUS -> tr("curvegen.screen.load_a_preset_torus"); case EQUATION3 -> tr("curvegen.screen.load_a_preset_3d_equation"); case BEZIER3 -> tr("curvegen.screen.load_a_preset_3d_bezier_curve"); case SURFACE -> tr("curvegen.screen.load_a_preset_bezier_surface"); }));
-        this.parent = parent; this.gen = gen; this.onLoad = onLoad;
+        super(Component.literal(
+                switch (gen) {
+                    case ELLIPSE -> tr("curvegen.screen.load_a_preset_ellipse");
+                    case EQUATION -> tr("curvegen.screen.load_a_preset_equation");
+                    case BEZIER -> tr("curvegen.screen.load_a_preset_bezier_curve");
+                    case ELLIPSOID -> tr("curvegen.screen.load_a_preset_ellipsoid");
+                    case TORUS -> tr("curvegen.screen.load_a_preset_torus");
+                    case EQUATION3 -> tr("curvegen.screen.load_a_preset_3d_equation");
+                    case BEZIER3 -> tr("curvegen.screen.load_a_preset_3d_bezier_curve");
+                    case SURFACE -> tr("curvegen.screen.load_a_preset_bezier_surface");
+                }));
+        this.parent = parent;
+        this.gen = gen;
+        this.onLoad = onLoad;
     }
 
-    private int listX() { return 8; }
-    private int listW() { return Math.max(170, Math.min(260, (int) (width * 0.42))); }
-    private int listTop() { return 50; }
-    private int listBottom() { return height - 34; }
-    private int listRowsBottom() { return listBottom() - FOOTER; }
-    private int visibleRows() { return Math.max(1, (listRowsBottom() - listTop()) / ROW); }
-    private int pvX0() { return listX() + listW() + 10; }
-    private int pvY0() { return 26; }
-    private int pvX1() { return width - 8; }
-    private int pvY1() { return height - 34; }
+    private int listX() {
+        return 8;
+    }
+
+    private int listW() {
+        return Math.max(170, Math.min(260, (int) (width * 0.42)));
+    }
+
+    private int listTop() {
+        return 50;
+    }
+
+    private int listBottom() {
+        return height - 34;
+    }
+
+    private int listRowsBottom() {
+        return listBottom() - FOOTER;
+    }
+
+    private int visibleRows() {
+        return Math.max(1, (listRowsBottom() - listTop()) / ROW);
+    }
+
+    private int pvX0() {
+        return listX() + listW() + 10;
+    }
+
+    private int pvY0() {
+        return 26;
+    }
+
+    private int pvX1() {
+        return width - 8;
+    }
+
+    private int pvY1() {
+        return height - 34;
+    }
 
     @Override
     protected void init() {
         search = new EditBox(font, listX(), 26, listW(), 20, Component.translatable("curvegen.screen.search"));
         search.setHint(Component.translatable("curvegen.screen.search_presets").withColor(MUTED));
         search.setValue(query);
-        search.setResponder(v -> { query = v; scroll = 0; refilter(); });
+        search.setResponder(v -> {
+            query = v;
+            scroll = 0;
+            refilter();
+        });
         addRenderableWidget(search);
 
-        Component load = Component.translatable("curvegen.screen.load"), cancel = Component.translatable("curvegen.screen.cancel");
+        Component load = Component.translatable("curvegen.screen.load"),
+                cancel = Component.translatable("curvegen.screen.cancel");
         int by = height - 26, bw = Math.max(60, Math.max(font.width(load), font.width(cancel)) + 20);
         Component blocksName = Component.translatable("curvegen.screen.load_blocks");
-        int blocksW = Math.max(font.width(CommonComponents.optionNameValue(blocksName, Lang.optionStatus(false))),
-                font.width(CommonComponents.optionNameValue(blocksName, Lang.optionStatus(true)))) + 20;
+        int blocksW = Math.max(
+                        font.width(CommonComponents.optionNameValue(blocksName, Lang.optionStatus(false))),
+                        font.width(CommonComponents.optionNameValue(blocksName, Lang.optionStatus(true))))
+                + 20;
         int x = width - 8 - 2 * bw - blocksW - 8;
-        blocksButton = addRenderableWidget(cycler(List.of(true, false), loadBlocks, Lang::optionStatus, x, by, blocksW,
-                blocksName.getString(), v -> { loadBlocks = v; textureFor = null; pictureFor = null; }));
-        loadButton = addRenderableWidget(new AccentButton(x + blocksW + 4, by, bw, load, AccentButton.PRIMARY,
-                () -> { if (selected != null) load(selected); }));
+        blocksButton = addRenderableWidget(cycler(
+                List.of(true, false), loadBlocks, Lang::optionStatus, x, by, blocksW, blocksName.getString(), v -> {
+                    loadBlocks = v;
+                    textureFor = null;
+                    pictureFor = null;
+                }));
+        loadButton = addRenderableWidget(new AccentButton(x + blocksW + 4, by, bw, load, AccentButton.PRIMARY, () -> {
+            if (selected != null) load(selected);
+        }));
         addRenderableWidget(new AccentButton(width - 8 - bw, by, bw, cancel, AccentButton.SECONDARY, this::onClose));
         refilter();
     }
 
     private void refilter() {
-        shown = PresetStore.list(gen).stream().filter(p -> PresetStore.matches(p, query)).toList();
+        shown = PresetStore.list(gen).stream()
+                .filter(p -> PresetStore.matches(p, query))
+                .toList();
         scroll = Math.max(0, Math.min(scroll, shown.size() - visibleRows()));
         if (selected != null && !shown.contains(selected)) select(null);
     }
@@ -128,7 +215,9 @@ public class PresetsScreen extends ControlScreen {
 
     private void moveSelection(int by) {
         if (shown.isEmpty()) return;
-        int i = selected == null ? (by > 0 ? 0 : shown.size() - 1) : Math.max(0, Math.min(shown.size() - 1, shown.indexOf(selected) + by));
+        int i = selected == null
+                ? (by > 0 ? 0 : shown.size() - 1)
+                : Math.max(0, Math.min(shown.size() - 1, shown.indexOf(selected) + by));
         select(shown.get(i));
         keyMouseX = lastMouseX;
         keyMouseY = lastMouseY;
@@ -142,7 +231,9 @@ public class PresetsScreen extends ControlScreen {
         onLoad.accept(p, withBlocks(p));
     }
 
-    private boolean withBlocks(Preset p) { return loadBlocks && p.blocks != null; }
+    private boolean withBlocks(Preset p) {
+        return loadBlocks && p.blocks != null;
+    }
 
     private Map<Family, Block> choiceFor(Preset p) {
         Map<Family, Block> choice = new EnumMap<>(BlockChoices.CHOICE);
@@ -157,7 +248,9 @@ public class PresetsScreen extends ControlScreen {
         return s;
     }
 
-    private boolean is3d() { return ShapeSettings.is3d(gen); }
+    private boolean is3d() {
+        return ShapeSettings.is3d(gen);
+    }
 
     private Shown resultFor(Preset p) {
         Key k = new Key(p, withBlocks(p));
@@ -170,13 +263,19 @@ public class PresetsScreen extends ControlScreen {
             Catalog catalog = paint == null ? null : PaintBlocks.catalog(s, choiceFor(p));
             jobs.put(k, CurveScreen.EXEC.submit(() -> {
                 Solver.Result solved = Solver.run(s);
-                return new Shown(solved, paint == null ? null : Painter2D.paint(solved, s.depth, paint, s.fullConnects, catalog));
+                return new Shown(
+                        solved,
+                        paint == null ? null : Painter2D.paint(solved, s.depth, paint, s.fullConnects, catalog));
             }));
             return null;
         }
         if (!job.isDone()) return null;
         jobs.remove(k);
-        try { r = job.get(); } catch (Exception ignored) { return null; }
+        try {
+            r = job.get();
+        } catch (Exception ignored) {
+            return null;
+        }
         results.put(k, r);
         return r;
     }
@@ -202,16 +301,28 @@ public class PresetsScreen extends ControlScreen {
             Map<Family, Block> choice = choiceFor(p);
             Catalog catalog = paint == null ? null : PaintBlocks.catalog(s, choice);
             int[] byFamily = Preview3.palette(PreviewTexture.Colors.BLOCKS, choice, s.topColours);
-            jobs3.put(k, new Job3(CurveScreen.EXEC.submit(() -> {
-                CurveScreen.Solved3 solved = CurveScreen.solve3(s, cancelled::get);
-                if (solved == null || solved.error() != null || paint == null || cancelled.get()) return new Shown3(solved, null);
-                return new Shown3(solved, Repaint3.paint(solved.painter(), paint, solved.fullConnects(), catalog, byFamily));
-            }), cancelled));
+            jobs3.put(
+                    k,
+                    new Job3(
+                            CurveScreen.EXEC.submit(() -> {
+                                CurveScreen.Solved3 solved = CurveScreen.solve3(s, cancelled::get);
+                                if (solved == null || solved.error() != null || paint == null || cancelled.get())
+                                    return new Shown3(solved, null);
+                                return new Shown3(
+                                        solved,
+                                        Repaint3.paint(
+                                                solved.painter(), paint, solved.fullConnects(), catalog, byFamily));
+                            }),
+                            cancelled));
             return null;
         }
         if (!job.future.isDone()) return null;
         jobs3.remove(k);
-        try { r = job.future.get(); } catch (Exception ignored) { return null; }
+        try {
+            r = job.future.get();
+        } catch (Exception ignored) {
+            return null;
+        }
         if (r.solved() == null) return null;
         solved3.put(k, r);
         return r;
@@ -221,14 +332,18 @@ public class PresetsScreen extends ControlScreen {
         Key k = new Key(target, withBlocks(target));
         int[] in = {x0, y0, x1, y1};
         if (!k.equals(pictureFor) || !java.util.Arrays.equals(in, pictureIn)) {
-            pictureFor = k; pictureIn = in;
+            pictureFor = k;
+            pictureIn = in;
             CurveScreen.Solved3 r = shown.solved();
             var shape = r.result().shape();
             Repaint3.View painted = shown.painted();
             picture.mesh(painted != null && painted.mesh() != null ? painted.mesh() : r.mesh(), shape.pad());
             picture.wires(List.of(), 0);
-            if (painted != null && CurveScreen.colors == PreviewTexture.Colors.BLOCKS) picture.palette(painted.palette(), painted.perBlock());
-            else picture.palette(Preview3.palette(CurveScreen.colors, choiceFor(target), CurveGenClient.SETTINGS.topColours));
+            if (painted != null && CurveScreen.colors == PreviewTexture.Colors.BLOCKS)
+                picture.palette(painted.palette(), painted.perBlock());
+            else
+                picture.palette(
+                        Preview3.palette(CurveScreen.colors, choiceFor(target), CurveGenClient.SETTINGS.topColours));
             picture.fit(shape.nx(), shape.ny(), shape.nz(), shape.pad(), x0, y0, x1, y1);
         }
         ctx.enableScissor(x0, y0, x1, y1);
@@ -237,7 +352,8 @@ public class PresetsScreen extends ControlScreen {
     }
 
     private int rowAt(double mx, double my) {
-        if (mx < listX() || mx >= listX() + listW() || my < listTop() || my >= listTop() + visibleRows() * ROW) return -1;
+        if (mx < listX() || mx >= listX() + listW() || my < listTop() || my >= listTop() + visibleRows() * ROW)
+            return -1;
         int i = scroll + (int) ((my - listTop()) / ROW);
         return i < shown.size() ? i : -1;
     }
@@ -254,7 +370,9 @@ public class PresetsScreen extends ControlScreen {
         return -1;
     }
 
-    private int iconX(int k) { return listX() + listW() - 4 - (3 - k) * (ICON + 2); }
+    private int iconX(int k) {
+        return listX() + listW() - 4 - (3 - k) * (ICON + 2);
+    }
 
     @Override
     public void render(GuiGraphics ctx, int mx, int my, float delta) {
@@ -264,14 +382,20 @@ public class PresetsScreen extends ControlScreen {
         int hr = mx == keyMouseX && my == keyMouseY ? -1 : rowAt(mx, my);
         hovered = hr >= 0 ? shown.get(hr) : null;
         loadButton.active = selected != null;
-        loadButton.setTooltip(selected == null ? Tooltip.create(Component.translatable("curvegen.screen.select_a_preset_first")) : null);
+        loadButton.setTooltip(
+                selected == null
+                        ? Tooltip.create(Component.translatable("curvegen.screen.select_a_preset_first"))
+                        : null);
         boolean hasBlocks = selected != null && selected.blocks != null;
         blocksButton.active = hasBlocks;
         boolean showBlocks = loadBlocks && (selected == null || hasBlocks);
         if (blocksButton.getValue() != showBlocks) blocksButton.setValue(showBlocks);
-        blocksButton.setTooltip(Tooltip.create(Component.literal(selected == null ? tr("curvegen.screen.select_a_preset_first")
-                : hasBlocks ? tr("curvegen.screen.also_load_the_preset_s_block_for_each_piece")
-                : tr("curvegen.screen.this_preset_was_saved_without_blocks"))));
+        blocksButton.setTooltip(Tooltip.create(Component.literal(
+                selected == null
+                        ? tr("curvegen.screen.select_a_preset_first")
+                        : hasBlocks
+                                ? tr("curvegen.screen.also_load_the_preset_s_block_for_each_piece")
+                                : tr("curvegen.screen.this_preset_was_saved_without_blocks"))));
         search.setSuggestion(query.isEmpty() && search.isFocused() ? " " + tr("curvegen.screen.search_presets") : null);
         super.render(ctx, mx, my, delta);
         ctx.drawString(font, title, listX(), 10, 0xFFFFFFFF);
@@ -281,14 +405,17 @@ public class PresetsScreen extends ControlScreen {
         ctx.renderOutline(x0 - 1, top - 1, x1 - x0 + 2, listBottom() - top + 2, EDGE);
         String footTip = null;
         if (shown.isEmpty()) {
-            String msg = query.isBlank() ? tr("curvegen.screen.no_presets_yet_use_save_preset_in_the_generator") : tr("curvegen.screen.no_presets_match_your_search");
+            String msg = query.isBlank()
+                    ? tr("curvegen.screen.no_presets_yet_use_save_preset_in_the_generator")
+                    : tr("curvegen.screen.no_presets_match_your_search");
             ctx.drawWordWrap(font, Component.literal(msg), x0 + 6, top + 6, listW() - 12, MUTED);
         } else {
             ctx.fill(x0, listRowsBottom(), x1, listRowsBottom() + 1, EDGE);
             String hint = tr("curvegen.screen.double_click_a_preset_to_load_it");
             String text = TwoLines.clip(font, hint, listW() - 12);
             ctx.drawString(font, text, x0 + 6, listRowsBottom() + 3, MUTED, false);
-            if (!text.equals(hint) && mx >= x0 && mx < x1 && my >= listRowsBottom() && my < listBottom()) footTip = hint;
+            if (!text.equals(hint) && mx >= x0 && mx < x1 && my >= listRowsBottom() && my < listBottom())
+                footTip = hint;
         }
         String tip = footTip;
         for (int i = scroll; i < shown.size() && i < scroll + visibleRows(); i++) {
@@ -310,7 +437,10 @@ public class PresetsScreen extends ControlScreen {
                     if (on) ctx.fill(ix, iy, ix + ICON, iy + ICON, k == 2 ? 0x50FF3355 : 0x30FFFFFF);
                     int c = k == 2 && on ? 0xFFFF5566 : k == 0 && p.pinned ? 0xFFFFC04D : on ? 0xFFFFFFFF : 0xFFB8C0CA;
                     drawArt(ctx, k == 0 ? PIN : k == 1 ? PENCIL : TRASH, ix, iy, c);
-                    if (on) tip = k == 0 ? (p.pinned ? tr("curvegen.screen.unpin") : tr("curvegen.screen.pin_to_the_top")) : k == 1 ? tr("curvegen.screen.rename") : tr("curvegen.screen.delete");
+                    if (on)
+                        tip = k == 0
+                                ? (p.pinned ? tr("curvegen.screen.unpin") : tr("curvegen.screen.pin_to_the_top"))
+                                : k == 1 ? tr("curvegen.screen.rename") : tr("curvegen.screen.delete");
                 }
             } else if (p.pinned) {
                 drawArt(ctx, PIN, iconX(0), iy, 0xFFFFC04D);
@@ -328,8 +458,13 @@ public class PresetsScreen extends ControlScreen {
         Preset target = hovered != null ? hovered : previewed;
         if (target == null) {
             if (!jobs3.isEmpty()) cancelOtherPreviews(null);
-            ctx.drawWordWrap(font, Component.translatable("curvegen.screen.hover_a_preset_to_preview_it_or_select_one"),
-                    px0 + 8, py0 + 8, px1 - px0 - 16, MUTED);
+            ctx.drawWordWrap(
+                    font,
+                    Component.translatable("curvegen.screen.hover_a_preset_to_preview_it_or_select_one"),
+                    px0 + 8,
+                    py0 + 8,
+                    px1 - px0 - 16,
+                    MUTED);
         } else {
             Shown shown = is3d() ? null : resultFor(target);
             Solver.Result r = shown == null ? null : shown.result();
@@ -338,17 +473,32 @@ public class PresetsScreen extends ControlScreen {
             int infoH = INFO;
             if (is3d()) {
                 if (r3 == null) ctx.drawString(font, tr("curvegen.screen.working"), px0 + 8, py0 + 8, MUTED, false);
-                else if (r3.error() != null) ctx.drawWordWrap(font, Component.literal(Lang.text(r3.error())), px0 + 8, py0 + 8, px1 - px0 - 16, 0xFFFF8098);
+                else if (r3.error() != null)
+                    ctx.drawWordWrap(
+                            font,
+                            Component.literal(Lang.text(r3.error())),
+                            px0 + 8,
+                            py0 + 8,
+                            px1 - px0 - 16,
+                            0xFFFF8098);
                 else {
                     draw3(ctx, target, s3, px0, py0, px1, py1 - infoH);
                     ctx.drawString(font, tr("curvegen.paint.drag_hint"), px0 + 6, py1 - infoH - 14, MUTED, true);
                 }
-            }
-            else if (r == null) ctx.drawString(font, tr("curvegen.screen.working"), px0 + 8, py0 + 8, MUTED, false);
+            } else if (r == null) ctx.drawString(font, tr("curvegen.screen.working"), px0 + 8, py0 + 8, MUTED, false);
             else if (r.target().error != null)
-                ctx.drawWordWrap(font, Component.literal(Lang.text(r.target().error)), px0 + 8, py0 + 8, px1 - px0 - 16, 0xFFFF8098);
+                ctx.drawWordWrap(
+                        font,
+                        Component.literal(Lang.text(r.target().error)),
+                        px0 + 8,
+                        py0 + 8,
+                        px1 - px0 - 16,
+                        0xFFFF8098);
             else {
-                if (textureFor != target || texture.id() == null) { texture.update(r, CurveScreen.colors, true, true, choiceFor(target), shown.painted()); textureFor = target; }
+                if (textureFor != target || texture.id() == null) {
+                    texture.update(r, CurveScreen.colors, true, true, choiceFor(target), shown.painted());
+                    textureFor = target;
+                }
                 float aw = px1 - px0 - 12, ah = py1 - py0 - 12 - infoH;
                 float z = Math.min(aw / r.nx(), ah / r.ny());
                 float ox = px0 + (px1 - px0 - r.nx() * z) / 2f, oy = py0 + 6 + (ah - r.ny() * z) / 2f;
@@ -364,7 +514,10 @@ public class PresetsScreen extends ControlScreen {
             }
             ctx.fill(px0, py1 - infoH, px1, py1, 0xB0000000);
             String desc = Lang.text(PresetData.defaultName(settingsFor(target), gen));
-            String blocks = tr(target.blocks != null ? "curvegen.screen.this_preset_includes_blocks" : "curvegen.screen.this_preset_was_saved_without_blocks");
+            String blocks = tr(
+                    target.blocks != null
+                            ? "curvegen.screen.this_preset_includes_blocks"
+                            : "curvegen.screen.this_preset_was_saved_without_blocks");
             String[] info = {target.name, desc, blocks};
             int[] colors = {0xFFFFFFFF, MUTED, target.blocks != null ? 0xFF8FD18F : MUTED};
             boolean clipped = false;
@@ -392,19 +545,37 @@ public class PresetsScreen extends ControlScreen {
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
         if (super.mouseClicked(mx, my, button)) return true;
-        if (is3d() && previewed != null && mx >= pvX0() && mx < pvX1() && my >= pvY0() && my < pvY1()) { turning = true; return true; }
+        if (is3d() && previewed != null && mx >= pvX0() && mx < pvX1() && my >= pvY0() && my < pvY1()) {
+            turning = true;
+            return true;
+        }
         int row = rowAt(mx, my);
         if (row < 0 || button != InputConstants.MOUSE_BUTTON_LEFT) return false;
         Preset p = shown.get(row);
         switch (iconAt(row, mx, my)) {
-            case 0 -> { PresetStore.togglePin(p); select(p); refilter(); return true; }
-            case 1 -> { rename(p); return true; }
-            case 2 -> { delete(p); return true; }
-            default -> { }
+            case 0 -> {
+                PresetStore.togglePin(p);
+                select(p);
+                refilter();
+                return true;
+            }
+            case 1 -> {
+                rename(p);
+                return true;
+            }
+            case 2 -> {
+                delete(p);
+                return true;
+            }
+            default -> {}
         }
         long now = System.currentTimeMillis();
-        if (p == lastClicked && now - lastClickTime < 350) { load(p); return true; }
-        lastClicked = p; lastClickTime = now;
+        if (p == lastClicked && now - lastClickTime < 350) {
+            load(p);
+            return true;
+        }
+        lastClicked = p;
+        lastClickTime = now;
         select(p);
         setFocused(search);
         return true;
@@ -412,7 +583,10 @@ public class PresetsScreen extends ControlScreen {
 
     @Override
     public boolean mouseDragged(double mx, double my, int button, double dx, double dy) {
-        if (turning) { picture.cam.orbit(dx, dy); return true; }
+        if (turning) {
+            picture.cam.orbit(dx, dy);
+            return true;
+        }
         return super.mouseDragged(mx, my, button, dx, dy);
     }
 
@@ -433,11 +607,15 @@ public class PresetsScreen extends ControlScreen {
     }
 
     @Override
-    protected void setInitialFocus() { setInitialFocus(search); }
+    protected void setInitialFocus() {
+        setInitialFocus(search);
+    }
 
     @Override
     public boolean keyPressed(int key, int scancode, int modifiers) {
-        if (NameDialogScreen.confirmation(key) && selected != null && (getFocused() == null || getFocused() == search)) {
+        if (NameDialogScreen.confirmation(key)
+                && selected != null
+                && (getFocused() == null || getFocused() == search)) {
             if (getFocused() == search && search.keyPressed(key, scancode, modifiers)) return true;
             load(selected);
             return true;
@@ -451,33 +629,54 @@ public class PresetsScreen extends ControlScreen {
 
     private void rename(Preset p) {
         select(p);
-        minecraft.setScreen(new NameDialogScreen(this, tr("curvegen.screen.rename_preset"), p.name, name -> {
-            if (name.isEmpty()) return new NameDialogScreen.Check(false, tr("curvegen.screen.rename"), tr("curvegen.screen.type_a_name_for_the_preset"));
-            Preset other = PresetStore.find(gen, name);
-            if (other != null && other != p) return new NameDialogScreen.Check(false, tr("curvegen.screen.rename"), tr("curvegen.screen.another_preset_already_has_this_name"));
-            return new NameDialogScreen.Check(true, tr("curvegen.screen.rename"), null);
-        }, name -> { PresetStore.rename(p, name); select(p); refilter(); }).requireChange());
+        minecraft.setScreen(new NameDialogScreen(
+                        this,
+                        tr("curvegen.screen.rename_preset"),
+                        p.name,
+                        name -> {
+                            if (name.isEmpty())
+                                return new NameDialogScreen.Check(
+                                        false,
+                                        tr("curvegen.screen.rename"),
+                                        tr("curvegen.screen.type_a_name_for_the_preset"));
+                            Preset other = PresetStore.find(gen, name);
+                            if (other != null && other != p)
+                                return new NameDialogScreen.Check(
+                                        false,
+                                        tr("curvegen.screen.rename"),
+                                        tr("curvegen.screen.another_preset_already_has_this_name"));
+                            return new NameDialogScreen.Check(true, tr("curvegen.screen.rename"), null);
+                        },
+                        name -> {
+                            PresetStore.rename(p, name);
+                            select(p);
+                            refilter();
+                        })
+                .requireChange());
     }
 
     private void delete(Preset p) {
         select(p);
-        minecraft.setScreen(new ConfirmDialogScreen(this, Component.translatable("curvegen.screen.delete_preset"),
+        minecraft.setScreen(new ConfirmDialogScreen(
+                this,
+                Component.translatable("curvegen.screen.delete_preset"),
                 Component.translatable("curvegen.screen.delete_the_preset_s_this_can_t_be_undone", p.name),
-                Component.translatable("curvegen.screen.delete"), () -> {
-            PresetStore.delete(p);
-            select(null);
-            hovered = lastClicked = textureFor = null;
-            pictureFor = null;
-            cancelOtherPreviews(null);
-            jobs.entrySet().removeIf(e -> {
-                if (e.getKey().preset() != p) return false;
-                e.getValue().cancel(false);
-                return true;
-            });
-            results.keySet().removeIf(k -> k.preset() == p);
-            solved3.keySet().removeIf(k -> k.preset() == p);
-            refilter();
-        }));
+                Component.translatable("curvegen.screen.delete"),
+                () -> {
+                    PresetStore.delete(p);
+                    select(null);
+                    hovered = lastClicked = textureFor = null;
+                    pictureFor = null;
+                    cancelOtherPreviews(null);
+                    jobs.entrySet().removeIf(e -> {
+                        if (e.getKey().preset() != p) return false;
+                        e.getValue().cancel(false);
+                        return true;
+                    });
+                    results.keySet().removeIf(k -> k.preset() == p);
+                    solved3.keySet().removeIf(k -> k.preset() == p);
+                    refilter();
+                }));
     }
 
     @Override
@@ -491,8 +690,12 @@ public class PresetsScreen extends ControlScreen {
     }
 
     @Override
-    public void onClose() { minecraft.setScreen(parent); }
+    public void onClose() {
+        minecraft.setScreen(parent);
+    }
 
     @Override
-    public boolean isPauseScreen() { return parent != null && parent.isPauseScreen(); }
+    public boolean isPauseScreen() {
+        return parent != null && parent.isPauseScreen();
+    }
 }

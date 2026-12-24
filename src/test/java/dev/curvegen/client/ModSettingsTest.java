@@ -14,7 +14,9 @@ import org.junit.jupiter.api.io.TempDir;
 
 class ModSettingsTest {
     @AfterEach
-    void restore() { ModSettings.reset(); }
+    void restore() {
+        ModSettings.reset();
+    }
 
     private static void assertDefaults() {
         assertEquals(3.0, ModSettings.holdSeconds);
@@ -32,7 +34,9 @@ class ModSettingsTest {
     }
 
     @Test
-    void startsWithTheDefaults() { assertDefaults(); }
+    void startsWithTheDefaults() {
+        assertDefaults();
+    }
 
     @Test
     void everySettingSurvivesSavingAndLoading(@TempDir Path dir) throws Exception {

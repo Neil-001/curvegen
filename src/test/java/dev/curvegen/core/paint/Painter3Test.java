@@ -22,25 +22,38 @@ class Painter3Test {
         List<ShapeSettings> out = new ArrayList<>();
         for (ShapeSettings.EllipseMode mode : ShapeSettings.EllipseMode.values()) {
             ShapeSettings s = new ShapeSettings();
-            s.gen = Gen.ELLIPSOID; s.e3W = 15; s.e3H = 11; s.e3D = 13; s.e3Mode = mode; s.e3T = 2;
+            s.gen = Gen.ELLIPSOID;
+            s.e3W = 15;
+            s.e3H = 11;
+            s.e3D = 13;
+            s.e3Mode = mode;
+            s.e3T = 2;
             out.add(s);
         }
-        for (boolean hollow : new boolean[]{false, true}) {
+        for (boolean hollow : new boolean[] {false, true}) {
             ShapeSettings s = new ShapeSettings();
-            s.gen = Gen.TORUS; s.tHollow = hollow;
+            s.gen = Gen.TORUS;
+            s.tHollow = hollow;
             out.add(s);
         }
         for (int k = 0; k < 3; k++) {
             ShapeSettings s = new ShapeSettings();
-            s.gen = Gen.BEZIER3; s.b3T = 4; s.b3Hollow = k > 0; s.b3Open = k == 1;
+            s.gen = Gen.BEZIER3;
+            s.b3T = 4;
+            s.b3Hollow = k > 0;
+            s.b3Open = k == 1;
             out.add(s);
         }
         ShapeSettings patch = new ShapeSettings();
-        patch.gen = Gen.SURFACE; patch.sT = 2;
+        patch.gen = Gen.SURFACE;
+        patch.sT = 2;
         out.add(patch);
-        for (ShapeSettings.Eq3Mode mode : new ShapeSettings.Eq3Mode[]{ShapeSettings.Eq3Mode.SURFACE, ShapeSettings.Eq3Mode.BELOW}) {
+        for (ShapeSettings.Eq3Mode mode :
+                new ShapeSettings.Eq3Mode[] {ShapeSettings.Eq3Mode.SURFACE, ShapeSettings.Eq3Mode.BELOW}) {
             ShapeSettings s = new ShapeSettings();
-            s.gen = Gen.EQUATION3; s.q3Mode = mode; s.q3W = 16;
+            s.gen = Gen.EQUATION3;
+            s.q3Mode = mode;
+            s.q3W = 16;
             out.add(s);
         }
         return out;
@@ -66,9 +79,14 @@ class Painter3Test {
             ShapeSettings withPaint = s.copy();
             withPaint.paint.set(paint(Patterns.BRICK_ROAD));
             withPaint.paint.mapping = Mapping.FRONT;
-            assertArrayEquals(plain.grid(), Solver3.run(withPaint).grid(), "the paint settings changed the solve of " + s.gen);
+            assertArrayEquals(
+                    plain.grid(), Solver3.run(withPaint).grid(), "the paint settings changed the solve of " + s.gen);
             Shape3 own = Shape3.of(s);
-            for (Orient o : new Orient[]{UNTURNED, Orient.facing(Orient.NORTH), Orient.facing(Orient.WEST).tip(Orient.WEST)}) {
+            for (Orient o : new Orient[] {
+                UNTURNED,
+                Orient.facing(Orient.NORTH),
+                Orient.facing(Orient.WEST).tip(Orient.WEST)
+            }) {
                 Solver3.Result r = Solver3.solve(Turned.of(own, o), s, () -> false);
                 short[] before = r.grid().clone();
                 int[] counts = r.counts().clone();
@@ -79,7 +97,10 @@ class Painter3Test {
                     assertEquals(blocks, w.blocks());
                     for (Fit fit : Fit.values()) {
                         Paint paint = paint(Patterns.MOSSY_MIX);
-                        paint.mapping = m; paint.fit = fit; paint.turn = 30; paint.patternOneMaterial = true;
+                        paint.mapping = m;
+                        paint.fit = fit;
+                        paint.turn = 30;
+                        paint.patternOneMaterial = true;
                         Painted out = Painter3.paint(r, w, paint, s.fullConnects, TestWorld.catalog());
                         assertArrayEquals(before, r.grid(), "painting changed the solve");
                         assertArrayEquals(counts, r.counts(), "painting changed the counts");
@@ -98,7 +119,8 @@ class Painter3Test {
     void offPaintsNothing() {
         ShapeSettings s = shapes().getFirst();
         Solver3.Result r = Solver3.run(s);
-        assertNull(Painter3.paint(r, Wrap3.of(r, Shape3.of(s), UNTURNED, Mapping.WRAP), new Paint(), true, TestWorld.catalog()));
+        assertNull(Painter3.paint(
+                r, Wrap3.of(r, Shape3.of(s), UNTURNED, Mapping.WRAP), new Paint(), true, TestWorld.catalog()));
     }
 
     @Test
@@ -126,7 +148,10 @@ class Painter3Test {
     @Test
     void anEllipsoidWrapsRoundItsEquatorFromTheBackAndFromPoleToPole() {
         ShapeSettings s = new ShapeSettings();
-        s.gen = Gen.ELLIPSOID; s.e3W = 20; s.e3H = 20; s.e3D = 20;
+        s.gen = Gen.ELLIPSOID;
+        s.e3W = 20;
+        s.e3H = 20;
+        s.e3D = 20;
         Shape3.Wrapping w = Shape3.of(s).wrapping();
         assertEquals(Math.PI * 20, w.length(), 1e-6);
         assertEquals(Math.PI * 10, w.width(), 1e-6);
@@ -148,7 +173,11 @@ class Painter3Test {
     @Test
     void insideAnEllipsoidTheNearestSurfaceDecides() {
         ShapeSettings s = new ShapeSettings();
-        s.gen = Gen.ELLIPSOID; s.e3W = 60; s.e3H = 20; s.e3D = 20; s.e3Mode = ShapeSettings.EllipseMode.FILLED;
+        s.gen = Gen.ELLIPSOID;
+        s.e3W = 60;
+        s.e3H = 20;
+        s.e3D = 20;
+        s.e3Mode = ShapeSettings.EllipseMode.FILLED;
         Shape3.Wrapping w = Shape3.of(s).wrapping();
         double[] top = new double[2];
         double x = 50, y = 10 + 10 * Math.sqrt(1 - Math.pow((x - 30) / 30, 2));
@@ -164,7 +193,9 @@ class Painter3Test {
     @Test
     void aTorusWrapsRoundItsRingAndRoundItsTubeFromUnderneath() {
         ShapeSettings s = new ShapeSettings();
-        s.gen = Gen.TORUS; s.tRing = s.tW = s.tD = 30; s.tTube = s.tH = 10;
+        s.gen = Gen.TORUS;
+        s.tRing = s.tW = s.tD = 30;
+        s.tTube = s.tH = 10;
         Shape3.Wrapping w = Shape3.of(s).wrapping();
         assertTrue(w.closedAlong());
         assertTrue(w.closedAcross());
@@ -181,9 +212,14 @@ class Painter3Test {
     @Test
     void aCurveWrapsAlongItselfWithTheSeamUnderneath() {
         ShapeSettings s = new ShapeSettings();
-        s.gen = Gen.BEZIER3; s.b3W = 30; s.b3H = 10; s.b3D = 10; s.b3T = 6;
+        s.gen = Gen.BEZIER3;
+        s.b3W = 30;
+        s.b3H = 10;
+        s.b3D = 10;
+        s.b3T = 6;
         s.pts3.clear();
-        s.pts3.add(new double[]{0, 5, 5}); s.pts3.add(new double[]{30, 5, 5});
+        s.pts3.add(new double[] {0, 5, 5});
+        s.pts3.add(new double[] {30, 5, 5});
         Shape3 shape = Shape3.of(s);
         int pad = shape.pad();
         Shape3.Wrapping w = shape.wrapping();
@@ -200,22 +236,35 @@ class Painter3Test {
 
         s.pts3.clear();
         s.b3W = s.b3D = 30;
-        s.pts3.add(new double[]{0, 5, 0}); s.pts3.add(new double[]{30, 5, 0}); s.pts3.add(new double[]{30, 5, 30});
+        s.pts3.add(new double[] {0, 5, 0});
+        s.pts3.add(new double[] {30, 5, 0});
+        s.pts3.add(new double[] {30, 5, 30});
         shape = Shape3.of(s);
         w = shape.wrapping();
         for (double t = 0.05; t < 1; t += 0.1) {
             double[] p = dev.curvegen.core.Bezier3.point(s.pts3, t);
-            assertEquals(0, round(place(w, p[0] + pad, p[1] + pad - 2, p[2] + pad)[1], 0, w.width()), 0.05, "under the curve at " + t);
+            assertEquals(
+                    0,
+                    round(place(w, p[0] + pad, p[1] + pad - 2, p[2] + pad)[1], 0, w.width()),
+                    0.05,
+                    "under the curve at " + t);
         }
     }
 
     @Test
     void aSurfaceWrapsAlongItsColumnsAndRows() {
         ShapeSettings s = new ShapeSettings();
-        s.gen = Gen.SURFACE; s.sW = 30; s.sH = 1; s.sD = 20; s.sRows = 2; s.sCols = 2;
+        s.gen = Gen.SURFACE;
+        s.sW = 30;
+        s.sH = 1;
+        s.sD = 20;
+        s.sRows = 2;
+        s.sCols = 2;
         s.sPts.clear();
-        s.sPts.add(new double[]{0, 0, 0}); s.sPts.add(new double[]{30, 0, 0});
-        s.sPts.add(new double[]{0, 0, 20}); s.sPts.add(new double[]{30, 0, 20});
+        s.sPts.add(new double[] {0, 0, 0});
+        s.sPts.add(new double[] {30, 0, 0});
+        s.sPts.add(new double[] {0, 0, 20});
+        s.sPts.add(new double[] {30, 0, 20});
         Shape3 shape = Shape3.of(s);
         Shape3.Wrapping w = shape.wrapping();
         int pad = shape.pad();
@@ -229,7 +278,9 @@ class Painter3Test {
     @Test
     void aProjectionRunsStraightThrough() {
         ShapeSettings s = new ShapeSettings();
-        s.gen = Gen.ELLIPSOID; s.e3Mode = ShapeSettings.EllipseMode.FILLED; s.e3W = s.e3H = s.e3D = 15;
+        s.gen = Gen.ELLIPSOID;
+        s.e3Mode = ShapeSettings.EllipseMode.FILLED;
+        s.e3W = s.e3H = s.e3D = 15;
         Orient o = Orient.facing(Orient.NORTH);
         Shape3 own = Shape3.of(s);
         Solver3.Result r = Solver3.solve(Turned.of(own, o), s, () -> false);
@@ -252,7 +303,7 @@ class Painter3Test {
 
     @Test
     void handedness() {
-        for (int d : new int[]{Orient.NORTH, Orient.EAST, Orient.SOUTH, Orient.WEST}) {
+        for (int d : new int[] {Orient.NORTH, Orient.EAST, Orient.SOUTH, Orient.WEST}) {
             assertEquals(-1, Wrap3.handedness(Orient.facing(d)));
             assertEquals(-1, Wrap3.handedness(Orient.facing(d).tip(d)));
             assertEquals(-1, Wrap3.handedness(Orient.facing(d).turn()));
@@ -263,12 +314,16 @@ class Painter3Test {
     @Test
     void aPatternReadsTheSameWhicheverWayRoundTheAxesAre() {
         ShapeSettings s = new ShapeSettings();
-        s.gen = Gen.ELLIPSOID; s.e3W = 16; s.e3H = 12; s.e3D = 14;
+        s.gen = Gen.ELLIPSOID;
+        s.e3W = 16;
+        s.e3H = 12;
+        s.e3D = 14;
         Shape3 own = Shape3.of(s);
         Orient editor = Orient.facing(Orient.SOUTH);
-        Solver3.Result a = Solver3.solve(Turned.of(own, editor), s, () -> false), b = Solver3.solve(own, s, () -> false);
+        Solver3.Result a = Solver3.solve(Turned.of(own, editor), s, () -> false),
+                b = Solver3.solve(own, s, () -> false);
         assertArrayEquals(a.grid(), b.grid());
-        for (Mapping m : new Mapping[]{Mapping.WRAP, Mapping.ABOVE, Mapping.FRONT}) {
+        for (Mapping m : new Mapping[] {Mapping.WRAP, Mapping.ABOVE, Mapping.FRONT}) {
             Wrap3 wa = Wrap3.of(a, own, editor, m), wb = Wrap3.of(b, own, UNTURNED, m);
             for (int k = 0; k < wa.blocks(); k++) {
                 assertEquals(0, round(wa.u[k], wb.u[k], wa.strip.length()), 1e-3, m + " along, block " + k);
@@ -310,10 +365,14 @@ class Painter3Test {
         s.paint.arrange = Paint.Arrange.PATCHES;
         Shape3 own = Shape3.of(s);
         java.util.Map<String, String> byOwnCell = new java.util.HashMap<>();
-        for (Orient o : new Orient[]{UNTURNED, Orient.facing(Orient.NORTH), Orient.facing(Orient.EAST).tip(Orient.EAST)}) {
+        for (Orient o : new Orient[] {
+            UNTURNED, Orient.facing(Orient.NORTH), Orient.facing(Orient.EAST).tip(Orient.EAST)
+        }) {
             Solver3.Result r = Solver3.solve(Turned.of(own, o), s, () -> false);
             short[] before = r.grid().clone();
-            Painted p = new Solve3Painter(r, own, o).paint(s.paint, s.fullConnects, TestWorld.catalog()).painted();
+            Painted p = new Solve3Painter(r, own, o)
+                    .paint(s.paint, s.fullConnects, TestWorld.catalog())
+                    .painted();
             assertArrayEquals(before, r.grid());
             assertEquals(blocks(r), p.total());
             int[] size = {own.nx(), own.ny(), own.nz()};
@@ -321,8 +380,9 @@ class Painter3Test {
                 for (int z = 0; z < r.nz(); z++)
                     for (int x = 0; x < r.nx(); x++) {
                         if (r.at(x, y, z) == Pieces3.AIR) continue;
-                        double[] at = o.toOwn(new double[]{x + .5, y + .5, z + .5}, size);
-                        String key = (int) at[0] + "," + (int) at[1] + "," + (int) at[2] + "/" + Pieces3.FAMILY[r.at(x, y, z)];
+                        double[] at = o.toOwn(new double[] {x + .5, y + .5, z + .5}, size);
+                        String key = (int) at[0] + "," + (int) at[1] + "," + (int) at[2] + "/"
+                                + Pieces3.FAMILY[r.at(x, y, z)];
                         int e = p.at(k++);
                         String block = e < 0 ? "tab" : p.blocks().get(e);
                         String seen = byOwnCell.putIfAbsent(key, block);

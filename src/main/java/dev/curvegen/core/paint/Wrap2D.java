@@ -18,7 +18,9 @@ public final class Wrap2D {
     public final boolean line;
 
     private Wrap2D(int n, boolean line) {
-        strip = new int[n]; u = new float[n]; v = new float[n];
+        strip = new int[n];
+        u = new float[n];
+        v = new float[n];
         strips = new ArrayList<>();
         this.line = line;
         java.util.Arrays.fill(strip, -1);
@@ -33,14 +35,21 @@ public final class Wrap2D {
             int i0 = nx, j0 = ny, i1 = -1, j1 = -1;
             for (int j = 0; j < ny; j++)
                 for (int i = 0; i < nx; i++)
-                    if (r.at(i, j) != Pieces.EMPTY) { i0 = Math.min(i0, i); i1 = Math.max(i1, i); j0 = Math.min(j0, j); j1 = Math.max(j1, j); }
+                    if (r.at(i, j) != Pieces.EMPTY) {
+                        i0 = Math.min(i0, i);
+                        i1 = Math.max(i1, i);
+                        j0 = Math.min(j0, j);
+                        j1 = Math.max(j1, j);
+                    }
             if (i1 < 0) return w;
             w.strips.add(new Strip(i1 - i0 + 1, j1 - j0 + 1, false));
             for (int j = j0; j <= j1; j++)
                 for (int i = i0; i <= i1; i++) {
                     int c = j * nx + i;
                     if (r.at(i, j) == Pieces.EMPTY) continue;
-                    w.strip[c] = 0; w.u[c] = i - i0 + .5f; w.v[c] = j - j0 + .5f;
+                    w.strip[c] = 0;
+                    w.u[c] = i - i0 + .5f;
+                    w.v[c] = j - j0 + .5f;
                 }
             return w;
         }
@@ -56,7 +65,8 @@ public final class Wrap2D {
         boolean[] filled = new boolean[nx * ny];
         for (int c = 0; c < filled.length; c++) filled[c] = r.grid()[c] != Pieces.EMPTY;
         Nearest segments = new Nearest(polys);
-        int[] nearest = line ? segments.find(nx, ny, (int) Math.ceil(t.centreWidth / 2) + 1, filled, filled)
+        int[] nearest = line
+                ? segments.find(nx, ny, (int) Math.ceil(t.centreWidth / 2) + 1, filled, filled)
                 : segments.find(nx, ny, 1, null, filled);
         for (int j = 0; j < ny; j++)
             for (int i = 0; i < nx; i++) {
@@ -77,20 +87,24 @@ public final class Wrap2D {
         final boolean closed;
 
         Poly(double[] xs, double[] ys, boolean closed) {
-            this.xs = xs; this.ys = ys; this.closed = closed;
+            this.xs = xs;
+            this.ys = ys;
+            this.closed = closed;
             at = new double[xs.length];
             for (int k = 1; k < xs.length; k++) at[k] = at[k - 1] + Math.hypot(xs[k] - xs[k - 1], ys[k] - ys[k - 1]);
             length = at[xs.length - 1];
         }
 
-        int segments() { return xs.length - 1; }
+        int segments() {
+            return xs.length - 1;
+        }
 
         double[] project(int k, double px, double py) {
             double ax = xs[k], ay = ys[k], dx = xs[k + 1] - ax, dy = ys[k + 1] - ay, len2 = dx * dx + dy * dy;
             double f = len2 == 0 ? 0 : Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / len2));
             double qx = ax + dx * f, qy = ay + dy * f, d = Math.hypot(px - qx, py - qy);
             double cross = dx * (py - ay) - dy * (px - ax);
-            return new double[]{at[k] + f * Math.sqrt(len2), cross >= 0 ? d : -d};
+            return new double[] {at[k] + f * Math.sqrt(len2), cross >= 0 ? d : -d};
         }
 
         double distance2(int k, double px, double py) {
@@ -101,7 +115,9 @@ public final class Wrap2D {
         }
 
         private record Key(long x, long y) {
-            static Key of(double x, double y) { return new Key(Math.round(x * 1e6), Math.round(y * 1e6)); }
+            static Key of(double x, double y) {
+                return new Key(Math.round(x * 1e6), Math.round(y * 1e6));
+            }
         }
 
         private record Run(List<double[]> pts, boolean inOrder) {}
@@ -115,13 +131,15 @@ public final class Wrap2D {
                 for (int k = 0; k + 3 < list.length; k += 4) {
                     Key a = Key.of(list[k], list[k + 1]), b = Key.of(list[k + 2], list[k + 3]);
                     if (a.equals(b) || !seen.add(List.of(a, b)) || !seen.add(List.of(b, a))) continue;
-                    s.add(new double[]{list[k], list[k + 1], list[k + 2], list[k + 3]});
+                    s.add(new double[] {list[k], list[k + 1], list[k + 2], list[k + 3]});
                 }
             Map<Key, List<Integer>> ends = new HashMap<>();
             for (int k = 0; k < s.size(); k++) {
                 double[] g = s.get(k);
-                ends.computeIfAbsent(Key.of(g[0], g[1]), key -> new ArrayList<>()).add(k);
-                ends.computeIfAbsent(Key.of(g[2], g[3]), key -> new ArrayList<>()).add(k);
+                ends.computeIfAbsent(Key.of(g[0], g[1]), key -> new ArrayList<>())
+                        .add(k);
+                ends.computeIfAbsent(Key.of(g[2], g[3]), key -> new ArrayList<>())
+                        .add(k);
             }
             boolean[] used = new boolean[s.size()];
             List<Run> runs = new ArrayList<>();
@@ -129,7 +147,8 @@ public final class Wrap2D {
                 for (int k = 0; k < s.size(); k++) {
                     if (used[k]) continue;
                     double[] g = s.get(k);
-                    boolean startA = ends.get(Key.of(g[0], g[1])).size() == 1, startB = ends.get(Key.of(g[2], g[3])).size() == 1;
+                    boolean startA = ends.get(Key.of(g[0], g[1])).size() == 1,
+                            startB = ends.get(Key.of(g[2], g[3])).size() == 1;
                     if (pass == 0 && !startA && !startB) continue;
                     runs.add(walk(s, ends, used, k, pass == 1 || startA));
                 }
@@ -139,23 +158,28 @@ public final class Wrap2D {
             return out;
         }
 
-        private static Run walk(List<double[]> s, Map<Key, List<Integer>> ends, boolean[] used, int first, boolean forward) {
+        private static Run walk(
+                List<double[]> s, Map<Key, List<Integer>> ends, boolean[] used, int first, boolean forward) {
             List<double[]> pts = new ArrayList<>();
             double[] g = s.get(first);
-            pts.add(forward ? new double[]{g[0], g[1]} : new double[]{g[2], g[3]});
-            double[] tip = forward ? new double[]{g[2], g[3]} : new double[]{g[0], g[1]};
+            pts.add(forward ? new double[] {g[0], g[1]} : new double[] {g[2], g[3]});
+            double[] tip = forward ? new double[] {g[2], g[3]} : new double[] {g[0], g[1]};
             pts.add(tip);
             used[first] = true;
             boolean inOrder = forward;
             int last = first;
-            for (;;) {
+            for (; ; ) {
                 int next = -1;
-                for (int k : ends.get(Key.of(tip[0], tip[1]))) if (!used[k]) { next = k; break; }
+                for (int k : ends.get(Key.of(tip[0], tip[1])))
+                    if (!used[k]) {
+                        next = k;
+                        break;
+                    }
                 if (next < 0) break;
                 double[] n = s.get(next);
                 boolean fw = Key.of(n[0], n[1]).equals(Key.of(tip[0], tip[1]));
                 inOrder &= fw && next == last + 1;
-                tip = fw ? new double[]{n[2], n[3]} : new double[]{n[0], n[1]};
+                tip = fw ? new double[] {n[2], n[3]} : new double[] {n[0], n[1]};
                 pts.add(tip);
                 used[next] = true;
                 last = next;
@@ -163,15 +187,19 @@ public final class Wrap2D {
             return new Run(pts, inOrder);
         }
 
-        private static boolean near(double[] a, double[] b) { return Math.abs(a[0] - b[0]) <= JOIN && Math.abs(a[1] - b[1]) <= JOIN; }
+        private static boolean near(double[] a, double[] b) {
+            return Math.abs(a[0] - b[0]) <= JOIN && Math.abs(a[1] - b[1]) <= JOIN;
+        }
 
         private static void mend(List<Run> runs) {
             Map<Key, Set<Integer>> ends = new HashMap<>();
             for (int k = 0; k < runs.size(); k++) {
                 List<double[]> pts = runs.get(k).pts();
                 if (near(pts.getFirst(), pts.getLast())) continue;
-                ends.computeIfAbsent(bucket(pts.getFirst()), key -> new LinkedHashSet<>()).add(k);
-                ends.computeIfAbsent(bucket(pts.getLast()), key -> new LinkedHashSet<>()).add(k);
+                ends.computeIfAbsent(bucket(pts.getFirst()), key -> new LinkedHashSet<>())
+                        .add(k);
+                ends.computeIfAbsent(bucket(pts.getLast()), key -> new LinkedHashSet<>())
+                        .add(k);
             }
             for (int a = 0; a < runs.size(); a++) {
                 Run run = runs.get(a);
@@ -248,7 +276,10 @@ public final class Wrap2D {
                 java.util.Collections.reverse(pts);
             }
             double[] xs = new double[pts.size()], ys = new double[pts.size()];
-            for (int k = 0; k < xs.length; k++) { xs[k] = pts.get(k)[0]; ys[k] = pts.get(k)[1]; }
+            for (int k = 0; k < xs.length; k++) {
+                xs[k] = pts.get(k)[0];
+                ys[k] = pts.get(k)[1];
+            }
             return new Poly(xs, ys, closed);
         }
     }
@@ -260,14 +291,20 @@ public final class Wrap2D {
         Nearest(List<Poly> polys) {
             this.polys = polys;
             firstSegment = new int[polys.size() + 1];
-            for (int p = 0; p < polys.size(); p++) firstSegment[p + 1] = firstSegment[p] + polys.get(p).segments();
+            for (int p = 0; p < polys.size(); p++)
+                firstSegment[p + 1] = firstSegment[p] + polys.get(p).segments();
             stripBySegment = new int[firstSegment[polys.size()]];
-            for (int p = 0; p < polys.size(); p++) java.util.Arrays.fill(stripBySegment, firstSegment[p], firstSegment[p + 1], p);
+            for (int p = 0; p < polys.size(); p++)
+                java.util.Arrays.fill(stripBySegment, firstSegment[p], firstSegment[p + 1], p);
         }
 
-        int stripOf(int segment) { return stripBySegment[segment]; }
+        int stripOf(int segment) {
+            return stripBySegment[segment];
+        }
 
-        int segmentInStrip(int segment, int strip) { return segment - firstSegment[strip]; }
+        int segmentInStrip(int segment, int strip) {
+            return segment - firstSegment[strip];
+        }
 
         double distance2(int segment, double x, double y) {
             int strip = stripOf(segment);
@@ -283,8 +320,10 @@ public final class Wrap2D {
                 for (int p = 0; p < polys.size(); p++) {
                     Poly poly = polys.get(p);
                     for (int k = 0; k < poly.segments(); k++) {
-                        int i0 = clamp((int) Math.floor(Math.min(poly.xs[k], poly.xs[k + 1])) - reach, nx), i1 = clamp((int) Math.floor(Math.max(poly.xs[k], poly.xs[k + 1])) + reach, nx);
-                        int j0 = clamp((int) Math.floor(Math.min(poly.ys[k], poly.ys[k + 1])) - reach, ny), j1 = clamp((int) Math.floor(Math.max(poly.ys[k], poly.ys[k + 1])) + reach, ny);
+                        int i0 = clamp((int) Math.floor(Math.min(poly.xs[k], poly.xs[k + 1])) - reach, nx),
+                                i1 = clamp((int) Math.floor(Math.max(poly.xs[k], poly.xs[k + 1])) + reach, nx);
+                        int j0 = clamp((int) Math.floor(Math.min(poly.ys[k], poly.ys[k + 1])) - reach, ny),
+                                j1 = clamp((int) Math.floor(Math.max(poly.ys[k], poly.ys[k + 1])) + reach, ny);
                         for (int j = j0; j <= j1; j++)
                             for (int i = i0; i <= i1; i++) {
                                 int c = j * nx + i;
@@ -294,7 +333,10 @@ public final class Wrap2D {
                             }
                     }
                 }
-                if (pass == 0) { for (int c = 0; c < n; c++) start[c + 1] += start[c]; continue; }
+                if (pass == 0) {
+                    for (int c = 0; c < n; c++) start[c + 1] += start[c];
+                    continue;
+                }
                 return finish(nx, ny, start, near, only == null, wanted);
             }
             throw new IllegalStateException();
@@ -305,20 +347,25 @@ public final class Wrap2D {
             int[] best = new int[n];
             double[] dist = new double[n];
             for (int c = 0; c < n; c++) {
-                best[c] = -1; dist[c] = Double.MAX_VALUE;
+                best[c] = -1;
+                dist[c] = Double.MAX_VALUE;
                 int row = c / nx;
                 double x = c % nx + .5, y = row + .5;
                 for (int q = start[c]; q < start[c + 1]; q++) {
                     int segment = near[q];
                     double d = distance2(segment, x, y);
-                    if (d < dist[c]) { dist[c] = d; best[c] = segment; }
+                    if (d < dist[c]) {
+                        dist[c] = d;
+                        best[c] = segment;
+                    }
                 }
             }
             if (!sweep) return best;
             int[][] fwd = {{-1, 0}, {-1, -1}, {0, -1}, {1, -1}}, back = {{1, 0}, {1, 1}, {0, 1}, {-1, 1}};
             for (int round = 0; round < 2; round++) {
                 for (int j = 0; j < ny; j++) for (int i = 0; i < nx; i++) relax(i, j, nx, ny, fwd, best, dist);
-                for (int j = ny - 1; j >= 0; j--) for (int i = nx - 1; i >= 0; i--) relax(i, j, nx, ny, back, best, dist);
+                for (int j = ny - 1; j >= 0; j--)
+                    for (int i = nx - 1; i >= 0; i--) relax(i, j, nx, ny, back, best, dist);
             }
             exact(nx, ny, best, dist, wanted);
             return best;
@@ -330,8 +377,10 @@ public final class Wrap2D {
             double minX = Double.MAX_VALUE, minY = Double.MAX_VALUE, maxX = -Double.MAX_VALUE, maxY = -Double.MAX_VALUE;
             for (Poly p : polys)
                 for (int k = 0; k < p.xs.length; k++) {
-                    minX = Math.min(minX, p.xs[k]); maxX = Math.max(maxX, p.xs[k]);
-                    minY = Math.min(minY, p.ys[k]); maxY = Math.max(maxY, p.ys[k]);
+                    minX = Math.min(minX, p.xs[k]);
+                    maxX = Math.max(maxX, p.xs[k]);
+                    minY = Math.min(minY, p.ys[k]);
+                    maxY = Math.max(maxY, p.ys[k]);
                 }
             double ox = Math.floor(minX), oy = Math.floor(minY);
             int bx = (int) ((maxX - ox) / COARSE) + 1, by = (int) ((maxY - oy) / COARSE) + 1;
@@ -345,8 +394,10 @@ public final class Wrap2D {
                 for (int p = 0; p < polys.size(); p++) {
                     Poly poly = polys.get(p);
                     for (int k = 0; k < poly.segments(); k++) {
-                        int i0 = clamp((int) ((Math.min(poly.xs[k], poly.xs[k + 1]) - ox) / COARSE), bx), i1 = clamp((int) ((Math.max(poly.xs[k], poly.xs[k + 1]) - ox) / COARSE), bx);
-                        int j0 = clamp((int) ((Math.min(poly.ys[k], poly.ys[k + 1]) - oy) / COARSE), by), j1 = clamp((int) ((Math.max(poly.ys[k], poly.ys[k + 1]) - oy) / COARSE), by);
+                        int i0 = clamp((int) ((Math.min(poly.xs[k], poly.xs[k + 1]) - ox) / COARSE), bx),
+                                i1 = clamp((int) ((Math.max(poly.xs[k], poly.xs[k + 1]) - ox) / COARSE), bx);
+                        int j0 = clamp((int) ((Math.min(poly.ys[k], poly.ys[k + 1]) - oy) / COARSE), by),
+                                j1 = clamp((int) ((Math.max(poly.ys[k], poly.ys[k + 1]) - oy) / COARSE), by);
                         for (int j = j0; j <= j1; j++)
                             for (int i = i0; i <= i1; i++) {
                                 if (pass == 0) start[j * bx + i + 1]++;
@@ -360,8 +411,10 @@ public final class Wrap2D {
                 double limit = Math.min(dist[c], EXACT * EXACT);
                 int row = c / nx;
                 double x = c % nx + .5 - ox, y = row + .5 - oy, rad = Math.sqrt(limit);
-                int i0 = clamp((int) Math.floor((x - rad) / COARSE), bx), i1 = clamp((int) Math.floor((x + rad) / COARSE), bx);
-                int j0 = clamp((int) Math.floor((y - rad) / COARSE), by), j1 = clamp((int) Math.floor((y + rad) / COARSE), by);
+                int i0 = clamp((int) Math.floor((x - rad) / COARSE), bx),
+                        i1 = clamp((int) Math.floor((x + rad) / COARSE), bx);
+                int j0 = clamp((int) Math.floor((y - rad) / COARSE), by),
+                        j1 = clamp((int) Math.floor((y + rad) / COARSE), by);
                 for (int j = j0; j <= j1; j++)
                     for (int i = i0; i <= i1; i++) {
                         double gx = Math.max(0, Math.max(i * COARSE - x, x - (i + 1) * COARSE));
@@ -370,7 +423,10 @@ public final class Wrap2D {
                         for (int q = start[j * bx + i]; q < start[j * bx + i + 1]; q++) {
                             int segment = in[q];
                             double d = distance2(segment, x + ox, y + oy);
-                            if (d < dist[c]) { dist[c] = d; best[c] = segment; }
+                            if (d < dist[c]) {
+                                dist[c] = d;
+                                best[c] = segment;
+                            }
                         }
                     }
             }
@@ -385,10 +441,15 @@ public final class Wrap2D {
                 int segment = best[b * nx + a];
                 if (segment < 0 || segment == best[c]) continue;
                 double dd = distance2(segment, x, y);
-                if (dd < dist[c]) { dist[c] = dd; best[c] = segment; }
+                if (dd < dist[c]) {
+                    dist[c] = dd;
+                    best[c] = segment;
+                }
             }
         }
 
-        private static int clamp(int k, int n) { return k < 0 ? 0 : k >= n ? n - 1 : k; }
+        private static int clamp(int k, int n) {
+            return k < 0 ? 0 : k >= n ? n - 1 : k;
+        }
     }
 }

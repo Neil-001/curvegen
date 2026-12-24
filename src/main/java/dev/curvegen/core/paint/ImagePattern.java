@@ -5,7 +5,9 @@ import dev.curvegen.core.paint.Pattern.Cell;
 public final class ImagePattern {
     private ImagePattern() {}
 
-    public interface Pixels { int argb(int x, int y); }
+    public interface Pixels {
+        int argb(int x, int y);
+    }
 
     public static int maxWidth(int w, int h) {
         return (int) Math.max(1, Math.min(Pattern.MAX, Math.floor((Pattern.MAX + 0.5) * w / h)));
@@ -40,7 +42,10 @@ public final class ImagePattern {
                         b += a * lin[c & 0xFF];
                     }
                 }
-                if (alpha * 255 < 127.5 * area) { rows[cy][cx] = Cell.EMPTY; continue; }
+                if (alpha * 255 < 127.5 * area) {
+                    rows[cy][cx] = Cell.EMPTY;
+                    continue;
+                }
                 rows[cy][cx] = Cell.colour(level(r / alpha) << 16 | level(g / alpha) << 8 | level(b / alpha));
                 any = true;
             }
@@ -53,6 +58,11 @@ public final class ImagePattern {
         return (q * 255 + 15) / 31;
     }
 
-    private static double toLinear(double c) { return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
-    private static double fromLinear(double c) { return c <= 0.0031308 ? c * 12.92 : 1.055 * Math.pow(c, 1 / 2.4) - 0.055; }
+    private static double toLinear(double c) {
+        return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+    }
+
+    private static double fromLinear(double c) {
+        return c <= 0.0031308 ? c * 12.92 : 1.055 * Math.pow(c, 1 / 2.4) - 0.055;
+    }
 }

@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 
 class TilingTest {
     private static final Pattern P;
+
     static {
         Cell[][] rows = new Cell[2][4];
         for (int y = 0; y < 2; y++) for (int x = 0; x < 4; x++) rows[1 - y][x] = Cell.colour(y * 4 + x);
@@ -20,7 +21,9 @@ class TilingTest {
         return c.rgb();
     }
 
-    private static Paint paint() { return new Paint(); }
+    private static Paint paint() {
+        return new Paint();
+    }
 
     @Test
     void repeatTilesBothWaysAtTheChosenSize() {
@@ -40,7 +43,9 @@ class TilingTest {
         p.mirror = true;
         Tiling t = new Tiling(P, p, Fit.REPEAT, new Strip(100, 100, false));
         assertEquals(3, at(t, 0.5, 0.5));
-        p.mirror = false; p.along = 1; p.across = 1;
+        p.mirror = false;
+        p.along = 1;
+        p.across = 1;
         t = new Tiling(P, p, Fit.REPEAT, new Strip(100, 100, false));
         assertEquals(0, at(t, 1.5, 1.5));
         assertEquals(7, at(t, 0.5, 0.5));
@@ -85,7 +90,7 @@ class TilingTest {
     @Test
     void aTurnRoundAClosedStripBecomesASpiral() {
         Paint p = paint();
-        for (int turn : new int[]{15, 30, 45, 90, 135, 200, 271}) {
+        for (int turn : new int[] {15, 30, 45, 90, 135, 200, 271}) {
             p.turn = turn;
             Tiling t = new Tiling(P, p, Fit.REPEAT, new Strip(53.7, 10, true));
             seamless(t, 53.7);
@@ -122,9 +127,10 @@ class TilingTest {
     @Test
     void aStripClosedBothWaysMeetsItselfBothWays() {
         Paint p = paint();
-        for (Fit fit : new Fit[]{Fit.REPEAT, Fit.REPEAT_ALONG})
+        for (Fit fit : new Fit[] {Fit.REPEAT, Fit.REPEAT_ALONG})
             for (int turn = 0; turn < 360; turn += 5) {
-                p.turn = turn; p.size = 2;
+                p.turn = turn;
+                p.size = 2;
                 double L = 61.3, A = 17.9;
                 Tiling t = new Tiling(P, p, fit, new Strip(L, A, true, true));
                 java.util.Set<Integer> seen = new java.util.HashSet<>();
@@ -135,22 +141,29 @@ class TilingTest {
                         seen.add(at(t, u, v));
                     }
                 assertEquals(8, seen.size(), "every cell still shows at " + turn + "°, " + fit);
-                if (fit == Fit.REPEAT) assertEquals(0, Math.floorMod(Math.round(t.angle) - turn + 180, 360) - 180, 15, "nudged only slightly at " + turn + "°");
+                if (fit == Fit.REPEAT)
+                    assertEquals(
+                            0,
+                            Math.floorMod(Math.round(t.angle) - turn + 180, 360) - 180,
+                            15,
+                            "nudged only slightly at " + turn + "°");
             }
     }
 
     @Test
     void aStripClosedOnlyAcrossMeetsItselfAcross() {
         Paint p = paint();
-        for (Fit fit : new Fit[]{Fit.REPEAT, Fit.REPEAT_ALONG})
+        for (Fit fit : new Fit[] {Fit.REPEAT, Fit.REPEAT_ALONG})
             for (int turn = 0; turn < 360; turn += 5) {
-                p.turn = turn; p.size = 1;
+                p.turn = turn;
+                p.size = 1;
                 double L = 40, A = 2 * Math.PI * 3;
                 Tiling t = new Tiling(P, p, fit, new Strip(L, A, false, true));
                 java.util.Set<Integer> seen = new java.util.HashSet<>();
                 for (double v = 0.2371; v < A; v += 0.4791)
                     for (double u = 0.3119; u < L; u += 0.5137) {
-                        assertEquals(at(t, u, v), at(t, u, v + A), "across at " + u + ", " + v + ", " + turn + "°, " + fit);
+                        assertEquals(
+                                at(t, u, v), at(t, u, v + A), "across at " + u + ", " + v + ", " + turn + "°, " + fit);
                         seen.add(at(t, u, v));
                     }
                 assertEquals(8, seen.size(), "every cell still shows at " + turn + "°, " + fit);

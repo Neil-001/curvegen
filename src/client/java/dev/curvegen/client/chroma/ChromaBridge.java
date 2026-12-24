@@ -38,7 +38,6 @@ final class ChromaBridge implements Chroma.Hooks {
         return new ChromaBridge();
     }
 
-
     @Override
     public List<Gradient> gradients() {
         List<Gradient> out = new ArrayList<>();
@@ -53,7 +52,8 @@ final class ChromaBridge implements Chroma.Hooks {
         List<Gradient.Stop> stops = new ArrayList<>();
         for (SavedGradient.Stop s : g.stops()) stops.add(new Gradient.Stop(s.rgb(), s.blockId()));
         List<Gradient.Step> steps = new ArrayList<>();
-        for (SavedGradient.Step s : g.blocks()) steps.add(new Gradient.Step(s.idealRgb(), s.blockId(), s.chosenByHand()));
+        for (SavedGradient.Step s : g.blocks())
+            steps.add(new Gradient.Step(s.idealRgb(), s.blockId(), s.chosenByHand()));
         try {
             return new Gradient(g.name(), stops, steps);
         } catch (IllegalArgumentException ignored) {
@@ -78,8 +78,9 @@ final class ChromaBridge implements Chroma.Hooks {
     }
 
     @Override
-    public boolean openGradientTab(String name) { return ChromaStudioApi.openGradientTab(name); }
-
+    public boolean openGradientTab(String name) {
+        return ChromaStudioApi.openGradientTab(name);
+    }
 
     private static final Map<Boolean, Map<List<String>, BlockMatcher>> MADE = new HashMap<>();
     private static int madeFor = Integer.MIN_VALUE;
@@ -87,13 +88,19 @@ final class ChromaBridge implements Chroma.Hooks {
     private static Object lastFor;
 
     @Override
-    public int matcherVersion() { return ChromaStudioApi.indexReady() ? ChromaStudioApi.indexVersion() : -1; }
+    public int matcherVersion() {
+        return ChromaStudioApi.indexReady() ? ChromaStudioApi.indexVersion() : -1;
+    }
 
     @Override
     public Catalog.Matcher matcher(boolean top, Map<Family, List<String>> allowed) {
         if (!ChromaStudioApi.indexReady()) return null;
         int version = ChromaStudioApi.indexVersion();
-        if (version != madeFor || MADE.values().stream().mapToInt(Map::size).sum() > 64) { MADE.clear(); madeFor = version; last = null; }
+        if (version != madeFor || MADE.values().stream().mapToInt(Map::size).sum() > 64) {
+            MADE.clear();
+            madeFor = version;
+            last = null;
+        }
         Object key = List.of(top, allowed);
         if (last != null && key.equals(lastFor)) return last;
         Map<List<String>, BlockMatcher> made = MADE.computeIfAbsent(top, t -> new HashMap<>());
@@ -112,7 +119,10 @@ final class ChromaBridge implements Chroma.Hooks {
             }
             if (m == null) made.put(List.copyOf(ids), m = ChromaStudioApi.matcher(list, face, null));
             whole.put(ids, m);
-            for (String id : ids) if (states.containsKey(id) && !holder.containsKey(id) && m.blocks().contains(states.get(id))) holder.put(id, m);
+            for (String id : ids)
+                if (states.containsKey(id)
+                        && !holder.containsKey(id)
+                        && m.blocks().contains(states.get(id))) holder.put(id, m);
         }
         Map<List<String>, BlockMatcher> byValue = new HashMap<>(whole);
         Map<BlockState, String> ids = new HashMap<>();
@@ -131,7 +141,10 @@ final class ChromaBridge implements Chroma.Hooks {
                 BlockMatcher h = holder.get(id);
                 if (h == null) continue;
                 double d = h.distance(rgb, states.get(id));
-                if (d < bd) { bd = d; best = id; }
+                if (d < bd) {
+                    bd = d;
+                    best = id;
+                }
             }
             return best;
         };
