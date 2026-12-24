@@ -1,16 +1,24 @@
 package dev.curvegen.core;
 
-import org.junit.jupiter.api.Test;
-
 import static org.junit.jupiter.api.Assertions.*;
+
+import org.junit.jupiter.api.Test;
 
 class ChainRodTest {
 
     private static ShapeSettings thinLine(String eq) {
         ShapeSettings s = new ShapeSettings();
         s.gen = ShapeSettings.Gen.EQUATION;
-        s.src = eq; s.xmin = "0"; s.xmax = "5"; s.ymin = "0"; s.ymax = "5";
-        s.qW = 5; s.qLock = false; s.qH = 5; s.qMode = ShapeSettings.EqMode.LINE; s.qLW = 0.125;
+        s.src = eq;
+        s.xmin = "0";
+        s.xmax = "5";
+        s.ymin = "0";
+        s.ymax = "5";
+        s.qW = 5;
+        s.qLock = false;
+        s.qH = 5;
+        s.qMode = ShapeSettings.EqMode.LINE;
+        s.qLW = 0.125;
         return s;
     }
 
@@ -19,8 +27,8 @@ class ChainRodTest {
         ShapeSettings s = new ShapeSettings();
         assertFalse(s.chain);
         assertFalse(s.rod);
-        for (ShapeSettings c : new ShapeSettings[]{s, thinLine("y = 2.5"), thinLine("x = 2.5")})
-            for (boolean floor : new boolean[]{false, true}) {
+        for (ShapeSettings c : new ShapeSettings[] {s, thinLine("y = 2.5"), thinLine("x = 2.5")})
+            for (boolean floor : new boolean[] {false, true}) {
                 c.floor = floor;
                 for (byte p : Solver.run(c).grid()) assertFalse(Pieces.isLine(p), Pieces.NAME[p]);
             }
@@ -28,10 +36,12 @@ class ChainRodTest {
 
     @Test
     void thinLinesBecomeChains() {
-        for (boolean floor : new boolean[]{false, true})
-            for (boolean rod : new boolean[]{false, true}) {
+        for (boolean floor : new boolean[] {false, true})
+            for (boolean rod : new boolean[] {false, true}) {
                 ShapeSettings s = thinLine("y = 2.5");
-                s.floor = floor; s.chain = true; s.rod = rod;
+                s.floor = floor;
+                s.chain = true;
+                s.rod = rod;
                 s.pane = false;
                 Solver.Result r = Solver.run(s);
                 for (int i = 1; i < 4; i++) assertEquals(Pieces.CHAIN_H, r.at(i, 2), "across, column " + i);
@@ -55,8 +65,14 @@ class ChainRodTest {
             if (Pieces.isConnector(p)) continue;
             for (int y = 0; y < 16; y++)
                 for (int x = 0; x < 16; x++) {
-                    assertEquals(Pieces.MASK[p][y * 16 + x], Pieces.MASK[Pieces.MX[p]][y * 16 + 15 - x], Pieces.NAME[p] + " left to right");
-                    assertEquals(Pieces.MASK[p][y * 16 + x], Pieces.MASK[Pieces.MY[p]][(15 - y) * 16 + x], Pieces.NAME[p] + " top to bottom");
+                    assertEquals(
+                            Pieces.MASK[p][y * 16 + x],
+                            Pieces.MASK[Pieces.MX[p]][y * 16 + 15 - x],
+                            Pieces.NAME[p] + " left to right");
+                    assertEquals(
+                            Pieces.MASK[p][y * 16 + x],
+                            Pieces.MASK[Pieces.MY[p]][(15 - y) * 16 + x],
+                            Pieces.NAME[p] + " top to bottom");
                 }
         }
     }
@@ -73,26 +89,35 @@ class ChainRodTest {
 
     @Test
     void coverOnlyTheCentreOfAWallBelow() {
-        for (int p : new int[]{Pieces.CHAIN_V, Pieces.ROD_U, Pieces.ROD_D}) {
+        for (int p : new int[] {Pieces.CHAIN_V, Pieces.ROD_U, Pieces.ROD_D}) {
             assertEquals(0x0180, Pieces.BOTTOM[p] & 0x0180, Pieces.NAME[p]);
             assertNotEquals(0x01FF, Pieces.BOTTOM[p] & 0x01FF, Pieces.NAME[p]);
             assertNotEquals(0xFF80, Pieces.BOTTOM[p] & 0xFF80, Pieces.NAME[p]);
             assertFalse(Pieces.spansDepth(p), Pieces.NAME[p]);
         }
-        for (int p : new int[]{Pieces.CHAIN_H, Pieces.ROD_L, Pieces.ROD_R}) assertEquals(0, Pieces.BOTTOM[p], Pieces.NAME[p]);
+        for (int p : new int[] {Pieces.CHAIN_H, Pieces.ROD_L, Pieces.ROD_R})
+            assertEquals(0, Pieces.BOTTOM[p], Pieces.NAME[p]);
         for (int p = 0; p < Pieces.CHAIN_H; p++) assertTrue(Pieces.spansDepth(p), Pieces.NAME[p]);
 
         ShapeSettings s = thinLine("x = 2.5");
-        s.chain = true; s.pane = false;
+        s.chain = true;
+        s.pane = false;
         Layout l = Layout.of(Solver.run(s));
-        for (Layout.Cell c : l.cells()) if (c.y() < l.height() - 1) assertEquals(Pieces.CHAIN_V, c.above(), "above row " + c.y());
+        for (Layout.Cell c : l.cells())
+            if (c.y() < l.height() - 1) assertEquals(Pieces.CHAIN_V, c.above(), "above row " + c.y());
     }
 
     private static ShapeSettings halfWideCurve() {
         ShapeSettings s = new ShapeSettings();
-        s.gen = ShapeSettings.Gen.BEZIER; s.bW = 40; s.bH = 24; s.bLW = 0.5;
+        s.gen = ShapeSettings.Gen.BEZIER;
+        s.bW = 40;
+        s.bH = 24;
+        s.bLW = 0.5;
         s.pts.clear();
-        s.pts.add(new double[]{3.984, 8.412}); s.pts.add(new double[]{8.756, 8.558}); s.pts.add(new double[]{30, 22}); s.pts.add(new double[]{38, 4});
+        s.pts.add(new double[] {3.984, 8.412});
+        s.pts.add(new double[] {8.756, 8.558});
+        s.pts.add(new double[] {30, 22});
+        s.pts.add(new double[] {38, 4});
         s.slab = s.stair = s.trap = s.shelf = s.fence = s.pane = s.wall = false;
         return s;
     }
@@ -115,7 +140,8 @@ class ChainRodTest {
         for (int q = 0; q < chains.grid().length; q++) {
             if (t.kind[q] != 2) continue;
             String where = "at " + q % t.nx + "," + q / t.nx;
-            int air = t.errTab[q][Pieces.EMPTY], chain = Math.min(t.errTab[q][Pieces.CHAIN_H], t.errTab[q][Pieces.CHAIN_V]);
+            int air = t.errTab[q][Pieces.EMPTY],
+                    chain = Math.min(t.errTab[q][Pieces.CHAIN_H], t.errTab[q][Pieces.CHAIN_V]);
             if (chains.grid()[q] == Pieces.EMPTY) assertTrue(air < chain, "air only where it fits better, " + where);
             else if (chain == air) tied++;
         }
@@ -125,9 +151,10 @@ class ChainRodTest {
     @Test
     void tiesWithAirStayAirForOtherPieces() {
         int tied = 0;
-        for (double width : new double[]{0.5, 0.75, 1}) {
+        for (double width : new double[] {0.5, 0.75, 1}) {
             ShapeSettings s = halfWideCurve();
-            s.bLW = width; s.slab = s.stair = s.trap = true;
+            s.bLW = width;
+            s.slab = s.stair = s.trap = true;
             Solver.Result r = Solver.run(s);
             Target t = r.target();
             for (int q = 0; q < r.grid().length; q++) {
@@ -147,10 +174,13 @@ class ChainRodTest {
         ShapeSettings s = new ShapeSettings();
         s.chain = s.rod = true;
         int lines = 0;
-        for (boolean floor : new boolean[]{false, true})
+        for (boolean floor : new boolean[] {false, true})
             for (ShapeSettings.EllipseMode m : ShapeSettings.EllipseMode.values())
-                for (int w : new int[]{7, 20, 31}) {
-                    s.floor = floor; s.eMode = m; s.eW = w; s.eT = 0.3;
+                for (int w : new int[] {7, 20, 31}) {
+                    s.floor = floor;
+                    s.eMode = m;
+                    s.eW = w;
+                    s.eT = 0.3;
                     Solver.Result r = Solver.run(s);
                     for (int j = 0; j < r.ny(); j++)
                         for (int i = 0; i < r.nx(); i++) {

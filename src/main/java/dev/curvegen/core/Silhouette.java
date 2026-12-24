@@ -26,7 +26,10 @@ public final class Silhouette {
                 boolean edge = x == 0 || y == 0 || x == size - 1 || y == size - 1;
                 for (int dy = -1; !edge && dy <= 1; dy++)
                     for (int dx = -1; dx <= 1; dx++)
-                        if (!in[(y + dy) * size + x + dx]) { edge = true; break; }
+                        if (!in[(y + dy) * size + x + dx]) {
+                            edge = true;
+                            break;
+                        }
                 e[y * size + x] = edge;
             }
         return e;
@@ -38,13 +41,16 @@ public final class Silhouette {
         for (int y = 0; y < size; y++)
             for (int x = 0; x < size; ) {
                 int k = y * size + x, x0 = x;
-                if (!in[k]) { x++; continue; }
+                if (!in[k]) {
+                    x++;
+                    continue;
+                }
                 while (x < size && in[y * size + x] && edge[y * size + x] == edge[k]) x++;
                 int e = edge[k] ? 1 : 0, x1 = x;
                 int[] above = null;
                 for (int[] r : out) if (r[3] == y && r[0] == x0 && r[2] == x1 && r[4] == e) above = r;
                 if (above != null) above[3]++;
-                else out.add(new int[]{x0, y, x1, y + 1, e});
+                else out.add(new int[] {x0, y, x1, y + 1, e});
             }
         return out.toArray(new int[0][]);
     }

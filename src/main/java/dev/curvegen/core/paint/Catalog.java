@@ -7,9 +7,15 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-public record Catalog(Map<Family, List<String>> allowed, Map<String, Integer> colours, Map<String, String> material,
-                      Map<String, Map<Family, String>> variants, Set<String> noConnect, Set<String> woodenFences,
-                      Map<Family, String> choice, Matcher matcher) {
+public record Catalog(
+        Map<Family, List<String>> allowed,
+        Map<String, Integer> colours,
+        Map<String, String> material,
+        Map<String, Map<Family, String>> variants,
+        Set<String> noConnect,
+        Set<String> woodenFences,
+        Map<Family, String> choice,
+        Matcher matcher) {
 
     public interface Matcher {
         String closest(int rgb, List<String> allowed);
@@ -26,13 +32,18 @@ public record Catalog(Map<Family, List<String>> allowed, Map<String, Integer> co
                 double[] c = lab.get(id);
                 if (c == null) continue;
                 double d = Lab.distance(c, want);
-                if (d < bd) { bd = d; best = id; }
+                if (d < bd) {
+                    bd = d;
+                    best = id;
+                }
             }
             return best;
         };
     }
 
-    public boolean allows(Family f, String id) { return id != null && allowed.getOrDefault(f, List.of()).contains(id); }
+    public boolean allows(Family f, String id) {
+        return id != null && allowed.getOrDefault(f, List.of()).contains(id);
+    }
 
     public String variant(String id, Family f) {
         String base = material.getOrDefault(id, id);

@@ -12,14 +12,16 @@ import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 
 class TranslationSourceTest {
-    private static final Pattern TOKENS = Pattern.compile("//[^\\n]*|/\\*[\\s\\S]*?\\*/|'(?:\\\\.|[^'\\\\])*'|\"(?:\\\\.|[^\"\\\\])*\"");
+    private static final Pattern TOKENS =
+            Pattern.compile("//[^\\n]*|/\\*[\\s\\S]*?\\*/|'(?:\\\\.|[^'\\\\])*'|\"(?:\\\\.|[^\"\\\\])*\"");
     private static final Pattern LETTER = Pattern.compile("[A-Za-z]");
 
     @Test
     void productionStringsHaveTranslationKeys() throws Exception {
         Path root = Path.of("..");
         Set<String> technical = new HashSet<>();
-        try (var reader = Files.newBufferedReader(root.resolve("src/test/resources/translation-technical-literals.json"))) {
+        try (var reader =
+                Files.newBufferedReader(root.resolve("src/test/resources/translation-technical-literals.json"))) {
             JsonParser.parseReader(reader).getAsJsonArray().forEach(e -> technical.add(e.getAsString()));
         }
         Set<String> keys;
@@ -28,7 +30,8 @@ class TranslationSourceTest {
         }
         for (String dir : List.of("src/main/java", "src/client/java", "fabric/src", "neoforge/src")) {
             try (var paths = Files.walk(root.resolve(dir))) {
-                for (Path file : paths.filter(p -> p.toString().endsWith(".java")).toList()) {
+                for (Path file :
+                        paths.filter(p -> p.toString().endsWith(".java")).toList()) {
                     String source = Files.readString(file);
                     var matcher = TOKENS.matcher(source);
                     while (matcher.find()) {
@@ -36,7 +39,8 @@ class TranslationSourceTest {
                         if (!token.startsWith("\"")) continue;
                         String value = token.substring(1, token.length() - 1);
                         if (!LETTER.matcher(value).find() || technical.contains(value)) continue;
-                        assertTrue(keys.contains(value) || keys.stream().anyMatch(k -> k.startsWith(value)),
+                        assertTrue(
+                                keys.contains(value) || keys.stream().anyMatch(k -> k.startsWith(value)),
                                 file + ": unregistered text literal " + token);
                     }
                 }

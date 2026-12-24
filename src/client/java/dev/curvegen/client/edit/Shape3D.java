@@ -24,28 +24,105 @@ import net.minecraft.core.BlockPos;
 final class Shape3D implements EditShape {
     private final ShapeSettings s;
 
-    Shape3D(ShapeSettings s) { this.s = s; }
+    Shape3D(ShapeSettings s) {
+        this.s = s;
+    }
 
-    private record Solved(Solver3.Result result, BitSet carve, boolean topColours, Shape3 own, Gen gen, int[] size,
-                          boolean fullConnects, Solve3Painter painter, Solve3Painter.Done painted) {}
+    private record Solved(
+            Solver3.Result result,
+            BitSet carve,
+            boolean topColours,
+            Shape3 own,
+            Gen gen,
+            int[] size,
+            boolean fullConnects,
+            Solve3Painter painter,
+            Solve3Painter.Done painted) {}
 
-    @Override public int[] size() { return Edit3D.size(s); }
-    @Override public void resize(int[] want, boolean[] dragged) { Edit3D.resize(s, want, dragged); }
-    @Override public int[] bump(int axis, int side, int amount) { return Edit3D.bumpPoints(s, axis, side, amount); }
-    @Override public List<double[]> points() { return Edit3D.points(s); }
-    @Override public int pointColumns() { return Edit3D.columns(s); }
-    @Override public int[] movePoint(int index, double[] to) { return Edit3D.movePoint(s, index, to); }
-    @Override public boolean removePoint(int index) { return removePoint(index, false); }
-    @Override public int insertPoint(double[] at) { return insertPoint(at, false); }
-    @Override public int duplicatePoint(int index) { return duplicatePoint(index, false); }
-    @Override public boolean removePoint(int index, boolean alt) { return Edit3D.removePoint(s, index, alt); }
-    @Override public int insertPoint(double[] at, boolean alt) { return Edit3D.insertPoint(s, at, alt); }
-    @Override public int duplicatePoint(int index, boolean alt) { return Edit3D.duplicatePoint(s, index, alt); }
-    @Override public int[] settle() { return Edit3D.fit(s); }
-    @Override public double[] lookAt(double[] origin, double[] dir) { return Edit3D.lookAt(s, origin, dir); }
-    @Override public List<Option> options() { return Edit3D.options(s); }
-    @Override public boolean solveUsesCarve() { return true; }
-    @Override public String describe() { return EditShape.title(s, size()); }
+    @Override
+    public int[] size() {
+        return Edit3D.size(s);
+    }
+
+    @Override
+    public void resize(int[] want, boolean[] dragged) {
+        Edit3D.resize(s, want, dragged);
+    }
+
+    @Override
+    public int[] bump(int axis, int side, int amount) {
+        return Edit3D.bumpPoints(s, axis, side, amount);
+    }
+
+    @Override
+    public List<double[]> points() {
+        return Edit3D.points(s);
+    }
+
+    @Override
+    public int pointColumns() {
+        return Edit3D.columns(s);
+    }
+
+    @Override
+    public int[] movePoint(int index, double[] to) {
+        return Edit3D.movePoint(s, index, to);
+    }
+
+    @Override
+    public boolean removePoint(int index) {
+        return removePoint(index, false);
+    }
+
+    @Override
+    public int insertPoint(double[] at) {
+        return insertPoint(at, false);
+    }
+
+    @Override
+    public int duplicatePoint(int index) {
+        return duplicatePoint(index, false);
+    }
+
+    @Override
+    public boolean removePoint(int index, boolean alt) {
+        return Edit3D.removePoint(s, index, alt);
+    }
+
+    @Override
+    public int insertPoint(double[] at, boolean alt) {
+        return Edit3D.insertPoint(s, at, alt);
+    }
+
+    @Override
+    public int duplicatePoint(int index, boolean alt) {
+        return Edit3D.duplicatePoint(s, index, alt);
+    }
+
+    @Override
+    public int[] settle() {
+        return Edit3D.fit(s);
+    }
+
+    @Override
+    public double[] lookAt(double[] origin, double[] dir) {
+        return Edit3D.lookAt(s, origin, dir);
+    }
+
+    @Override
+    public List<Option> options() {
+        return Edit3D.options(s);
+    }
+
+    @Override
+    public boolean solveUsesCarve() {
+        return true;
+    }
+
+    @Override
+    public String describe() {
+        return EditShape.title(s, size());
+    }
 
     @Override
     public double[] curve(Object solved) {
@@ -55,11 +132,13 @@ final class Shape3D implements EditShape {
         if (s.gen == Gen.EQUATION3) {
             if (!(solved instanceof Solved v) || v.gen != Gen.EQUATION3 || v.own.error() != null) return null;
             int[] size = size();
-            return segments(v.own.wireframe(), 0, new double[]{(double) size[0] / v.size[0], (double) size[1] / v.size[1], (double) size[2] / v.size[2]});
+            return segments(v.own.wireframe(), 0, new double[] {
+                (double) size[0] / v.size[0], (double) size[1] / v.size[1], (double) size[2] / v.size[2]
+            });
         }
         Shape3 shape = Shape3.of(s);
         if (shape.error() != null) return null;
-        return segments(shape.wireframe(), shape.pad(), new double[]{1, 1, 1});
+        return segments(shape.wireframe(), shape.pad(), new double[] {1, 1, 1});
     }
 
     private static double[] segments(List<double[]> lines, int pad, double[] scale) {
@@ -81,7 +160,16 @@ final class Shape3D implements EditShape {
         BitSet carve = copy.carve ? Solver3.carve(shape, cancelled) : null;
         if (cancelled.getAsBoolean()) return null;
         if (own.error() == null) own.wireframe();
-        return new Solved(r, carve, copy.topColours, own, copy.gen, Edit3D.size(copy), copy.fullConnects, new Solve3Painter(r, own, orient), null);
+        return new Solved(
+                r,
+                carve,
+                copy.topColours,
+                own,
+                copy.gen,
+                Edit3D.size(copy),
+                copy.fullConnects,
+                new Solve3Painter(r, own, orient),
+                null);
     }
 
     @Override
@@ -98,7 +186,8 @@ final class Shape3D implements EditShape {
         Message error = r.shape().error();
         if (error != null) return new Content(List.of(), List.of(), v.topColours, error);
         Painted painted = v.painted == null ? null : v.painted.painted();
-        PaintBlocks.States3 states = new PaintBlocks.States3(painted == null ? null : PaintBlocks.resolve(painted, PaintBlocks.viewer3(v.painted)));
+        PaintBlocks.States3 states = new PaintBlocks.States3(
+                painted == null ? null : PaintBlocks.resolve(painted, PaintBlocks.viewer3(v.painted)));
         short[] built = v.painted == null ? r.grid() : v.painted.result().grid();
         int k = 0;
         int pad = r.shape().pad(), nx = r.nx(), ny = r.ny(), nz = r.nz();
@@ -108,8 +197,11 @@ final class Shape3D implements EditShape {
             for (int z = 0; z < nz; z++)
                 for (int x = 0; x < nx; x++, c++) {
                     int p = built[c];
-                    if (p != Pieces3.AIR) blocks.add(new Placed(x - pad, y - pad, z - pad, states.get(p, painted == null ? -1 : painted.at(k++))));
-                    else if (v.carve != null && v.carve.get(c) && r.grid()[c] == Pieces3.AIR) carve.add(new BlockPos(x - pad, y - pad, z - pad));
+                    if (p != Pieces3.AIR)
+                        blocks.add(new Placed(
+                                x - pad, y - pad, z - pad, states.get(p, painted == null ? -1 : painted.at(k++))));
+                    else if (v.carve != null && v.carve.get(c) && r.grid()[c] == Pieces3.AIR)
+                        carve.add(new BlockPos(x - pad, y - pad, z - pad));
                 }
         return new Content(blocks, carve, v.topColours, null);
     }

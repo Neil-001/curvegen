@@ -24,7 +24,9 @@ class Paint2DTiming {
         Solver.Result r = Solver.run(s);
         int blocks = 0;
         for (byte b : r.grid()) if (b != 0) blocks++;
-        System.out.printf("%-44s %3d x %3d  middle %6.2f ms, %d blocks%n", what, r.nx(), r.ny(), millis(r, s, TestWorld.catalog()), blocks);
+        System.out.printf(
+                "%-44s %3d x %3d  middle %6.2f ms, %d blocks%n",
+                what, r.nx(), r.ny(), millis(r, s, TestWorld.catalog()), blocks);
     }
 
     static ShapeSettings painted(ShapeSettings s) {
@@ -36,29 +38,37 @@ class Paint2DTiming {
     @Test
     @Disabled("prints timings; asserts nothing")
     void timings() {
-        for (int size : new int[]{64, 200, 400}) {
+        for (int size : new int[] {64, 200, 400}) {
             ShapeSettings s = painted(new ShapeSettings());
             s.eW = s.eH = size;
             time("ellipse outline, " + size + " across", s);
             s.eMode = ShapeSettings.EllipseMode.FILLED;
             time("filled ellipse, " + size + " across", s);
-            s.paint.on = Paint.On.EDGE; s.depth = 8;
+            s.paint.on = Paint.On.EDGE;
+            s.depth = 8;
             time("filled ellipse, " + size + " across, edge, 8 deep", s);
         }
         ShapeSettings s = painted(new ShapeSettings());
-        s.gen = Gen.EQUATION; s.qW = 400;
+        s.gen = Gen.EQUATION;
+        s.qW = 400;
         time("y = 2 sin(x), 400 wide", s);
         s = painted(new ShapeSettings());
-        s.gen = Gen.BEZIER; s.bW = 300; s.bH = 200; s.bLW = 9;
+        s.gen = Gen.BEZIER;
+        s.bW = 300;
+        s.bH = 200;
+        s.bLW = 9;
         s.pts.clear();
-        s.pts.add(new double[]{5, 5}); s.pts.add(new double[]{100, 195}); s.pts.add(new double[]{200, 5}); s.pts.add(new double[]{295, 195});
+        s.pts.add(new double[] {5, 5});
+        s.pts.add(new double[] {100, 195});
+        s.pts.add(new double[] {200, 5});
+        s.pts.add(new double[] {295, 195});
         time("Bézier line 9 wide, 300 x 200", s);
     }
 
     @Test
     @Disabled("prints timings; asserts nothing")
     void holeTimings() {
-        for (int size : new int[]{64, 200, 400}) {
+        for (int size : new int[] {64, 200, 400}) {
             ShapeSettings s = painted(new ShapeSettings());
             s.paint.pattern = Patterns.LATTICE;
             s.paint.empty = Paint.Empty.OPEN;
@@ -66,7 +76,8 @@ class Paint2DTiming {
             time("ellipse outline, " + size + " across, holes", s);
             s.eMode = ShapeSettings.EllipseMode.FILLED;
             time("filled ellipse, " + size + " across, holes", s);
-            s.paint.on = Paint.On.EDGE; s.depth = 8;
+            s.paint.on = Paint.On.EDGE;
+            s.depth = 8;
             time("filled ellipse, " + size + " across, edge, 8 deep, holes", s);
         }
     }

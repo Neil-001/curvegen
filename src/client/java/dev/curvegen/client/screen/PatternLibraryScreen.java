@@ -55,11 +55,15 @@ public class PatternLibraryScreen extends Screen {
 
     public PatternLibraryScreen(Screen parent, Consumer<Pattern> onPick, Supplier<Screen> reopen) {
         super(Component.translatable("curvegen.paint.choose_title"));
-        this.parent = parent; this.onPick = onPick; this.reopen = reopen;
+        this.parent = parent;
+        this.onPick = onPick;
+        this.reopen = reopen;
     }
 
     private static String tip(Pattern p) {
-        return p.sameCells(Patterns.TWO_LANE_ROAD) ? tr("curvegen.paint.two_lane_road_tip") : p.sameCells(Patterns.LATTICE) ? tr("curvegen.paint.lattice_tip") : null;
+        return p.sameCells(Patterns.TWO_LANE_ROAD)
+                ? tr("curvegen.paint.two_lane_road_tip")
+                : p.sameCells(Patterns.LATTICE) ? tr("curvegen.paint.lattice_tip") : null;
     }
 
     static int colour(Pattern.Cell c) {
@@ -78,7 +82,8 @@ public class PatternLibraryScreen extends Screen {
             for (int r = 0; r < p.height; r++)
                 for (int c = 0; c < p.width; c++) {
                     int argb = colour[p.at(c, p.height - 1 - r)];
-                    if (argb != 0) ctx.fill(ox + c * cell, oy + r * cell, ox + (c + 1) * cell, oy + (r + 1) * cell, argb);
+                    if (argb != 0)
+                        ctx.fill(ox + c * cell, oy + r * cell, ox + (c + 1) * cell, oy + (r + 1) * cell, argb);
                 }
             return;
         }
@@ -117,21 +122,51 @@ public class PatternLibraryScreen extends Screen {
         }
     }
 
-    private int listX() { return M; }
-    private int listW() { return listWidth; }
-    private int barY() { return height - 26; }
-    private int actionY() { return barY() - 26; }
-    private int listBottom() { return TOP + visible() * ROW; }
-    private int zoneBottom() { return actionY() - 8; }
-    private int zoneTop() { return zoneBottom() - 30; }
-    private int visible() { return Math.max(1, (zoneTop() - 4 - TOP) / ROW); }
-    private int rows() { return shown.size() + (unsaved != null ? 1 : 0); }
-    private int pvX0() { return listX() + listW() + 10; }
+    private int listX() {
+        return M;
+    }
+
+    private int listW() {
+        return listWidth;
+    }
+
+    private int barY() {
+        return height - 26;
+    }
+
+    private int actionY() {
+        return barY() - 26;
+    }
+
+    private int listBottom() {
+        return TOP + visible() * ROW;
+    }
+
+    private int zoneBottom() {
+        return actionY() - 8;
+    }
+
+    private int zoneTop() {
+        return zoneBottom() - 30;
+    }
+
+    private int visible() {
+        return Math.max(1, (zoneTop() - 4 - TOP) / ROW);
+    }
+
+    private int rows() {
+        return shown.size() + (unsaved != null ? 1 : 0);
+    }
+
+    private int pvX0() {
+        return listX() + listW() + 10;
+    }
 
     @Override
     protected void init() {
         int pin = Math.max(font.width(tr("curvegen.patterns.pin")), font.width(tr("curvegen.screen.unpin"))) + 8;
-        int rename = font.width(tr("curvegen.screen.rename")) + 8, delete = font.width(tr("curvegen.screen.delete")) + 8;
+        int rename = font.width(tr("curvegen.screen.rename")) + 8,
+                delete = font.width(tr("curvegen.screen.delete")) + 8;
         int need = pin + rename + delete + 8;
         listWidth = Math.max(Math.min(need, 213), Math.max(150, Math.min(240, (int) (width * 0.42))));
         boolean icon = need > listWidth;
@@ -151,13 +186,20 @@ public class PatternLibraryScreen extends Screen {
         search = new EditBox(font, listX(), 26, listW(), 20, Component.translatable("curvegen.screen.search"));
         search.setHint(Component.translatable("curvegen.patterns.search").withColor(MUTED));
         search.setValue(query);
-        search.setResponder(v -> { query = v; scroll = 0; refilter(); });
+        search.setResponder(v -> {
+            query = v;
+            scroll = 0;
+            refilter();
+        });
         addRenderableWidget(search);
 
         int by = barY();
-        useButton = MixChooserScreen.addButtons(this::addRenderableWidget, font, width - M, by, this::use, this::onClose);
+        useButton =
+                MixChooserScreen.addButtons(this::addRenderableWidget, font, width - M, by, this::use, this::onClose);
         int nw = Math.min(listW(), useButton.getX() - 8 - listX());
-        Button capture = Button.builder(Component.translatable("curvegen.patterns.capture"), _ -> capture()).bounds(listX(), by, nw, 20).build();
+        Button capture = Button.builder(Component.translatable("curvegen.patterns.capture"), _ -> capture())
+                .bounds(listX(), by, nw, 20)
+                .build();
         capture.setTooltip(Tooltip.create(Component.translatable("curvegen.patterns.capture_tip")));
         addRenderableWidget(capture);
 
@@ -165,37 +207,60 @@ public class PatternLibraryScreen extends Screen {
         Component pinLabel = Component.translatable("curvegen.patterns.pin");
         Button.OnPress toggle = _ -> {
             Saved s = savedSelected();
-            if (s != null) { PatternStore.togglePin(s); refilter(); }
-        };
-        pinButton = addRenderableWidget(icon ? new Button(listX(), ay, pin, 20, pinLabel, toggle, message -> message.get()) {
-            @Override
-            protected void extractContents(GuiGraphicsExtractor ctx, int mx, int my, float delta) {
-                extractDefaultSprite(ctx);
-                Saved s = savedSelected();
-                int colour = !active ? MUTED : s != null && s.pinned ? 0xFFFFC04D : TEXT;
-                PresetsScreen.drawArt(ctx, PresetsScreen.PIN, getX() + (getWidth() - ICON) / 2, getY() + 4, colour);
+            if (s != null) {
+                PatternStore.togglePin(s);
+                refilter();
             }
-        } : Button.builder(pinLabel, toggle).bounds(listX(), ay, pin, 20).build());
-        renameButton = addRenderableWidget(Button.builder(Component.translatable("curvegen.screen.rename"), _ -> { Saved s = savedSelected(); if (s != null) rename(s); })
-                .bounds(rx, ay, rename, 20).build());
-        deleteButton = addRenderableWidget(Button.builder(Component.translatable("curvegen.screen.delete"), _ -> { Saved s = savedSelected(); if (s != null) delete(s); })
-                .bounds(rx + rename + 4, ay, delete, 20).build());
+        };
+        pinButton = addRenderableWidget(
+                icon
+                        ? new Button(listX(), ay, pin, 20, pinLabel, toggle, message -> message.get()) {
+                            @Override
+                            protected void extractContents(GuiGraphicsExtractor ctx, int mx, int my, float delta) {
+                                extractDefaultSprite(ctx);
+                                Saved s = savedSelected();
+                                int colour = !active ? MUTED : s != null && s.pinned ? 0xFFFFC04D : TEXT;
+                                PresetsScreen.drawArt(
+                                        ctx, PresetsScreen.PIN, getX() + (getWidth() - ICON) / 2, getY() + 4, colour);
+                            }
+                        }
+                        : Button.builder(pinLabel, toggle)
+                                .bounds(listX(), ay, pin, 20)
+                                .build());
+        renameButton = addRenderableWidget(Button.builder(Component.translatable("curvegen.screen.rename"), _ -> {
+                    Saved s = savedSelected();
+                    if (s != null) rename(s);
+                })
+                .bounds(rx, ay, rename, 20)
+                .build());
+        deleteButton = addRenderableWidget(Button.builder(Component.translatable("curvegen.screen.delete"), _ -> {
+                    Saved s = savedSelected();
+                    if (s != null) delete(s);
+                })
+                .bounds(rx + rename + 4, ay, delete, 20)
+                .build());
         refilter();
         int row = selectedRow();
         if (row >= scroll + visible()) scroll = row - visible() + 1;
     }
 
     @Override
-    protected void setInitialFocus() { setInitialFocus(search); }
+    protected void setInitialFocus() {
+        setInitialFocus(search);
+    }
 
     private void refilter() {
         Pattern current = S.paint.pattern;
         List<Saved> all = PatternStore.list();
-        unsaved = all.stream().anyMatch(s -> s.pattern.sameCells(current)) || !PatternNames.matches(PatternStore.shownName(current), query) ? null : current;
+        unsaved = all.stream().anyMatch(s -> s.pattern.sameCells(current))
+                        || !PatternNames.matches(PatternStore.shownName(current), query)
+                ? null
+                : current;
         shown = all.stream().filter(s -> PatternNames.matches(s.name(), query)).toList();
         if (selectedRow() < 0) {
             Pattern match = null;
-            for (int i = 0; i < rows() && selected != null && match == null; i++) if (patternAt(i).sameCells(selected)) match = patternAt(i);
+            for (int i = 0; i < rows() && selected != null && match == null; i++)
+                if (patternAt(i).sameCells(selected)) match = patternAt(i);
             selected = match != null ? match : rows() > 0 ? patternAt(0) : null;
         }
         scroll = Math.max(0, Math.min(scroll, rows() - visible()));
@@ -207,19 +272,31 @@ public class PatternLibraryScreen extends Screen {
         Saved s = savedSelected();
         boolean inUse = selected != null && inUse(selected);
         useButton.active = selected != null;
-        useButton.setTooltip(Tooltip.create(Component.translatable(selected == null ? "curvegen.patterns.select_first" : inUse ? "curvegen.paint.chooser_in_use" : "curvegen.patterns.use_tip")));
-        pinButton.setMessage(Component.translatable(s != null && s.pinned ? "curvegen.screen.unpin" : "curvegen.patterns.pin"));
-        Tooltip why = Tooltip.create(Component.translatable(selected == null ? "curvegen.patterns.select_first" : "curvegen.patterns.unsaved_actions"));
-        for (Button b : List.of(pinButton, renameButton, deleteButton)) { b.active = s != null; b.setTooltip(s != null ? null : why); }
+        useButton.setTooltip(Tooltip.create(Component.translatable(
+                selected == null
+                        ? "curvegen.patterns.select_first"
+                        : inUse ? "curvegen.paint.chooser_in_use" : "curvegen.patterns.use_tip")));
+        pinButton.setMessage(
+                Component.translatable(s != null && s.pinned ? "curvegen.screen.unpin" : "curvegen.patterns.pin"));
+        Tooltip why = Tooltip.create(Component.translatable(
+                selected == null ? "curvegen.patterns.select_first" : "curvegen.patterns.unsaved_actions"));
+        for (Button b : List.of(pinButton, renameButton, deleteButton)) {
+            b.active = s != null;
+            b.setTooltip(s != null ? null : why);
+        }
         if (s != null) {
             String tip = tr(s.pinned ? "curvegen.patterns.unpin_tip" : "curvegen.patterns.pin_tip");
             pinButton.setTooltip(Tooltip.create(pinButton.getMessage().copy().append('\n' + tip)));
         }
     }
 
-    private Pattern patternAt(int row) { return unsaved != null ? row == 0 ? unsaved : shown.get(row - 1).pattern : shown.get(row).pattern; }
+    private Pattern patternAt(int row) {
+        return unsaved != null ? row == 0 ? unsaved : shown.get(row - 1).pattern : shown.get(row).pattern;
+    }
 
-    private Saved savedAt(int row) { return unsaved != null ? row == 0 ? null : shown.get(row - 1) : shown.get(row); }
+    private Saved savedAt(int row) {
+        return unsaved != null ? row == 0 ? null : shown.get(row - 1) : shown.get(row);
+    }
 
     private int selectedRow() {
         if (selected == null) return -1;
@@ -227,7 +304,10 @@ public class PatternLibraryScreen extends Screen {
         return -1;
     }
 
-    private Saved savedSelected() { int i = selectedRow(); return i < 0 ? null : savedAt(i); }
+    private Saved savedSelected() {
+        int i = selectedRow();
+        return i < 0 ? null : savedAt(i);
+    }
 
     private void select(int row) {
         selected = patternAt(row);
@@ -248,8 +328,13 @@ public class PatternLibraryScreen extends Screen {
         return i < rows() ? i : -1;
     }
 
-    private int rowRight() { return listX() + listW() - (rows() > visible() ? 6 : 0); }
-    private int iconX(int k) { return rowRight() - 4 - (3 - k) * (ICON + 2); }
+    private int rowRight() {
+        return listX() + listW() - (rows() > visible() ? 6 : 0);
+    }
+
+    private int iconX(int k) {
+        return rowRight() - 4 - (3 - k) * (ICON + 2);
+    }
 
     private int iconAt(int row, double mx, double my) {
         if (row < 0 || savedAt(row) == null) return -1;
@@ -267,7 +352,9 @@ public class PatternLibraryScreen extends Screen {
         return s;
     }
 
-    private static String dims(Pattern p) { return p.width + "×" + p.height; }
+    private static String dims(Pattern p) {
+        return p.width + "×" + p.height;
+    }
 
     private static String blocks(Pattern p) {
         int n = 0;
@@ -302,8 +389,15 @@ public class PatternLibraryScreen extends Screen {
 
         int x0 = listX(), x1 = rowRight(), edge = x0 + listW();
         ctx.fill(x0, TOP - 1, edge, actionY() - 4, PANEL);
-        if (rows() == 0) ctx.textWithWordWrap(font, Component.translatable(query.isBlank() ? "curvegen.patterns.none" : "curvegen.patterns.no_match"),
-                x0 + 6, TOP + 6, listW() - 12, MUTED, false);
+        if (rows() == 0)
+            ctx.textWithWordWrap(
+                    font,
+                    Component.translatable(query.isBlank() ? "curvegen.patterns.none" : "curvegen.patterns.no_match"),
+                    x0 + 6,
+                    TOP + 6,
+                    listW() - 12,
+                    MUTED,
+                    false);
         String tip = null;
         for (int i = scroll; i < rows() && i < scroll + visible(); i++) {
             Pattern p = patternAt(i);
@@ -329,10 +423,19 @@ public class PatternLibraryScreen extends Screen {
                     int ix = iconX(k);
                     boolean on = over == k;
                     if (on) ctx.fill(ix, iy, ix + ICON, iy + ICON, k == 2 ? 0x50FF3355 : 0x30FFFFFF);
-                    int c = k == 2 && on ? 0xFFFF5566 : k == 0 && saved.pinned ? 0xFFFFC04D : on ? 0xFFFFFFFF : 0xFFB8C0CA;
-                    PresetsScreen.drawArt(ctx, k == 0 ? PresetsScreen.PIN : k == 1 ? PresetsScreen.PENCIL : PresetsScreen.TRASH, ix, iy, c);
-                    if (on) tip = k == 0 ? tr(saved.pinned ? "curvegen.screen.unpin" : "curvegen.screen.pin_to_the_top")
-                            : tr(k == 1 ? "curvegen.screen.rename" : "curvegen.screen.delete");
+                    int c = k == 2 && on
+                            ? 0xFFFF5566
+                            : k == 0 && saved.pinned ? 0xFFFFC04D : on ? 0xFFFFFFFF : 0xFFB8C0CA;
+                    PresetsScreen.drawArt(
+                            ctx,
+                            k == 0 ? PresetsScreen.PIN : k == 1 ? PresetsScreen.PENCIL : PresetsScreen.TRASH,
+                            ix,
+                            iy,
+                            c);
+                    if (on)
+                        tip = k == 0
+                                ? tr(saved.pinned ? "curvegen.screen.unpin" : "curvegen.screen.pin_to_the_top")
+                                : tr(k == 1 ? "curvegen.screen.rename" : "curvegen.screen.delete");
                 }
             } else {
                 if (pinned) PresetsScreen.drawArt(ctx, PresetsScreen.PIN, pinX, iy, 0xFFFFC04D);
@@ -340,7 +443,10 @@ public class PatternLibraryScreen extends Screen {
             }
             if (hov && tip == null) {
                 tip = saved == null ? tr("curvegen.patterns.unsaved_tip") : tip(p);
-                if (inUse) tip = tip == null ? tr("curvegen.patterns.in_use") : tr("curvegen.patterns.in_use") + '\n' + '\n' + tip;
+                if (inUse)
+                    tip = tip == null
+                            ? tr("curvegen.patterns.in_use")
+                            : tr("curvegen.patterns.in_use") + '\n' + '\n' + tip;
                 if (!clipped.equals(n)) tip = tip == null ? n : n + '\n' + '\n' + tip;
             }
         }
@@ -359,12 +465,15 @@ public class PatternLibraryScreen extends Screen {
         String shownName = TwoLines.clip(font, name, room);
         ctx.text(font, shownName, px0 + 6, py1 - infoH + 6, 0xFFFFFFFF, false);
         ctx.text(font, size, px0 + 6 + font.width(shownName), py1 - infoH + 6, MUTED, false);
-        if (tip == null && !shownName.equals(name) && mx >= px0 && mx < px1 && my >= py1 - infoH && my < py1) tip = name;
+        if (tip == null && !shownName.equals(name) && mx >= px0 && mx < px1 && my >= py1 - infoH && my < py1)
+            tip = name;
 
         int hx0 = x0 + 4, hx1 = edge - 4, hy = zoneTop(), hy1 = zoneBottom();
         {
             boolean can = Chroma.available();
-            String hint = dropProblem != null ? dropProblem : tr(can ? "curvegen.patterns.drop_hint" : "curvegen.patterns.drop_needs");
+            String hint = dropProblem != null
+                    ? dropProblem
+                    : tr(can ? "curvegen.patterns.drop_hint" : "curvegen.patterns.drop_needs");
             TwoLines two = TwoLines.of(font, hint, hx1 - hx0 - 12);
             List<String> lines = two.lines();
             ctx.fill(hx0, hy, hx1, hy1, 0x60000000);
@@ -374,7 +483,9 @@ public class PatternLibraryScreen extends Screen {
             for (int k = 0; k < lines.size(); k++)
                 ctx.text(font, lines.get(k), (hx0 + hx1 - font.width(lines.get(k))) / 2, ty + 10 * k, colour, false);
             if (mx >= hx0 && mx < hx1 && my >= hy && my < hy1) {
-                tip = dropProblem != null ? dropProblemTip : can ? tr("curvegen.patterns.drop_hint_tip") : tr("curvegen.paint.needs_chroma");
+                tip = dropProblem != null
+                        ? dropProblemTip
+                        : can ? tr("curvegen.patterns.drop_hint_tip") : tr("curvegen.paint.needs_chroma");
                 if (two.cut() && dropProblem == null) tip = hint + '\n' + '\n' + tip;
             }
         }
@@ -388,10 +499,20 @@ public class PatternLibraryScreen extends Screen {
         if (row < 0 || event.button() != InputConstants.MOUSE_BUTTON_LEFT) return false;
         Saved saved = savedAt(row);
         switch (iconAt(row, event.x(), event.y())) {
-            case 0 -> { PatternStore.togglePin(saved); refilter(); return true; }
-            case 1 -> { rename(saved); return true; }
-            case 2 -> { delete(saved); return true; }
-            default -> { }
+            case 0 -> {
+                PatternStore.togglePin(saved);
+                refilter();
+                return true;
+            }
+            case 1 -> {
+                rename(saved);
+                return true;
+            }
+            case 2 -> {
+                delete(saved);
+                return true;
+            }
+            default -> {}
         }
         boolean again = patternAt(row) == selected;
         select(row);
@@ -404,11 +525,20 @@ public class PatternLibraryScreen extends Screen {
     public boolean keyPressed(KeyEvent event) {
         int row = selectedRow();
         switch (event.key()) {
-            case InputConstants.KEY_UP -> { if (rows() > 0) select(Math.max(0, row - 1)); return true; }
-            case InputConstants.KEY_DOWN -> { if (rows() > 0) select(Math.min(rows() - 1, row + 1)); return true; }
-            default -> { }
+            case InputConstants.KEY_UP -> {
+                if (rows() > 0) select(Math.max(0, row - 1));
+                return true;
+            }
+            case InputConstants.KEY_DOWN -> {
+                if (rows() > 0) select(Math.min(rows() - 1, row + 1));
+                return true;
+            }
+            default -> {}
         }
-        if (MixChooserScreen.confirms(this, event)) { if (useButton.active) use(); return true; }
+        if (MixChooserScreen.confirms(this, event)) {
+            if (useButton.active) use();
+            return true;
+        }
         return super.keyPressed(event);
     }
 
@@ -423,18 +553,31 @@ public class PatternLibraryScreen extends Screen {
 
     @Override
     public void onFilesDrop(List<Path> files) {
-        if (!Chroma.available()) { problem("curvegen.patterns.drop_needs", null); return; }
-        if (files.size() != 1) { problem("curvegen.patterns.drop_one", null); return; }
+        if (!Chroma.available()) {
+            problem("curvegen.patterns.drop_needs", null);
+            return;
+        }
+        if (files.size() != 1) {
+            problem("curvegen.patterns.drop_one", null);
+            return;
+        }
         String file = files.getFirst().getFileName().toString();
         ImageFile.Result read = ImageFile.read(files.getFirst());
         if (read.image() == null) {
-            problem(read.problem() == ImageFile.Problem.TOO_LARGE ? "curvegen.patterns.drop_too_large" : "curvegen.patterns.drop_unreadable", file);
+            problem(
+                    read.problem() == ImageFile.Problem.TOO_LARGE
+                            ? "curvegen.patterns.drop_too_large"
+                            : "curvegen.patterns.drop_unreadable",
+                    file);
             return;
         }
         problem(null, null);
         String name = PatternStore.unique(defaultName(file));
         minecraft.gui.setScreen(new ImagePatternScreen(this, read.image(), name, p -> {
-            if (p == null) { problem("curvegen.patterns.drop_clear", file); return; }
+            if (p == null) {
+                problem("curvegen.patterns.drop_clear", file);
+                return;
+            }
             onPick.accept(p);
             minecraft.gui.setScreen(parent);
         }));
@@ -442,8 +585,14 @@ public class PatternLibraryScreen extends Screen {
 
     private static String defaultName(String file) {
         int dot = file.lastIndexOf('.');
-        String stem = (dot > 0 ? file.substring(0, dot) : file).replace('_', ' ').replace('-', ' ').replaceAll("\\s+", " ").trim();
-        return stem.isEmpty() ? tr("curvegen.image.default_name") : Character.toUpperCase(stem.charAt(0)) + stem.substring(1);
+        String stem = (dot > 0 ? file.substring(0, dot) : file)
+                .replace('_', ' ')
+                .replace('-', ' ')
+                .replaceAll("\\s+", " ")
+                .trim();
+        return stem.isEmpty()
+                ? tr("curvegen.image.default_name")
+                : Character.toUpperCase(stem.charAt(0)) + stem.substring(1);
     }
 
     private void problem(String key, String file) {
@@ -459,29 +608,46 @@ public class PatternLibraryScreen extends Screen {
     private void rename(Saved s) {
         selected = s.pattern;
         refreshActions();
-        minecraft.gui.setScreen(new NameDialogScreen(this, tr("curvegen.patterns.rename_title"), s.name(), name -> {
-            if (name.isBlank()) return new NameDialogScreen.Check(false, tr("curvegen.screen.rename"), tr("curvegen.capture.type_a_name"));
-            Saved other = PatternStore.find(name);
-            if (other != null && other != s) return new NameDialogScreen.Check(false, tr("curvegen.screen.rename"), tr("curvegen.patterns.name_used"));
-            return new NameDialogScreen.Check(true, tr("curvegen.screen.rename"), null);
-        }, name -> {
-            PatternStore.rename(s, name);
-            selected = s.pattern;
-            refilter();
-        }).requireChange());
+        minecraft.gui.setScreen(new NameDialogScreen(
+                        this,
+                        tr("curvegen.patterns.rename_title"),
+                        s.name(),
+                        name -> {
+                            if (name.isBlank())
+                                return new NameDialogScreen.Check(
+                                        false, tr("curvegen.screen.rename"), tr("curvegen.capture.type_a_name"));
+                            Saved other = PatternStore.find(name);
+                            if (other != null && other != s)
+                                return new NameDialogScreen.Check(
+                                        false, tr("curvegen.screen.rename"), tr("curvegen.patterns.name_used"));
+                            return new NameDialogScreen.Check(true, tr("curvegen.screen.rename"), null);
+                        },
+                        name -> {
+                            PatternStore.rename(s, name);
+                            selected = s.pattern;
+                            refilter();
+                        })
+                .requireChange());
     }
 
     private void delete(Saved s) {
         selected = s.pattern;
         refreshActions();
-        Component warning = Component.translatable(inUse(s.pattern) ? "curvegen.patterns.delete_body_in_use" : "curvegen.patterns.delete_body");
+        Component warning = Component.translatable(
+                inUse(s.pattern) ? "curvegen.patterns.delete_body_in_use" : "curvegen.patterns.delete_body");
         Component identity = Component.literal(s.name() + ", " + dims(s.pattern));
-        minecraft.gui.setScreen(new ConfirmDialogScreen(this, Component.translatable("curvegen.patterns.delete_title"), warning,
-                Component.translatable("curvegen.screen.delete"), () -> {
+        minecraft.gui.setScreen(new ConfirmDialogScreen(
+                this,
+                Component.translatable("curvegen.patterns.delete_title"),
+                warning,
+                Component.translatable("curvegen.screen.delete"),
+                () -> {
                     PatternStore.delete(s);
                     if (selected == s.pattern) selected = null;
                     refilter();
-                }, identity, (ctx, mx, my, x, y, w) -> drawIdentity(ctx, mx, my, s, x, y, w)));
+                },
+                identity,
+                (ctx, mx, my, x, y, w) -> drawIdentity(ctx, mx, my, s, x, y, w)));
     }
 
     private void drawIdentity(GuiGraphicsExtractor ctx, int mx, int my, Saved saved, int x, int y, int w) {
@@ -515,8 +681,12 @@ public class PatternLibraryScreen extends Screen {
     }
 
     @Override
-    public void onClose() { minecraft.gui.setScreen(parent); }
+    public void onClose() {
+        minecraft.gui.setScreen(parent);
+    }
 
     @Override
-    public boolean isPauseScreen() { return parent != null && parent.isPauseScreen(); }
+    public boolean isPauseScreen() {
+        return parent != null && parent.isPauseScreen();
+    }
 }

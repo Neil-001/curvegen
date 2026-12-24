@@ -16,10 +16,17 @@ public final class Pattern implements Palette {
         public static final Cell EMPTY = new Cell(null, -1);
         public static final Cell UNUSABLE = new Cell(null, -2);
 
-        public static Cell block(String state) { return new Cell(state, -1); }
-        public static Cell colour(int rgb) { return new Cell(null, rgb & 0xFFFFFF); }
+        public static Cell block(String state) {
+            return new Cell(state, -1);
+        }
 
-        public boolean empty() { return state == null && rgb < 0; }
+        public static Cell colour(int rgb) {
+            return new Cell(null, rgb & 0xFFFFFF);
+        }
+
+        public boolean empty() {
+            return state == null && rgb < 0;
+        }
 
         public String block() {
             if (state == null) return null;
@@ -37,9 +44,15 @@ public final class Pattern implements Palette {
             if (t.equals("-")) return EMPTY;
             if (t.equals("?")) return UNUSABLE;
             if (t.startsWith("#") && t.length() == 7) {
-                try { return colour(Integer.parseInt(t.substring(1), 16)); } catch (NumberFormatException _) { return null; }
+                try {
+                    return colour(Integer.parseInt(t.substring(1), 16));
+                } catch (NumberFormatException _) {
+                    return null;
+                }
             }
-            return t.matches("[a-z0-9_.\\-]+:[a-z0-9_./\\-]+(\\[[a-z0-9_]+=[a-z0-9_]+(,[a-z0-9_]+=[a-z0-9_]+)*])?") ? block(t) : null;
+            return t.matches("[a-z0-9_.\\-]+:[a-z0-9_./\\-]+(\\[[a-z0-9_]+=[a-z0-9_]+(,[a-z0-9_]+=[a-z0-9_]+)*])?")
+                    ? block(t)
+                    : null;
         }
     }
 
@@ -50,9 +63,15 @@ public final class Pattern implements Palette {
     private final int[] counts;
 
     public Pattern(String name, int width, int height, List<Cell> palette, int[] grid) {
-        if (width < 1 || height < 1 || width > MAX || height > MAX || grid.length != width * height || palette.isEmpty())
-            throw new IllegalArgumentException();
-        this.name = name; this.width = width; this.height = height;
+        if (width < 1
+                || height < 1
+                || width > MAX
+                || height > MAX
+                || grid.length != width * height
+                || palette.isEmpty()) throw new IllegalArgumentException();
+        this.name = name;
+        this.width = width;
+        this.height = height;
         this.palette = palette.toArray(new Cell[0]);
         cells = new short[grid.length];
         counts = new int[this.palette.length];
@@ -70,14 +89,31 @@ public final class Pattern implements Palette {
         int[] grid = new int[w * h];
         for (int r = 0; r < h; r++)
             for (int x = 0; x < w; x++)
-                grid[(h - 1 - r) * w + x] = index.computeIfAbsent(rowsTopFirst[r][x], c -> { palette.add(c); return palette.size() - 1; });
+                grid[(h - 1 - r) * w + x] = index.computeIfAbsent(rowsTopFirst[r][x], c -> {
+                    palette.add(c);
+                    return palette.size() - 1;
+                });
         return new Pattern(name, w, h, palette, grid);
     }
 
-    public int at(int x, int y) { return cells[y * width + x]; }
-    @Override public Cell cell(int index) { return palette[index]; }
-    @Override public int paletteSize() { return palette.length; }
-    @Override public int count(int index) { return counts[index]; }
+    public int at(int x, int y) {
+        return cells[y * width + x];
+    }
+
+    @Override
+    public Cell cell(int index) {
+        return palette[index];
+    }
+
+    @Override
+    public int paletteSize() {
+        return palette.length;
+    }
+
+    @Override
+    public int count(int index) {
+        return counts[index];
+    }
 
     public boolean colourOnly() {
         boolean any = false;
@@ -121,7 +157,8 @@ public final class Pattern implements Palette {
     public static Pattern decode(Map<String, String> d) {
         if (d == null) return null;
         try {
-            int w = Integer.parseInt(d.get("width").trim()), h = Integer.parseInt(d.get("height").trim());
+            int w = Integer.parseInt(d.get("width").trim()),
+                    h = Integer.parseInt(d.get("height").trim());
             if (w < 1 || h < 1 || w > MAX || h > MAX) return null;
             List<Cell> palette = new ArrayList<>();
             for (String t : d.get("palette").trim().split(" +")) {
@@ -146,10 +183,16 @@ public final class Pattern implements Palette {
 
     @Override
     public boolean equals(Object o) {
-        return o instanceof Pattern p && p.width == width && p.height == height && p.name.equals(name)
-                && Arrays.equals(p.palette, palette) && Arrays.equals(p.cells, cells);
+        return o instanceof Pattern p
+                && p.width == width
+                && p.height == height
+                && p.name.equals(name)
+                && Arrays.equals(p.palette, palette)
+                && Arrays.equals(p.cells, cells);
     }
 
     @Override
-    public int hashCode() { return (name.hashCode() * 31 + Arrays.hashCode(palette)) * 31 + Arrays.hashCode(cells); }
+    public int hashCode() {
+        return (name.hashCode() * 31 + Arrays.hashCode(palette)) * 31 + Arrays.hashCode(cells);
+    }
 }

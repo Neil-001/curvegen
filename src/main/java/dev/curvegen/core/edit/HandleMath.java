@@ -7,11 +7,13 @@ public final class HandleMath {
 
     private static final double PARALLEL = 0.02;
 
-    public static double dot(double[] a, double[] b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+    public static double dot(double[] a, double[] b) {
+        return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    }
 
     public static double[] normalize(double[] v) {
         double l = Math.sqrt(dot(v, v));
-        return l == 0 ? new double[]{0, 0, 1} : new double[]{v[0] / l, v[1] / l, v[2] / l};
+        return l == 0 ? new double[] {0, 0, 1} : new double[] {v[0] / l, v[1] / l, v[2] / l};
     }
 
     public static double alongAxis(double[] origin, double[] dir, double[] p, int axis) {
@@ -46,10 +48,13 @@ public final class HandleMath {
         double[] w = {p[0] - origin[0], p[1] - origin[1], p[2] - origin[2]};
         double s = Math.max(0, dot(d, w));
         double ex = w[0] - d[0] * s, ey = w[1] - d[1] * s, ez = w[2] - d[2] * s;
-        return new double[]{Math.sqrt(ex * ex + ey * ey + ez * ez), s};
+        return new double[] {Math.sqrt(ex * ex + ey * ey + ez * ez), s};
     }
 
-    public static double scaled(double size, double distance) { return size * Math.max(1, distance / NEAR); }
+    public static double scaled(double size, double distance) {
+        return size * Math.max(1, distance / NEAR);
+    }
+
     public static final double NEAR = 6;
 
     public static int pick(double[] origin, double[] dir, List<double[]> handles, double radius) {
@@ -61,14 +66,19 @@ public final class HandleMath {
             double allowed = scaled(radius, r[1]);
             if (r[0] > allowed) continue;
             double score = r[0] / allowed + r[1] * 1e-3;
-            if (score < bestScore) { bestScore = score; best = k; }
+            if (score < bestScore) {
+                bestScore = score;
+                best = k;
+            }
         }
         return best;
     }
 
     public static final double DIMMED = 0.3;
 
-    public static int dimmed(int argb) { return (int) Math.round((argb >>> 24) * DIMMED) << 24 | argb & 0xFFFFFF; }
+    public static int dimmed(int argb) {
+        return (int) Math.round((argb >>> 24) * DIMMED) << 24 | argb & 0xFFFFFF;
+    }
 
     public static double[] nearestOnSegments(double[] origin, double[] dir, double[] segs) {
         double[] d = normalize(dir), best = null;
@@ -85,7 +95,7 @@ public final class HandleMath {
             double px = segs[k] + ux * t, py = segs[k + 1] + uy * t, pz = segs[k + 2] + uz * t;
             double ex = px - origin[0] - d[0] * s, ey = py - origin[1] - d[1] * s, ez = pz - origin[2] - d[2] * s;
             double dist = Math.sqrt(ex * ex + ey * ey + ez * ez);
-            if (best == null || dist < best[3]) best = new double[]{px, py, pz, dist, s, segment};
+            if (best == null || dist < best[3]) best = new double[] {px, py, pz, dist, s, segment};
         }
         return best;
     }

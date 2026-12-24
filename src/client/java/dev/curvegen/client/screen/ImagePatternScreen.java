@@ -32,19 +32,45 @@ class ImagePatternScreen extends ControlScreen {
 
     ImagePatternScreen(PatternLibraryScreen parent, ImageFile image, String name, Consumer<Pattern> onSaved) {
         super(Component.translatable("curvegen.image.title"));
-        this.parent = parent; this.image = image; this.initialName = name; this.onSaved = onSaved;
+        this.parent = parent;
+        this.image = image;
+        this.initialName = name;
+        this.onSaved = onSaved;
         maxWidth = ImagePattern.maxWidth(image.width, image.height);
         cells = Math.min(maxWidth, Math.min(image.width, 64));
     }
 
-    private int w() { return Math.min(W, width - 12); }
-    private int x0() { return (width - w()) / 2; }
-    private int previewH() { return Math.max(1, PREVIEW * image.height / Math.max(image.width, image.height)); }
-    private int h() { return Math.max(180, 76 + previewH()); }
-    private int y0() { return (height - h()) / 2; }
-    private int top() { return y0() + NameDialogScreen.HEADER + 8; }
-    private int colX() { return x0() + 20 + PREVIEW; }
-    private int colW() { return w() - 30 - PREVIEW; }
+    private int w() {
+        return Math.min(W, width - 12);
+    }
+
+    private int x0() {
+        return (width - w()) / 2;
+    }
+
+    private int previewH() {
+        return Math.max(1, PREVIEW * image.height / Math.max(image.width, image.height));
+    }
+
+    private int h() {
+        return Math.max(180, 76 + previewH());
+    }
+
+    private int y0() {
+        return (height - h()) / 2;
+    }
+
+    private int top() {
+        return y0() + NameDialogScreen.HEADER + 8;
+    }
+
+    private int colX() {
+        return x0() + 20 + PREVIEW;
+    }
+
+    private int colW() {
+        return w() - 30 - PREVIEW;
+    }
 
     @Override
     protected void init() {
@@ -60,31 +86,64 @@ class ImagePatternScreen extends ControlScreen {
         addRenderableWidget(name);
 
         int fw = 56;
-        widthField = spin(x + colW() - fw, y + 26, fw, 20, String.valueOf(cells), v -> {
-            try { cells = Integer.parseInt(v.trim()); } catch (NumberFormatException _) { cells = -1; }
-            refresh();
-        }, () -> cells, 1, 1, maxWidth, () -> true, true);
+        widthField = spin(
+                x + colW() - fw,
+                y + 26,
+                fw,
+                20,
+                String.valueOf(cells),
+                v -> {
+                    try {
+                        cells = Integer.parseInt(v.trim());
+                    } catch (NumberFormatException _) {
+                        cells = -1;
+                    }
+                    refresh();
+                },
+                () -> cells,
+                1,
+                1,
+                maxWidth,
+                () -> true,
+                true);
         fieldTip(widthField, Tooltip.create(Component.translatable("curvegen.image.width_tip", maxWidth, Pattern.MAX)));
 
         int pad = NameDialogScreen.PAD, by = y0() + h() - 20 - pad, bw = (w() - 2 * pad - 6) / 2, bx = x0() + pad;
-        save = new AccentButton(bx, by, bw, Component.translatable("curvegen.screen.save"), AccentButton.PRIMARY, this::submit);
+        save = new AccentButton(
+                bx, by, bw, Component.translatable("curvegen.screen.save"), AccentButton.PRIMARY, this::submit);
         addRenderableWidget(save);
-        addRenderableWidget(new AccentButton(bx + bw + 6, by, bw, Component.translatable("curvegen.screen.cancel"), AccentButton.SECONDARY, this::onClose));
+        addRenderableWidget(new AccentButton(
+                bx + bw + 6,
+                by,
+                bw,
+                Component.translatable("curvegen.screen.cancel"),
+                AccentButton.SECONDARY,
+                this::onClose));
         refresh();
     }
 
     @Override
-    protected void setInitialFocus() { setInitialFocus(name); }
+    protected void setInitialFocus() {
+        setInitialFocus(name);
+    }
 
-    private boolean widthOk() { return cells >= 1 && cells <= maxWidth; }
+    private boolean widthOk() {
+        return cells >= 1 && cells <= maxWidth;
+    }
 
     private void refresh() {
         String n = name.getValue().trim();
         boolean taken = !n.isEmpty() && PatternStore.find(n) != null;
-        note = n.isEmpty() ? tr("curvegen.capture.type_a_name") : !widthOk() ? tr("curvegen.image.width_range", maxWidth)
-                : taken ? tr("curvegen.capture.name_taken") : null;
+        note = n.isEmpty()
+                ? tr("curvegen.capture.type_a_name")
+                : !widthOk()
+                        ? tr("curvegen.image.width_range", maxWidth)
+                        : taken ? tr("curvegen.capture.name_taken") : null;
         noteOk = taken && widthOk();
-        if (widthOk() && cells != previewCells) { preview = image.pattern(initialName, cells); previewCells = cells; }
+        if (widthOk() && cells != previewCells) {
+            preview = image.pattern(initialName, cells);
+            previewCells = cells;
+        }
         save.active = !n.isEmpty() && widthOk();
         save.setTooltip(save.active ? null : Tooltip.create(Component.literal(note)));
         save.setMessage(Component.translatable(taken ? "curvegen.capture.replace" : "curvegen.screen.save"));
@@ -99,7 +158,13 @@ class ImagePatternScreen extends ControlScreen {
         for (int r = 0; r < p.height; r++)
             for (int c = 0; c < p.width; c++) {
                 int argb = colour[p.at(c, p.height - 1 - r)];
-                if (argb != 0) ctx.fill(ox + c * dw / p.width, oy + r * dh / p.height, ox + (c + 1) * dw / p.width, oy + (r + 1) * dh / p.height, argb);
+                if (argb != 0)
+                    ctx.fill(
+                            ox + c * dw / p.width,
+                            oy + r * dh / p.height,
+                            ox + (c + 1) * dw / p.width,
+                            oy + (r + 1) * dh / p.height,
+                            argb);
             }
     }
 
@@ -119,14 +184,18 @@ class ImagePatternScreen extends ControlScreen {
     @Override
     public boolean keyPressed(KeyEvent event) {
         if (held.repeat(event) && event.isSelection()) return true;
-        if (MixChooserScreen.confirms(this, event)) { submit(); return true; }
+        if (MixChooserScreen.confirms(this, event)) {
+            submit();
+            return true;
+        }
         return super.keyPressed(event);
     }
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor ctx, int mx, int my, float delta) {
         int x = x0(), y = top(), cx = colX();
-        NameDialogScreen.frame(ctx, mx, my, delta, parent, font, width, height, x, y0(), w(), h(), title, NameDialogScreen.BAND);
+        NameDialogScreen.frame(
+                ctx, mx, my, delta, parent, font, width, height, x, y0(), w(), h(), title, NameDialogScreen.BAND);
         int px = x + 10, py = y + 10;
         ctx.text(font, tr("curvegen.screen.preview"), px, y, PatternLibraryScreen.MUTED, false);
         int n = Math.max(image.width, image.height), dw = Math.max(1, PREVIEW * image.width / n), dh = previewH();
@@ -136,16 +205,28 @@ class ImagePatternScreen extends ControlScreen {
         if (widthOk() && preview != null) drawFitted(ctx, preview, fx, fy, dw, dh);
         ctx.text(font, tr("curvegen.screen.name"), cx, y, PatternLibraryScreen.MUTED, false);
         int fieldX = widthField.getX();
-        String tip = line(ctx, tr("curvegen.image.width"), cx, y + 42, fieldX - cx - 6, PatternLibraryScreen.TEXT, mx, my);
+        String tip =
+                line(ctx, tr("curvegen.image.width"), cx, y + 42, fieldX - cx - 6, PatternLibraryScreen.TEXT, mx, my);
         if (widthOk()) {
             String size = tr("curvegen.image.size", cells, ImagePattern.heightFor(image.width, image.height, cells));
             tip = first(tip, line(ctx, size, cx, y + 66, colW(), PatternLibraryScreen.MUTED, mx, my));
         }
-        tip = first(tip, line(ctx, tr("curvegen.image.source", image.width, image.height), cx, y + 78, colW(), PatternLibraryScreen.MUTED, mx, my));
+        tip = first(
+                tip,
+                line(
+                        ctx,
+                        tr("curvegen.image.source", image.width, image.height),
+                        cx,
+                        y + 78,
+                        colW(),
+                        PatternLibraryScreen.MUTED,
+                        mx,
+                        my));
         String shown = note != null ? note : tr("curvegen.image.hint");
         TwoLines two = TwoLines.of(font, shown, colW());
         int colour = note == null ? PatternLibraryScreen.MUTED : noteOk ? 0xFFE0C07A : PatternLibraryScreen.ERROR;
-        for (int k = 0; k < two.lines().size(); k++) ctx.text(font, two.lines().get(k), cx, y + 92 + 10 * k, colour, false);
+        for (int k = 0; k < two.lines().size(); k++)
+            ctx.text(font, two.lines().get(k), cx, y + 92 + 10 * k, colour, false);
         if (two.cut() && mx >= cx && mx < cx + colW() && my >= y + 91 && my < y + 112) tip = first(tip, shown);
         super.extractRenderState(ctx, mx, my, delta);
         if (tip != null) ctx.setTooltipForNextFrame(font.split(Component.literal(tip), 220), mx, my);
@@ -157,10 +238,12 @@ class ImagePatternScreen extends ControlScreen {
         return !shown.equals(text) && mx >= x && mx < x + w && my >= y - 1 && my < y + 9 ? text : null;
     }
 
-    private static String first(String a, String b) { return a != null ? a : b; }
+    private static String first(String a, String b) {
+        return a != null ? a : b;
+    }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor ctx, int mx, int my, float delta) { }
+    public void extractBackground(GuiGraphicsExtractor ctx, int mx, int my, float delta) {}
 
     @Override
     public void removed() {
@@ -169,8 +252,12 @@ class ImagePatternScreen extends ControlScreen {
     }
 
     @Override
-    public void onClose() { minecraft.gui.setScreen(parent); }
+    public void onClose() {
+        minecraft.gui.setScreen(parent);
+    }
 
     @Override
-    public boolean isPauseScreen() { return parent.isPauseScreen(); }
+    public boolean isPauseScreen() {
+        return parent.isPauseScreen();
+    }
 }

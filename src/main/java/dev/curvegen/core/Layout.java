@@ -11,8 +11,10 @@ public record Layout(List<Cell> cells, List<Cell> carve, int width, int height) 
         for (int j = 0; j < r.ny(); j++)
             for (int i = 0; i < r.nx(); i++)
                 if (r.at(i, j) != Pieces.EMPTY) {
-                    i0 = Math.min(i0, i); i1 = Math.max(i1, i);
-                    j0 = Math.min(j0, j); j1 = Math.max(j1, j);
+                    i0 = Math.min(i0, i);
+                    i1 = Math.max(i1, i);
+                    j0 = Math.min(j0, j);
+                    j1 = Math.max(j1, j);
                 }
         List<Cell> cells = new ArrayList<>(), carve = new ArrayList<>();
         if (i1 < 0) return new Layout(cells, carve, 0, 0);
@@ -20,11 +22,16 @@ public record Layout(List<Cell> cells, List<Cell> carve, int width, int height) 
         for (int j = 0; j < r.ny(); j++)
             for (int i = 0; i < r.nx(); i++) {
                 int p = r.at(i, j);
-                if (p != Pieces.EMPTY) cells.add(new Cell(i - i0, j - j0, p, j + 1 < r.ny() ? r.at(i, j + 1) : Pieces.EMPTY, j * r.nx() + i));
-                else if (cv != null && cv[j * r.nx() + i]) carve.add(new Cell(i - i0, j - j0, Pieces.EMPTY, Pieces.EMPTY, j * r.nx() + i));
+                if (p != Pieces.EMPTY)
+                    cells.add(new Cell(
+                            i - i0, j - j0, p, j + 1 < r.ny() ? r.at(i, j + 1) : Pieces.EMPTY, j * r.nx() + i));
+                else if (cv != null && cv[j * r.nx() + i])
+                    carve.add(new Cell(i - i0, j - j0, Pieces.EMPTY, Pieces.EMPTY, j * r.nx() + i));
             }
         return new Layout(cells, carve, i1 - i0 + 1, j1 - j0 + 1);
     }
 
-    public boolean isEmpty() { return cells.isEmpty(); }
+    public boolean isEmpty() {
+        return cells.isEmpty();
+    }
 }

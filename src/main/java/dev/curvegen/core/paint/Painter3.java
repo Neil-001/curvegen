@@ -37,7 +37,11 @@ public final class Painter3 {
             if (piece == Pieces3.AIR) continue;
             Family f = Pieces3.FAMILY[piece];
             int cell = tiling.sample(w.u[k], w.v[k]);
-            if (holes != null && holes[cell]) { slots[k++] = Painted.OPEN; open++; continue; }
+            if (holes != null && holes[cell]) {
+                slots[k++] = Painted.OPEN;
+                open++;
+                continue;
+            }
             int pick = ladder.pick(cell, f), e = -1;
             if (pick >= 0) {
                 Integer known = entries.get(pick);
@@ -63,14 +67,18 @@ public final class Painter3 {
         return new Painted(slots, 1, List.copyOf(names), quarters, why, counts, open, null);
     }
 
-    public static Painted mix(Solver3.Result r, Shape3 own, Orient o, Paint paint, boolean fullConnects, Catalog catalog) {
+    public static Painted mix(
+            Solver3.Result r, Shape3 own, Orient o, Paint paint, boolean fullConnects, Catalog catalog) {
         if (!paint.on()) return null;
         Ladder ladder = new Ladder(catalog, paint.mix, paint.oneMaterial(), fullConnects, used(r.counts()));
         MixLayout layout = new MixLayout(paint.mix, paint.arrange, paint.patch, paint.seed);
         int nx = r.nx(), ny = r.ny(), nz = r.nz(), pad = own.pad();
         int[] axis = new int[3], size = {own.nx(), own.ny(), own.nz()};
         boolean[] back = new boolean[3];
-        for (int a = 0; a < 3; a++) { axis[a] = Orient.worldAxis(o.dir(a)); back[a] = Orient.sign(o.dir(a)) < 0; }
+        for (int a = 0; a < 3; a++) {
+            axis[a] = Orient.worldAxis(o.dir(a));
+            back[a] = Orient.sign(o.dir(a)) < 0;
+        }
         short[] grid = r.grid();
         int blocks = 0;
         for (short c : grid) if (c != Pieces3.AIR) blocks++;
@@ -83,7 +91,9 @@ public final class Painter3 {
                     int piece = grid[c];
                     if (piece == Pieces3.AIR) continue;
                     Family f = Pieces3.FAMILY[piece];
-                    world[0] = x; world[1] = y; world[2] = z;
+                    world[0] = x;
+                    world[1] = y;
+                    world[2] = z;
                     for (int a = 0; a < 3; a++) at[a] = (back[a] ? size[a] - 1 - world[axis[a]] : world[axis[a]]) - pad;
                     int cell = layout.at(at[0], at[1], at[2]);
                     slots[k++] = ladder.pick(cell, f);
@@ -96,7 +106,8 @@ public final class Painter3 {
         return new Painted(slots, 1, List.copyOf(ladder.blocks()), new int[n], why, counts);
     }
 
-    public static Painted gradient(Solver3.Result r, Shape3 own, Orient o, Wrap3 w, Paint paint, boolean fullConnects, Catalog catalog) {
+    public static Painted gradient(
+            Solver3.Result r, Shape3 own, Orient o, Wrap3 w, Paint paint, boolean fullConnects, Catalog catalog) {
         if (!paint.on()) return null;
         Gradient g = paint.gradient;
         Ladder ladder = new Ladder(catalog, g, paint.oneMaterial(), fullConnects, used(r.counts()));
@@ -105,22 +116,29 @@ public final class Painter3 {
         int nx = r.nx(), ny = r.ny(), nz = r.nz(), pad = own.pad();
         int[] axis = new int[3], size = {own.nx(), own.ny(), own.nz()};
         boolean[] back = new boolean[3];
-        for (int a = 0; a < 3; a++) { axis[a] = Orient.worldAxis(o.dir(a)); back[a] = Orient.sign(o.dir(a)) < 0; }
+        for (int a = 0; a < 3; a++) {
+            axis[a] = Orient.worldAxis(o.dir(a));
+            back[a] = Orient.sign(o.dir(a)) < 0;
+        }
         short[] grid = r.grid();
         int blocks = 0;
         for (short c : grid) if (c != Pieces3.AIR) blocks++;
         int[] own3 = new int[blocks * 3];
-        int[] lo = {Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE}, hi = {Integer.MIN_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE};
+        int[] lo = {Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE},
+                hi = {Integer.MIN_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE};
         int[] world = new int[3];
         for (int y = 0, c = 0, k = 0; y < ny; y++)
             for (int z = 0; z < nz; z++)
                 for (int x = 0; x < nx; x++, c++) {
                     if (grid[c] == Pieces3.AIR) continue;
-                    world[0] = x; world[1] = y; world[2] = z;
+                    world[0] = x;
+                    world[1] = y;
+                    world[2] = z;
                     for (int a = 0; a < 3; a++) {
                         int at = (back[a] ? size[a] - 1 - world[axis[a]] : world[axis[a]]) - pad;
                         own3[k * 3 + a] = at;
-                        lo[a] = Math.min(lo[a], at); hi[a] = Math.max(hi[a], at);
+                        lo[a] = Math.min(lo[a], at);
+                        hi[a] = Math.max(hi[a], at);
                     }
                     k++;
                 }
@@ -133,7 +151,8 @@ public final class Painter3 {
             extent = 0;
             for (int k = 0; k < blocks; k++) extent = Math.max(extent, out(own3, k, mid) + .5);
         }
-        GradientLayout layout = new GradientLayout(g.paletteSize(), extent, paint.reverse, paint.edges == Paint.Edges.RAGGED);
+        GradientLayout layout =
+                new GradientLayout(g.paletteSize(), extent, paint.reverse, paint.edges == Paint.Edges.RAGGED);
         int[] slots = new int[blocks];
         long[][] why = new long[Family.values().length][Why.values().length];
         for (int c = 0, k = 0; c < grid.length; c++) {
