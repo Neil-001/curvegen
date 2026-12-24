@@ -30,20 +30,21 @@ public class SettingsScreen extends ControlScreen {
     private static String defaults;
 
     private final Screen parent;
+
     private record Label(int x, int y, int w, String text, String tip) {}
+
     private record Card(int x, int y, int h, String heading) {}
+
     private final List<Label> labels = new ArrayList<>();
     private final List<Card> cards = new ArrayList<>();
+
     private record NumberField(EditBox field, double min, double max, boolean integer) {
         boolean unapplied() {
-            try {
-                double d = Double.parseDouble(field.getValue().trim());
-                return !Double.isFinite(d) || d < min || d > max || integer && d != Math.rint(d);
-            } catch (NumberFormatException ignored) {
-                return true;
-            }
+            double d = parseNumber(field.getValue());
+            return !Double.isFinite(d) || d < min || d > max || integer && d != Math.rint(d);
         }
     }
+
     private final List<NumberField> numbers = new ArrayList<>();
     private int colW, controlW, rowX, rowY, top;
     private Button reset;
@@ -53,7 +54,9 @@ public class SettingsScreen extends ControlScreen {
         this.parent = parent;
     }
 
-    private static int cardH(int rows) { return HEAD + rows * ROW + INSET - 2; }
+    private static int cardH(int rows) {
+        return HEAD + rows * ROW + INSET - 2;
+    }
 
     @Override
     protected void init() {
@@ -67,8 +70,10 @@ public class SettingsScreen extends ControlScreen {
         numbers.clear();
         cards.clear();
         colW = Math.min(220, (width - 2 * M - GAP) / 2);
-        Function<Boolean, Component> opens = v -> Component.translatable(v ? "curvegen.screen.as_a_toggle" : "curvegen.screen.while_held");
-        Function<Boolean, Component> ring = v -> Component.translatable(v ? "curvegen.screen.round" : "curvegen.screen.stretched");
+        Function<Boolean, Component> opens =
+                v -> Component.translatable(v ? "curvegen.screen.as_a_toggle" : "curvegen.screen.while_held");
+        Function<Boolean, Component> ring =
+                v -> Component.translatable(v ? "curvegen.screen.round" : "curvegen.screen.stretched");
         Component edit = Component.translatable("curvegen.screen.edit_order");
         controlW = Math.max(72, font.width(edit) + 8);
         for (boolean v : List.of(false, true)) {
@@ -81,51 +86,130 @@ public class SettingsScreen extends ControlScreen {
         top = Math.max(24, 24 + (height - 30 - FOOTER - colH) / 2);
 
         card(left, top, 4, tr("curvegen.screen.settings_hologram"));
-        number(tr("curvegen.screen.handle_size_blocks"), tr("curvegen.screen.size_of_the_handles_you_drag_in_the_world"),
-                () -> ModSettings.handleSize, v -> ModSettings.handleSize = v, 0.05, ModSettings.HANDLE_MIN, ModSettings.HANDLE_MAX, 1, false);
-        number(tr("curvegen.screen.pick_radius_blocks"), tr("curvegen.screen.how_close_to_a_handle_you_must_look_to"),
-                () -> ModSettings.pickRadius, v -> ModSettings.pickRadius = v, 0.05, ModSettings.PICK_MIN, ModSettings.PICK_MAX, 1, false);
-        number(tr("curvegen.screen.hologram_opacity"), tr("curvegen.screen.lower_values_make_the_hologram_more_see_through"),
-                () -> ModSettings.hologramOpacity, v -> ModSettings.hologramOpacity = v, 5, 10, 100, 100, true);
-        number(tr("curvegen.screen.hologram_block_limit"), tr("curvegen.screen.shapes_with_more_blocks_than_this_show_only_their"),
-                () -> ModSettings.hologramBlockLimit, v -> ModSettings.hologramBlockLimit = (int) v, 5000, 0, ModSettings.BLOCK_LIMIT_MAX, 1, true);
+        number(
+                tr("curvegen.screen.handle_size_blocks"),
+                tr("curvegen.screen.size_of_the_handles_you_drag_in_the_world"),
+                () -> ModSettings.handleSize,
+                v -> ModSettings.handleSize = v,
+                0.05,
+                ModSettings.HANDLE_MIN,
+                ModSettings.HANDLE_MAX,
+                1,
+                false);
+        number(
+                tr("curvegen.screen.pick_radius_blocks"),
+                tr("curvegen.screen.how_close_to_a_handle_you_must_look_to"),
+                () -> ModSettings.pickRadius,
+                v -> ModSettings.pickRadius = v,
+                0.05,
+                ModSettings.PICK_MIN,
+                ModSettings.PICK_MAX,
+                1,
+                false);
+        number(
+                tr("curvegen.screen.hologram_opacity"),
+                tr("curvegen.screen.lower_values_make_the_hologram_more_see_through"),
+                () -> ModSettings.hologramOpacity,
+                v -> ModSettings.hologramOpacity = v,
+                5,
+                10,
+                100,
+                100,
+                true);
+        number(
+                tr("curvegen.screen.hologram_block_limit"),
+                tr("curvegen.screen.shapes_with_more_blocks_than_this_show_only_their"),
+                () -> ModSettings.hologramBlockLimit,
+                v -> ModSettings.hologramBlockLimit = (int) v,
+                5000,
+                0,
+                ModSettings.BLOCK_LIMIT_MAX,
+                1,
+                true);
 
         card(left, top + cardH(4) + GROUP_GAP, 2, tr("curvegen.screen.settings_on_screen_info"));
-        toggle(tr("curvegen.screen.key_hints"), tr("curvegen.screen.lists_a_shape_s_keys_on_screen_while_you"),
-                ModSettings.showKeyHints, v -> ModSettings.showKeyHints = v);
-        toggle(tr("curvegen.screen.shape_info"), tr("curvegen.screen.shows_a_shape_s_kind_size_and_block_counts"),
-                ModSettings.showShapeInfo, v -> ModSettings.showShapeInfo = v);
+        toggle(
+                tr("curvegen.screen.key_hints"),
+                tr("curvegen.screen.lists_a_shape_s_keys_on_screen_while_you"),
+                ModSettings.showKeyHints,
+                v -> ModSettings.showKeyHints = v);
+        toggle(
+                tr("curvegen.screen.shape_info"),
+                tr("curvegen.screen.shows_a_shape_s_kind_size_and_block_counts"),
+                ModSettings.showShapeInfo,
+                v -> ModSettings.showShapeInfo = v);
 
         card(right, top, 3, tr("curvegen.screen.settings_editing"));
-        number(tr("curvegen.screen.hold_time_seconds"), tr("curvegen.screen.how_long_to_hold_a_move_key_before_the"),
-                () -> ModSettings.holdSeconds, v -> ModSettings.holdSeconds = v, 0.5, ModSettings.HOLD_MIN, ModSettings.HOLD_MAX, 1, false);
-        number(tr("curvegen.screen.bar_delay_seconds"), tr("curvegen.screen.how_long_to_hold_a_move_key_before_its"),
-                () -> ModSettings.barDelaySeconds, v -> ModSettings.barDelaySeconds = v, 0.1, 0, ModSettings.BAR_DELAY_MAX, 1, false);
-        toggle(tr("curvegen.screen.invert_drag_scroll"), tr("curvegen.screen.reverses_which_way_scrolling_moves_a_handle_while_you"),
-                ModSettings.invertDragScroll, v -> ModSettings.invertDragScroll = v);
+        number(
+                tr("curvegen.screen.hold_time_seconds"),
+                tr("curvegen.screen.how_long_to_hold_a_move_key_before_the"),
+                () -> ModSettings.holdSeconds,
+                v -> ModSettings.holdSeconds = v,
+                0.5,
+                ModSettings.HOLD_MIN,
+                ModSettings.HOLD_MAX,
+                1,
+                false);
+        number(
+                tr("curvegen.screen.bar_delay_seconds"),
+                tr("curvegen.screen.how_long_to_hold_a_move_key_before_its"),
+                () -> ModSettings.barDelaySeconds,
+                v -> ModSettings.barDelaySeconds = v,
+                0.1,
+                0,
+                ModSettings.BAR_DELAY_MAX,
+                1,
+                false);
+        toggle(
+                tr("curvegen.screen.invert_drag_scroll"),
+                tr("curvegen.screen.reverses_which_way_scrolling_moves_a_handle_while_you"),
+                ModSettings.invertDragScroll,
+                v -> ModSettings.invertDragScroll = v);
 
         card(right, top + cardH(3) + GROUP_GAP, 3, tr("curvegen.screen.radial_menu"));
-        choice(tr("curvegen.screen.menu_opens"), tr("curvegen.screen.hold_the_menu_stays_open_while_you_hold_its"), List.of(false, true),
-                ModSettings.radialToggle, opens, v -> ModSettings.radialToggle = v);
-        choice(tr("curvegen.screen.ring_shape"), tr("curvegen.screen.stretched_the_ring_in_the_middle_of_the_radial"), List.of(false, true),
-                ModSettings.radialRound, ring, v -> ModSettings.radialRound = v);
-        String orderTip = tr(ModSettings.radialOrder.isEmpty()
-                ? "curvegen.screen.the_wedges_are_in_their_default_order" : "curvegen.screen.the_wedges_are_in_a_custom_order");
-        Button order = Button.builder(edit,
-                unused -> minecraft.setScreen(new WedgeOrderScreen(this))).bounds(controlX(), rowY, controlW, 20).build();
+        choice(
+                tr("curvegen.screen.menu_opens"),
+                tr("curvegen.screen.hold_the_menu_stays_open_while_you_hold_its"),
+                List.of(false, true),
+                ModSettings.radialToggle,
+                opens,
+                v -> ModSettings.radialToggle = v);
+        choice(
+                tr("curvegen.screen.ring_shape"),
+                tr("curvegen.screen.stretched_the_ring_in_the_middle_of_the_radial"),
+                List.of(false, true),
+                ModSettings.radialRound,
+                ring,
+                v -> ModSettings.radialRound = v);
+        String orderTip = tr(
+                ModSettings.radialOrder.isEmpty()
+                        ? "curvegen.screen.the_wedges_are_in_their_default_order"
+                        : "curvegen.screen.the_wedges_are_in_a_custom_order");
+        Button order = Button.builder(edit, unused -> minecraft.setScreen(new WedgeOrderScreen(this)))
+                .bounds(controlX(), rowY, controlW, 20)
+                .build();
         row(tr("curvegen.screen.wedge_order"), orderTip, order);
 
         int by = top + colH + FOOTER - 20, pad = 16, end = right + colW;
-        int keysW = tw(tr("curvegen.screen.key_bindings")) + pad, resetW = tw(tr("curvegen.screen.reset_to_defaults")) + pad, doneW = tw(tr("curvegen.screen.done")) + pad + 8;
-        Button keys = Button.builder(Component.translatable("curvegen.screen.key_bindings"), unused -> openKeys()).bounds(left, by, keysW, 20).build();
-        keys.setTooltip(Tooltip.create(Component.translatable("curvegen.screen.opens_minecraft_s_controls_at_curve_generator")));
+        int keysW = tw(tr("curvegen.screen.key_bindings")) + pad,
+                resetW = tw(tr("curvegen.screen.reset_to_defaults")) + pad,
+                doneW = tw(tr("curvegen.screen.done")) + pad + 8;
+        Button keys = Button.builder(Component.translatable("curvegen.screen.key_bindings"), unused -> openKeys())
+                .bounds(left, by, keysW, 20)
+                .build();
+        keys.setTooltip(Tooltip.create(
+                Component.translatable("curvegen.screen.opens_minecraft_s_controls_at_curve_generator")));
         addRenderableWidget(keys);
         reset = Button.builder(Component.translatable("curvegen.screen.reset_to_defaults"), unused -> {
-            ModSettings.reset();
-            rebuildWidgets();
-        }).bounds(end - doneW - 4 - resetW, by, resetW, 20).build();
+                    ModSettings.reset();
+                    rebuildWidgets();
+                })
+                .bounds(end - doneW - 4 - resetW, by, resetW, 20)
+                .build();
         addRenderableWidget(reset);
-        addRenderableWidget(Button.builder(Component.translatable("curvegen.screen.done"), unused -> onClose()).bounds(end - doneW, by, doneW, 20).build());
+        addRenderableWidget(Button.builder(Component.translatable("curvegen.screen.done"), unused -> onClose())
+                .bounds(end - doneW, by, doneW, 20)
+                .build());
     }
 
     private void card(int x, int y, int rows, String heading) {
@@ -134,7 +218,9 @@ public class SettingsScreen extends ControlScreen {
         rowY = y + HEAD;
     }
 
-    private int controlX() { return rowX + colW - INSET - controlW; }
+    private int controlX() {
+        return rowX + colW - INSET - controlW;
+    }
 
     private void row(String label, String tip, AbstractWidget control) {
         control.setTooltip(Tooltip.create(Component.literal(tip)));
@@ -147,16 +233,35 @@ public class SettingsScreen extends ControlScreen {
         rowY += ROW;
     }
 
-    private void number(String label, String tip, DoubleSupplier get, DoubleConsumer set,
-                        double step, double min, double max, double scale, boolean integer) {
+    private void number(
+            String label,
+            String tip,
+            DoubleSupplier get,
+            DoubleConsumer set,
+            double step,
+            double min,
+            double max,
+            double scale,
+            boolean integer) {
         DoubleSupplier shown = () -> get.getAsDouble() * scale;
         String value = integer ? String.valueOf(Math.round(shown.getAsDouble())) : coord(shown.getAsDouble());
-        EditBox field = spin(controlX(), rowY, controlW, 20, value, v -> {
-            try {
-                double d = Double.parseDouble(v.trim());
-                if (Double.isFinite(d)) set.accept(Math.max(min, Math.min(max, integer ? Math.rint(d) : d)) / scale);
-            } catch (NumberFormatException ignored) { }
-        }, shown, step, min, max, () -> true, integer);
+        EditBox field = spin(
+                controlX(),
+                rowY,
+                controlW,
+                20,
+                value,
+                v -> {
+                    double d = parseNumber(v);
+                    if (Double.isFinite(d))
+                        set.accept(Math.max(min, Math.min(max, integer ? Math.rint(d) : d)) / scale);
+                },
+                shown,
+                step,
+                min,
+                max,
+                () -> true,
+                integer);
         fieldTip(field, Tooltip.create(Component.literal(tip)));
         numbers.add(new NumberField(field, min, max, integer));
         label(label, tip);
@@ -166,8 +271,11 @@ public class SettingsScreen extends ControlScreen {
         choice(label, tip, List.of(true, false), initial, Lang::optionStatus, onChange);
     }
 
-    private <T> void choice(String label, String tip, List<T> values, T initial, Function<T, Component> names, Consumer<T> onChange) {
-        CycleButton<T> b = CycleButton.builder(names, initial).withValues(values).displayOnlyValue()
+    private <T> void choice(
+            String label, String tip, List<T> values, T initial, Function<T, Component> names, Consumer<T> onChange) {
+        CycleButton<T> b = CycleButton.builder(names, initial)
+                .withValues(values)
+                .displayOnlyValue()
                 .withTooltip(unused -> Tooltip.create(Component.literal(tip)))
                 .create(controlX(), rowY, controlW, 20, Component.literal(label), (button, v) -> onChange.accept(v));
         reverse.put(b, () -> {
@@ -186,8 +294,10 @@ public class SettingsScreen extends ControlScreen {
             if (!(child instanceof KeyBindsList list)) continue;
             int y = 0;
             for (KeyBindsList.Entry e : list.children()) {
-                if (e instanceof KeyBindsList.CategoryEntry && e.children().stream()
-                        .anyMatch(w -> w instanceof AbstractWidget name && name.getMessage().getString().equals(heading))) {
+                if (e instanceof KeyBindsList.CategoryEntry
+                        && e.children().stream()
+                                .anyMatch(w -> w instanceof AbstractWidget name
+                                        && name.getMessage().getString().equals(heading))) {
                     list.setScrollAmount(y);
                     list.setScrollAmount(list.scrollAmount() + e.getY() - list.getY());
                     return;
@@ -199,10 +309,13 @@ public class SettingsScreen extends ControlScreen {
 
     @Override
     public void render(GuiGraphics ctx, int mx, int my, float delta) {
-        boolean changed = !ModSettings.write().equals(defaults) || numbers.stream().anyMatch(NumberField::unapplied);
+        boolean changed =
+                !ModSettings.write().equals(defaults) || numbers.stream().anyMatch(NumberField::unapplied);
         reset.active = changed;
-        reset.setTooltip(Tooltip.create(Component.translatable(changed
-                ? "curvegen.screen.restores_every_setting_on_this_screen" : "curvegen.screen.every_setting_is_already_at_its_default")));
+        reset.setTooltip(Tooltip.create(Component.translatable(
+                changed
+                        ? "curvegen.screen.restores_every_setting_on_this_screen"
+                        : "curvegen.screen.every_setting_is_already_at_its_default")));
         for (Card c : cards) {
             ctx.fill(c.x, c.y, c.x + colW, c.y + c.h, CARD);
             ctx.renderOutline(c.x, c.y, colW, c.h, EDGE);
@@ -236,5 +349,7 @@ public class SettingsScreen extends ControlScreen {
     }
 
     @Override
-    public void onClose() { minecraft.setScreen(parent); }
+    public void onClose() {
+        minecraft.setScreen(parent);
+    }
 }

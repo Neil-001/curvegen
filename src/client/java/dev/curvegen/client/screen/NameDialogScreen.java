@@ -39,15 +39,26 @@ public class NameDialogScreen extends Screen {
     static final int NOTE = 0xFF9AA5B3, WARN = 0xFFE0C07A, ERROR = 0xFFFF8098;
     private static final int OPTION_H = 26, OPTION_W = 72;
 
-    public NameDialogScreen(Screen parent, String title, String initial, Function<String, Check> check, Consumer<String> onConfirm) {
+    public NameDialogScreen(
+            Screen parent, String title, String initial, Function<String, Check> check, Consumer<String> onConfirm) {
         this(parent, title, initial, check, null, null, (name, option) -> onConfirm.accept(name));
     }
 
-    public NameDialogScreen(Screen parent, String title, String initial, Function<String, Check> check,
-                            String optionLabel, String optionTip, BiConsumer<String, Boolean> onConfirm) {
+    public NameDialogScreen(
+            Screen parent,
+            String title,
+            String initial,
+            Function<String, Check> check,
+            String optionLabel,
+            String optionTip,
+            BiConsumer<String, Boolean> onConfirm) {
         super(Component.literal(title));
-        this.parent = parent; this.initial = initial; this.check = check; this.onConfirm = onConfirm;
-        this.optionLabel = optionLabel; this.optionTip = optionTip;
+        this.parent = parent;
+        this.initial = initial;
+        this.check = check;
+        this.onConfirm = onConfirm;
+        this.optionLabel = optionLabel;
+        this.optionTip = optionTip;
     }
 
     public NameDialogScreen requireChange() {
@@ -55,14 +66,30 @@ public class NameDialogScreen extends Screen {
         return this;
     }
 
-    private int h() { return HEADER + 84 + (optionLabel != null ? OPTION_H : 0); }
-    private int w() { return Math.min(width - 12, W); }
-    private int x0() { return (width - w()) / 2; }
-    private int y0() { return (height - h()) / 2; }
-    private int fieldY() { return y0() + HEADER + 8; }
+    private int h() {
+        return HEADER + 84 + (optionLabel != null ? OPTION_H : 0);
+    }
+
+    private int w() {
+        return Math.min(width - 12, W);
+    }
+
+    private int x0() {
+        return (width - w()) / 2;
+    }
+
+    private int y0() {
+        return (height - h()) / 2;
+    }
+
+    private int fieldY() {
+        return y0() + HEADER + 8;
+    }
 
     @Override
-    protected void setInitialFocus() { setInitialFocus(field); }
+    protected void setInitialFocus() {
+        setInitialFocus(field);
+    }
 
     @Override
     protected void init() {
@@ -78,16 +105,30 @@ public class NameDialogScreen extends Screen {
         addRenderableWidget(field);
         if (optionLabel != null) {
             Tooltip tip = optionTip == null ? null : Tooltip.create(Component.literal(optionTip));
-            CycleButton<Boolean> opt = CycleButton.builder(Lang::optionStatus, option).withValues(List.of(true, false)).displayOnlyValue()
+            CycleButton<Boolean> opt = CycleButton.builder(Lang::optionStatus, option)
+                    .withValues(List.of(true, false))
+                    .displayOnlyValue()
                     .withTooltip(unused -> tip)
-                    .create(x0() + w() - PAD - OPTION_W, y + 46, OPTION_W, 20, Component.literal(optionLabel), (button, v) -> option = v);
+                    .create(
+                            x0() + w() - PAD - OPTION_W,
+                            y + 46,
+                            OPTION_W,
+                            20,
+                            Component.literal(optionLabel),
+                            (button, v) -> option = v);
             addRenderableWidget(opt);
         }
         int by = y0() + h() - 20 - PAD, bw = (w() - 2 * PAD - 6) / 2;
-        confirm = new AccentButton(x, by, bw, Component.translatable("curvegen.screen.save"), AccentButton.PRIMARY, this::submit);
+        confirm = new AccentButton(
+                x, by, bw, Component.translatable("curvegen.screen.save"), AccentButton.PRIMARY, this::submit);
         addRenderableWidget(confirm);
-        addRenderableWidget(new AccentButton(x + bw + 6, by, bw, Component.translatable("curvegen.screen.cancel"),
-                AccentButton.SECONDARY, this::onClose));
+        addRenderableWidget(new AccentButton(
+                x + bw + 6,
+                by,
+                bw,
+                Component.translatable("curvegen.screen.cancel"),
+                AccentButton.SECONDARY,
+                this::onClose));
         refresh();
     }
 
@@ -153,13 +194,21 @@ public class NameDialogScreen extends Screen {
                 ctx.setTooltipForNextFrame(font, Component.literal(state.note()), mx, my);
         }
         if (y < fieldY() + 44)
-            ctx.drawString(font, tr(state.allowed() ? "curvegen.screen.enter_confirms_esc_cancels" : "curvegen.screen.escape_to_cancel"), x, y, NOTE, false);
+            ctx.drawString(
+                    font,
+                    tr(
+                            state.allowed()
+                                    ? "curvegen.screen.enter_confirms_esc_cancels"
+                                    : "curvegen.screen.escape_to_cancel"),
+                    x,
+                    y,
+                    NOTE,
+                    false);
         if (optionLabel != null) {
             int labelW = room - PAD - OPTION_W;
             String label = TwoLines.clip(font, optionLabel, labelW);
             ctx.drawString(font, label, x, fieldY() + 52, 0xFFC8CED6, false);
-            if (!label.equals(optionLabel) && mx >= x && mx < x + labelW
-                    && my >= fieldY() + 46 && my < fieldY() + 66)
+            if (!label.equals(optionLabel) && mx >= x && mx < x + labelW && my >= fieldY() + 46 && my < fieldY() + 66)
                 ctx.setTooltipForNextFrame(font, Component.literal(optionLabel), mx, my);
         }
         super.render(ctx, mx, my, delta);
@@ -171,11 +220,40 @@ public class NameDialogScreen extends Screen {
         parent.clearFocus();
     }
 
-    static void frame(GuiGraphics ctx, int mx, int my, float delta, Screen parent, Font font, int width, int height, int x, int y, int w, int h, Component title, int band) {
+    static void frame(
+            GuiGraphics ctx,
+            int mx,
+            int my,
+            float delta,
+            Screen parent,
+            Font font,
+            int width,
+            int height,
+            int x,
+            int y,
+            int w,
+            int h,
+            Component title,
+            int band) {
         frame(ctx, mx, my, delta, parent, font, width, height, x, y, w, h, title, band, true);
     }
 
-    static void frame(GuiGraphics ctx, int mx, int my, float delta, Screen parent, Font font, int width, int height, int x, int y, int w, int h, Component title, int band, boolean dim) {
+    static void frame(
+            GuiGraphics ctx,
+            int mx,
+            int my,
+            float delta,
+            Screen parent,
+            Font font,
+            int width,
+            int height,
+            int x,
+            int y,
+            int w,
+            int h,
+            Component title,
+            int band,
+            boolean dim) {
         if (parent != null) {
             if (parent.getFocused() != null) parent.clearFocus();
             parent.renderBackground(ctx, -1, -1, delta);
@@ -198,8 +276,10 @@ public class NameDialogScreen extends Screen {
     }
 
     @Override
-    public void renderBackground(GuiGraphics ctx, int mx, int my, float delta) { }
+    public void renderBackground(GuiGraphics ctx, int mx, int my, float delta) {}
 
     @Override
-    public void onClose() { minecraft.setScreen(parent); }
+    public void onClose() {
+        minecraft.setScreen(parent);
+    }
 }

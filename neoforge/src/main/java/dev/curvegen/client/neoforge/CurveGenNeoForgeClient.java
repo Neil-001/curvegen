@@ -52,48 +52,80 @@ public final class CurveGenNeoForgeClient implements ClientPlatform {
             keys.forEach(event::register);
         });
 
-        modBus.addListener(AddClientReloadListenersEvent.class, event -> event.addListener(
-                Identifier.fromNamespaceAndPath("curvegen", "block_colours"), (ResourceManagerReloadListener) manager -> ColorIndex.clear()));
-        modBus.addListener(RegisterGuiLayersEvent.class, event -> event.registerAboveAll(
-                Identifier.fromNamespaceAndPath("curvegen", "placement"), (graphics, tick) -> {
-                    if (Minecraft.getInstance().options.hideGui) return;
-                    Editor.renderHud(graphics);
-                    Capture.renderHud(graphics);
-                }));
-        NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, event -> CurveGenClient.tick(Minecraft.getInstance()));
+        modBus.addListener(
+                AddClientReloadListenersEvent.class,
+                event -> event.addListener(
+                        Identifier.fromNamespaceAndPath("curvegen", "block_colours"),
+                        (ResourceManagerReloadListener) manager -> ColorIndex.clear()));
+        modBus.addListener(
+                RegisterGuiLayersEvent.class,
+                event -> event.registerAboveAll(
+                        Identifier.fromNamespaceAndPath("curvegen", "placement"), (graphics, tick) -> {
+                            if (Minecraft.getInstance().options.hideGui) return;
+                            Editor.renderHud(graphics);
+                            Capture.renderHud(graphics);
+                        }));
+        NeoForge.EVENT_BUS.addListener(
+                ClientTickEvent.Post.class, event -> CurveGenClient.tick(Minecraft.getInstance()));
         NeoForge.EVENT_BUS.addListener(InputEvent.MouseButton.Pre.class, event -> {
             Minecraft mc = Minecraft.getInstance();
-            if (mc.screen == null && mc.getOverlay() == null
+            if (mc.screen == null
+                    && mc.getOverlay() == null
                     && (Capture.mouseButton(event.getButton(), event.getAction() == 1)
-                        || Editor.mouseButton(event.getButton(), event.getAction() == 1))) event.setCanceled(true);
+                            || Editor.mouseButton(event.getButton(), event.getAction() == 1))) event.setCanceled(true);
         });
         NeoForge.EVENT_BUS.addListener(InputEvent.MouseScrollingEvent.class, event -> {
             Minecraft mc = Minecraft.getInstance();
-            if (mc.screen == null && mc.getOverlay() == null && Editor.mouseScroll(event.getScrollDeltaY())) event.setCanceled(true);
+            if (mc.screen == null && mc.getOverlay() == null && Editor.mouseScroll(event.getScrollDeltaY()))
+                event.setCanceled(true);
         });
 
-        NeoForge.EVENT_BUS.addListener(InputEvent.Key.class, event -> StepHold.keyEvent(event.getKeyEvent(), event.getAction()));
+        NeoForge.EVENT_BUS.addListener(
+                InputEvent.Key.class, event -> StepHold.keyEvent(event.getKeyEvent(), event.getAction()));
 
         NeoForge.EVENT_BUS.addListener(ClientChatReceivedEvent.System.class, event -> {
             if (Placement.hidesFeedback(event.getMessage(), event.isOverlay())) event.setCanceled(true);
         });
-        NeoForge.EVENT_BUS.addListener(RenderLevelStageEvent.AfterEntities.class,
+        NeoForge.EVENT_BUS.addListener(
+                RenderLevelStageEvent.AfterEntities.class,
                 event -> Editor.render(event.getPoseStack(), event.getLevelRenderState().cameraRenderState.pos));
-        NeoForge.EVENT_BUS.addListener(RenderLevelStageEvent.AfterTripwireBlocks.class, event -> Hologram.drawAfterWater());
+        NeoForge.EVENT_BUS.addListener(
+                RenderLevelStageEvent.AfterTripwireBlocks.class, event -> Hologram.drawAfterWater());
     }
 
-    @Override public boolean canSendToServer() {
+    @Override
+    public boolean canSendToServer() {
         ClientPacketListener connection = Minecraft.getInstance().getConnection();
         return connection != null && connection.hasChannel(PlaceBlocksPayload.ID);
     }
-    @Override public void sendToServer(PlaceBlocksPayload payload) { ClientPacketDistributor.sendToServer(payload); }
-    @Override public Path configDir() { return FMLPaths.CONFIGDIR.get(); }
-    @Override public Path gameDir() { return FMLPaths.GAMEDIR.get(); }
-    @Override public boolean isModLoaded(String id) { return ModList.get().isLoaded(id); }
-    @Override public void modelParts(BlockStateModel model, BlockState state, RandomSource random, List<BlockModelPart> out) {
+
+    @Override
+    public void sendToServer(PlaceBlocksPayload payload) {
+        ClientPacketDistributor.sendToServer(payload);
+    }
+
+    @Override
+    public Path configDir() {
+        return FMLPaths.CONFIGDIR.get();
+    }
+
+    @Override
+    public Path gameDir() {
+        return FMLPaths.GAMEDIR.get();
+    }
+
+    @Override
+    public boolean isModLoaded(String id) {
+        return ModList.get().isLoaded(id);
+    }
+
+    @Override
+    public void modelParts(BlockStateModel model, BlockState state, RandomSource random, List<BlockModelPart> out) {
         model.collectParts(EmptyBlockAndTintGetter.INSTANCE, BlockPos.ZERO, state, random, out);
     }
-    @Override public TextureAtlasSprite particleIcon(BlockStateModel model, BlockState state) {
+
+    @Override
+    public TextureAtlasSprite particleIcon(BlockStateModel model, BlockState state) {
         return model.particleIcon(EmptyBlockAndTintGetter.INSTANCE, BlockPos.ZERO, state);
     }
 }

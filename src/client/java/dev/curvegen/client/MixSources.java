@@ -8,7 +8,8 @@ import java.util.function.Supplier;
 public final class MixSources {
     private MixSources() {}
 
-    public static Supplier<List<Pattern>> patterns = () -> PatternStore.list().stream().map(s -> s.pattern).toList();
+    public static Supplier<List<Pattern>> patterns =
+            () -> PatternStore.list().stream().map(s -> s.pattern).toList();
 
     public static Supplier<List<Mix>> palettes = () -> null;
 }
