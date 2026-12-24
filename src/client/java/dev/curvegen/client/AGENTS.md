@@ -3,7 +3,7 @@
 ## Loader hooks
 
 - Give capture priority over editor clicks. Forward fresh in-world presses to `StepHold` as key mapping clicks include repeats. Drain inapplicable clicks so they cannot act on the next hologram.
-- The two loaders must observe outgoing commands in send order and filter incoming system replies. See the [core guide](../../../../../main/java/dev/curvegen/core/AGENTS.md) for ambiguous replies.
+- The two loaders must observe outgoing commands in send order and filter incoming system replies. See the [core guide](../../../../../../core/src/main/java/dev/curvegen/core/AGENTS.md) for ambiguous replies.
 - Block colour matching needs model parts and the particle icon without a world or position. Use the loader's `ClientPlatform` implementation.
 
 ## Blocks and paint

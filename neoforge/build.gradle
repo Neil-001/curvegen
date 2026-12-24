@@ -3,6 +3,8 @@ plugins {
 	id 'net.ltgt.errorprone'
 }
 
+evaluationDependsOn ':core'
+
 repositories {
 	exclusiveContent {
 		forRepository {
@@ -18,6 +20,7 @@ repositories {
 }
 
 dependencies {
+	implementation project(':core')
 	compileOnly "dev.chromastudio:chromastudio-neoforge:${project.chromastudio_version}"
 	if (project.hasProperty('withChroma')) runtimeOnly "dev.chromastudio:chromastudio-neoforge:${project.chromastudio_version}"
 }
@@ -41,6 +44,7 @@ neoForge {
 	mods {
 		"curvegen" {
 			sourceSet sourceSets.main
+			sourceSet project(':core').sourceSets.main
 		}
 	}
 }
@@ -51,6 +55,10 @@ sourceSets {
 		java.srcDir rootProject.file('src/client/java')
 		resources.srcDir rootProject.file('src/main/resources')
 	}
+}
+
+jar {
+	from project(':core').sourceSets.main.output
 }
 
 processResources {

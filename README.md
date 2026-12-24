@@ -17,7 +17,7 @@ Building requires JDK 21 or newer.
 On Windows, use `gradlew.bat`. The jars end up in `fabric/build/libs/` and `neoforge/build/libs/`. The Minecraft, Fabric and NeoForge versions are in `gradle.properties`.
 
 - The shared code is in `src/`. `fabric/` and `neoforge/` each hold only that loader's entrypoints and metadata.
-- `dev.curvegen.core` holds the shape maths, the 2D and 3D solvers, painting and the editor's maths. It has no Minecraft imports, so nearly all the tests run without the game. Keep it that way.
+- `core` holds the shape maths, the 2D and 3D solvers, painting and the editor's maths. It compiles without Minecraft, so nearly all the tests run without the game.
 - [Chroma Studio](https://github.com/Neil-001/chroma-studio) 1.2 or newer is an optional dependency that adds gradients, palettes and its colour matching. The build compiles against the version in `gradle.properties` without bundling it. Add `-PwithChroma` to `runClient` to start a dev client with it.
 - Run `./gradlew build` before pushing.
 
