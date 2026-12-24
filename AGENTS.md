@@ -8,10 +8,9 @@ Use JDK 25 and run `./gradlew build` after every change. Javac warnings and Erro
 
 - Run focused tests with `./gradlew :core:test --tests '<class>'`, or `:fabric:test` for tests that use the game or the client. Use `./gradlew :fabric:runClient` or `./gradlew :neoforge:runClient` for a dev client, and `runServer` for a dev server.
 - `./gradlew spotlessApply` formats Java with Palantir's formatter and removes unused imports. `build` fails on unformatted code. `./gradlew checkstyle` checks the source rules. The root `build.gradle` lists the Error Prone checks that are off. Fix a new finding instead of adding its check to that list. `git config blame.ignoreRevsFile .git-blame-ignore-revs` hides the formatting commit from `git blame`. `-Xlint` skips `classfile` because those warnings are about the libraries' own class files.
-- `fabric_version` and `neoforge_version` in `gradle.properties` are the oldest builds the jars accept, so raise them only when the code needs a newer one. The first NeoForge 26.4 build with `RegisterHudLayersEvent` is 26.4.0.6-beta. CI also compiles against newer builds.
+- `fabric_version` and `neoforge_version` in `gradle.properties` are the oldest builds the jars accept, so raise them only when the code needs a newer one. CI also compiles against newer builds.
 - The exports in `org.gradle.jvmargs` let Error Prone run inside the Gradle daemon. Without them Gradle forks separate compiler JVMs and keeps them alive, which stalls an 8 GB machine.
 - Keep `disableRecompilation` on in `neoforge/build.gradle`. Decompiling Minecraft starts a 4 GB JVM that stalls an 8 GB machine, and the build doesn't use the sources.
-- Chroma Studio's jars come from its GitHub releases, which carry no Gradle metadata. Keep the `allVariants` rule in `fabric/build.gradle`, because Loom's lookup of mod metadata fails on a file without attributes.
 
 ## Minecraft 26.2
 
@@ -26,7 +25,7 @@ This is `26.2/stable`, a maintenance line. It gets each `main` release ported as
 - `VertexConsumer` has no `setUv3`, so `Hologram`'s counting consumer leaves it out.
 - 26.3's new blocks aren't here: concrete and wool slabs and stairs, and poplar wood. A painted concrete or wool block's slabs and stairs take the closest colour. `PaintBlocksTest` checks that, and that every bundled pattern names blocks this version has.
 
-To port the next `main` release: branch from `origin/26.2/stable`, apply `git diff <previous>+mc26.4 <release commit>` with `git apply --3way`, keep this line's versions in `gradle.properties`, `fabric.mod.json`, `neoforge.mods.toml`, `build.yml` and the changelog's version lines, and turn new uses of the APIs above back into their 26.2 forms. Check new block names against 26.2's block list (the blockstates in Loom's `minecraft-client.jar`).
+To port the next `main` release: branch from `origin/26.2/stable`, apply `git diff <merge>^1 <merge>` with `git apply --3way`, keep this line's versions in `gradle.properties`, `fabric.mod.json`, `neoforge.mods.toml`, `build.yml` and the changelog's version lines, and turn new uses of the APIs above back into their 26.2 forms. Check new block names against 26.2's block list (the blockstates in Loom's `minecraft-client.jar`).
 
 ## Boundaries
 
@@ -51,7 +50,7 @@ Open feature, fix and documentation PRs against `main`. Prepare the 26.4 version
 
 To resolve a promotion conflict, merge `origin/26.4/stable` into the release branch, preserve the intended release contents and rerun the checks. Bring release fixes back to `main`. Hotfixes may target stable when they must ship before the next promotion. Bring those fixes back too.
 
-Port a tested release to each older line as one commit on top of that release, then open a PR to the line's stable branch and merge it with a merge commit. The older lines are `1.21.1/stable` for Minecraft 1.21 and 1.21.1, `1.21.11/stable`, `26.2/stable` and `26.3/stable`. Use the same process for 26.4 once `main` moves to a newer line. Keep the retired `1.21.x/stable` as history.
+Port a tested release to each older line as one commit on top of that release. Take the changes from `git diff <merge>^1 <merge>`, where `<merge>` promoted the release to `26.4/stable`, because the lines already have everything on `26.4/stable` before it. Then open a PR to the line's stable branch and merge it with a merge commit. The older lines are `1.21.1/stable` for Minecraft 1.21 and 1.21.1, `1.21.11/stable`, `26.2/stable` and `26.3/stable`. Use the same process for 26.4 once `main` moves to a newer line. Keep the retired `1.21.x/stable` as history.
 
 ## Releasing
 
