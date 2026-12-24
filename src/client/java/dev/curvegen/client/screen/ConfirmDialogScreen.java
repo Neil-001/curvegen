@@ -33,21 +33,40 @@ public class ConfirmDialogScreen extends Screen {
     private int w;
     private AccentButton confirm, cancel;
 
-    public ConfirmDialogScreen(Screen parent, Component title, Component message, Component confirmLabel, Runnable onConfirm) {
+    public ConfirmDialogScreen(
+            Screen parent, Component title, Component message, Component confirmLabel, Runnable onConfirm) {
         this(parent, title, message, confirmLabel, onConfirm, null, null);
     }
 
-    ConfirmDialogScreen(Screen parent, Component title, Component message, Component confirmLabel, Runnable onConfirm, Component identity, Row row) {
+    ConfirmDialogScreen(
+            Screen parent,
+            Component title,
+            Component message,
+            Component confirmLabel,
+            Runnable onConfirm,
+            Component identity,
+            Row row) {
         super(title);
-        this.parent = parent; this.message = message; this.confirmLabel = confirmLabel; this.onConfirm = onConfirm;
-        this.identity = identity; this.row = row;
+        this.parent = parent;
+        this.message = message;
+        this.confirmLabel = confirmLabel;
+        this.onConfirm = onConfirm;
+        this.identity = identity;
+        this.row = row;
     }
 
-    private int rowHeight() { return row == null ? 0 : 18 + 8; }
-    private int h() { return HEADER + PAD + rowHeight() + lines.size() * LINE + 10 + 20 + PAD; }
+    private int rowHeight() {
+        return row == null ? 0 : 18 + 8;
+    }
+
+    private int h() {
+        return HEADER + PAD + rowHeight() + lines.size() * LINE + 10 + 20 + PAD;
+    }
 
     @Override
-    protected void setInitialFocus() { setInitialFocus(cancel); }
+    protected void setInitialFocus() {
+        setInitialFocus(cancel);
+    }
 
     @Override
     protected void init() {
@@ -59,11 +78,18 @@ public class ConfirmDialogScreen extends Screen {
         confirm = addRenderableWidget(new AccentButton(x, by, bw, confirmLabel, AccentButton.DANGER, this::submit));
         confirm.setTooltipDelay(Duration.ZERO);
         updateArming();
-        cancel = addRenderableWidget(new AccentButton(x + bw + 6, by, bw, Component.translatable("curvegen.screen.cancel"),
-                AccentButton.SECONDARY, this::onClose));
+        cancel = addRenderableWidget(new AccentButton(
+                x + bw + 6,
+                by,
+                bw,
+                Component.translatable("curvegen.screen.cancel"),
+                AccentButton.SECONDARY,
+                this::onClose));
     }
 
-    private boolean armed() { return Util.getMillis() - openedAt >= 500; }
+    private boolean armed() {
+        return Util.getMillis() - openedAt >= 500;
+    }
 
     private void updateArming() {
         boolean ready = armed();
@@ -92,7 +118,9 @@ public class ConfirmDialogScreen extends Screen {
 
     @Override
     public Component getNarrationMessage() {
-        return identity == null ? CommonComponents.joinForNarration(title, message) : CommonComponents.joinForNarration(title, identity, message);
+        return identity == null
+                ? CommonComponents.joinForNarration(title, message)
+                : CommonComponents.joinForNarration(title, identity, message);
     }
 
     @Override
@@ -108,11 +136,15 @@ public class ConfirmDialogScreen extends Screen {
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor ctx, int mx, int my, float delta) { }
+    public void extractBackground(GuiGraphicsExtractor ctx, int mx, int my, float delta) {}
 
     @Override
-    public void onClose() { minecraft.gui.setScreen(parent); }
+    public void onClose() {
+        minecraft.gui.setScreen(parent);
+    }
 
     @Override
-    public boolean isPauseScreen() { return parent != null && parent.isPauseScreen(); }
+    public boolean isPauseScreen() {
+        return parent != null && parent.isPauseScreen();
+    }
 }

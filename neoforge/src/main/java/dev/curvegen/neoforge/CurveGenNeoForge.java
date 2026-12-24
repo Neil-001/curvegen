@@ -10,7 +10,13 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 @Mod(CurveGen.MOD_ID)
 public class CurveGenNeoForge {
     public CurveGenNeoForge(IEventBus modBus) {
-        modBus.addListener(RegisterPayloadHandlersEvent.class, event -> event.registrar("1").optional().playToServer(
-                PlaceBlocksPayload.ID, PlaceBlocksPayload.CODEC, (payload, context) -> CurveGen.place((ServerPlayer) context.player(), payload)));
+        modBus.addListener(
+                RegisterPayloadHandlersEvent.class,
+                event -> event.registrar("1")
+                        .optional()
+                        .playToServer(
+                                PlaceBlocksPayload.ID,
+                                PlaceBlocksPayload.CODEC,
+                                (payload, context) -> CurveGen.place((ServerPlayer) context.player(), payload)));
     }
 }

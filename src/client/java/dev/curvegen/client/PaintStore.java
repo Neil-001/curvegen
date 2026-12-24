@@ -2,12 +2,12 @@ package dev.curvegen.client;
 
 import static dev.curvegen.client.Lang.tr;
 
-import dev.curvegen.client.chroma.Chroma;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import dev.curvegen.client.chroma.Chroma;
 import dev.curvegen.core.paint.Paint;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -20,13 +20,16 @@ import java.util.Map;
 public final class PaintStore {
     private PaintStore() {}
 
-    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
+    private static final Gson GSON =
+            new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
     private static final long SAVE_AFTER_MS = 1000;
     private static Paint saved;
     private static Map<String, String> savedBlocks;
     private static long changedAt;
 
-    private static Path file(String name) { return CurveGenClient.platform.configDir().resolve("curvegen").resolve(name); }
+    private static Path file(String name) {
+        return CurveGenClient.platform.configDir().resolve("curvegen").resolve(name);
+    }
 
     public static void load() {
         Paint p = CurveGenClient.SETTINGS.paint;
@@ -50,10 +53,13 @@ public final class PaintStore {
         if (!Files.isRegularFile(f)) return null;
         try {
             Map<String, String> d = read(Files.readString(f));
-            if (d == null) dev.curvegen.CurveGen.LOGGER.warn(tr("curvegen.log.settings_invalid", f.getFileName().toString()));
+            if (d == null)
+                dev.curvegen.CurveGen.LOGGER.warn(
+                        tr("curvegen.log.settings_invalid", f.getFileName().toString()));
             return d;
         } catch (IOException e) {
-            dev.curvegen.CurveGen.LOGGER.warn(tr("curvegen.log.settings_read", f.getFileName().toString()), e);
+            dev.curvegen.CurveGen.LOGGER.warn(
+                    tr("curvegen.log.settings_read", f.getFileName().toString()), e);
             return null;
         }
     }
@@ -64,7 +70,8 @@ public final class PaintStore {
             if (!root.isJsonObject()) return null;
             Map<String, String> d = new LinkedHashMap<>();
             for (var e : root.getAsJsonObject().entrySet())
-                if (e.getValue().isJsonPrimitive()) d.put(e.getKey(), e.getValue().getAsString());
+                if (e.getValue().isJsonPrimitive())
+                    d.put(e.getKey(), e.getValue().getAsString());
             return d;
         } catch (RuntimeException _) {
             return null;
@@ -89,9 +96,15 @@ public final class PaintStore {
         Paint now = CurveGenClient.SETTINGS.paint;
         Map<String, String> blocks = BlockChoices.captureChoices(CurveGenClient.SETTINGS, BlockChoices.CHOICE);
         boolean paintChanged = !now.same(saved), blocksChanged = !blocks.equals(savedBlocks);
-        if (!paintChanged && !blocksChanged) { changedAt = 0; return; }
+        if (!paintChanged && !blocksChanged) {
+            changedAt = 0;
+            return;
+        }
         long t = System.currentTimeMillis();
-        if (changedAt == 0) { changedAt = t; return; }
+        if (changedAt == 0) {
+            changedAt = t;
+            return;
+        }
         if (t - changedAt < SAVE_AFTER_MS) return;
         changedAt = 0;
         if (paintChanged) {

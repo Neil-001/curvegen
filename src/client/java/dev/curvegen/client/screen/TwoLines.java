@@ -15,8 +15,14 @@ record TwoLines(List<String> lines, boolean cut) {
     static TwoLines of(Font font, String text, int width) {
         record Line(int start, int end) {}
         List<Line> lines = new ArrayList<>();
-        font.getSplitter().splitLines(text, width, Style.EMPTY, false, (_, start, end) -> lines.add(new Line(start, end)));
-        if (lines.size() <= 2) return new TwoLines(lines.stream().map(line -> text.substring(line.start, line.end)).toList(), false);
+        font.getSplitter()
+                .splitLines(text, width, Style.EMPTY, false, (_, start, end) -> lines.add(new Line(start, end)));
+        if (lines.size() <= 2)
+            return new TwoLines(
+                    lines.stream()
+                            .map(line -> text.substring(line.start, line.end))
+                            .toList(),
+                    false);
         Line first = lines.getFirst();
         String rest = text.substring(first.end).stripLeading().replace('\n', ' ');
         return new TwoLines(List.of(text.substring(first.start, first.end), clip(font, rest, width)), true);

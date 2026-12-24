@@ -23,12 +23,18 @@ final class Picture3 implements AutoCloseable {
 
     void poll(ShapeSettings s) {
         if (job != null && job.isDone()) {
-            CurveScreen.Solved3 r = null;
-            try { r = job.get(); } catch (Exception _) { }
+            CurveScreen.Solved3 r;
+            try {
+                r = job.get();
+            } catch (Exception _) {
+                r = null;
+            }
             job = null;
             if (r != null) {
-                solved = r; solvedFor = solving;
-                preview.mesh(r.mesh(), r.result() == null ? 0 : r.result().shape().pad());
+                solved = r;
+                solvedFor = solving;
+                preview.mesh(
+                        r.mesh(), r.result() == null ? 0 : r.result().shape().pad());
                 fittedIn = null;
             }
         }
@@ -42,7 +48,10 @@ final class Picture3 implements AutoCloseable {
         }
         repaint.poll(solved == null ? null : solved.painter(), solved != null && solved.fullConnects(), s);
         Repaint3.View v = shown = view(s);
-        if (solved != null && solved.result() != null) preview.mesh(v != null && v.mesh() != null ? v.mesh() : solved.mesh(), solved.result().shape().pad());
+        if (solved != null && solved.result() != null)
+            preview.mesh(
+                    v != null && v.mesh() != null ? v.mesh() : solved.mesh(),
+                    solved.result().shape().pad());
         if (v != null) preview.palette(v.palette(), v.perBlock());
         else preview.palette(Preview3.palette(PreviewTexture.Colors.BLOCKS, BlockChoices.CHOICE, s.topColours));
     }
@@ -53,15 +62,25 @@ final class Picture3 implements AutoCloseable {
         return now.same(solved);
     }
 
-    private Repaint3.View view(ShapeSettings s) { return solved == null ? null : repaint.current(solved.painter(), s.paint); }
+    private Repaint3.View view(ShapeSettings s) {
+        return solved == null ? null : repaint.current(solved.painter(), s.paint);
+    }
 
-    Painted painted() { return shown == null ? null : shown.done().painted(); }
+    Painted painted() {
+        return shown == null ? null : shown.done().painted();
+    }
 
-    Paint paintedFor() { return repaint.shownPaint(); }
+    Paint paintedFor() {
+        return repaint.shownPaint();
+    }
 
-    Message error() { return solved == null ? null : solved.error(); }
+    Message error() {
+        return solved == null ? null : solved.error();
+    }
 
-    boolean ready() { return solved != null; }
+    boolean ready() {
+        return solved != null;
+    }
 
     void draw(GuiGraphicsExtractor ctx, int x0, int y0, int x1, int y1) {
         if (solved == null || solved.result() == null) return;
@@ -77,7 +96,9 @@ final class Picture3 implements AutoCloseable {
         ctx.disableScissor();
     }
 
-    void orbit(double dx, double dy) { preview.cam.orbit(dx, dy); }
+    void orbit(double dx, double dy) {
+        preview.cam.orbit(dx, dy);
+    }
 
     @Override
     public void close() {
