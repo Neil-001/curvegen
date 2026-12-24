@@ -285,7 +285,7 @@ public final class Solver3 {
         }
 
         void changed() {
-            if (++stamp == 0 && wallSeen.length > 0) {
+            if (++stamp == 0) {
                 Arrays.fill(wallSeen, 0);
                 stamp = 1;
             }

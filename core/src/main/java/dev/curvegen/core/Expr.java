@@ -413,7 +413,7 @@ public final class Expr {
     public static Equation parseEquation(String src) throws ParseException {
         if (src.isBlank()) throw new ParseException(Message.of("curvegen.error.empty_equation2"));
         Sides e = sides(src, false);
-        if (e.rel == null || e.rhs == null) {
+        if (e.rhs == null) {
             if (uses(e.lhs, 'y')) throw new ParseException(Message.of("curvegen.error.missing_relation2"));
             Fn3 f = compile(e.lhs);
             return new Equation((x, y) -> y - f.eval(x, y, 0), null);
@@ -425,7 +425,7 @@ public final class Expr {
     public static Equation3 parseEquation3(String src) throws ParseException {
         if (src.isBlank()) throw new ParseException(Message.of("curvegen.error.empty_equation3"));
         Sides e = sides(src, true);
-        if (e.rel == null || e.rhs == null) {
+        if (e.rhs == null) {
             if (uses(e.lhs, 'z')) throw new ParseException(Message.of("curvegen.error.missing_relation3"));
             Fn3 f = compile(e.lhs);
             return new Equation3((x, y, z) -> z - f.eval(x, y, z), null);

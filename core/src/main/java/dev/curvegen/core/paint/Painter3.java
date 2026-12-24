@@ -13,7 +13,6 @@ import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import org.jspecify.annotations.Nullable;
 
@@ -70,9 +69,8 @@ public final class Painter3 {
         return new Painted(slots, 1, List.copyOf(names), quarters, why, counts, open, null);
     }
 
-    public static @Nullable Painted mix(
+    public static Painted mix(
             Solver3.Result r, Shape3 own, Orient o, Paint paint, boolean fullConnects, Catalog catalog) {
-        if (!paint.on()) return null;
         Ladder ladder = new Ladder(catalog, paint.mix, paint.oneMaterial(), fullConnects, used(r.counts()));
         MixLayout layout = new MixLayout(paint.mix, paint.arrange, paint.patch, paint.seed);
         int nx = r.nx(), ny = r.ny(), nz = r.nz(), pad = own.pad();
@@ -109,16 +107,15 @@ public final class Painter3 {
         return new Painted(slots, 1, List.copyOf(ladder.blocks()), new int[n], why, counts);
     }
 
-    public static @Nullable Painted gradient(
+    public static Painted gradient(
             Solver3.Result r,
             Shape3 own,
             Orient o,
             @Nullable Wrap3 w,
             Paint paint,
+            Gradient g,
             boolean fullConnects,
             Catalog catalog) {
-        Gradient g = paint.gradient;
-        if (!paint.on() || g == null) return null;
         Ladder ladder = new Ladder(catalog, g, paint.oneMaterial(), fullConnects, used(r.counts()));
         Paint.Flow flow = paint.flowFor(w != null);
         int nx = r.nx(), ny = r.ny(), nz = r.nz(), pad = own.pad();
@@ -152,11 +149,15 @@ public final class Painter3 {
                 }
         double[] mid = new double[3];
         for (int a = 0; a < 3; a++) mid[a] = (lo[a] + hi[a] + 1) / 2.0;
+        float[] wrapped = null;
         double extent;
-        if (flow == Paint.Flow.ALONG) extent = Objects.requireNonNull(w).strip.length();
-        else if (flow == Paint.Flow.ACROSS)
-            extent = Objects.requireNonNull(w).strip.width();
-        else if (flow == Paint.Flow.UP) extent = blocks == 0 ? 1 : hi[1] - lo[1] + 1;
+        if (w != null && flow == Paint.Flow.ALONG) {
+            wrapped = w.u;
+            extent = w.strip.length();
+        } else if (w != null && flow == Paint.Flow.ACROSS) {
+            wrapped = w.v;
+            extent = w.strip.width();
+        } else if (flow == Paint.Flow.UP) extent = blocks == 0 ? 1 : hi[1] - lo[1] + 1;
         else {
             extent = 0;
             for (int k = 0; k < blocks; k++) extent = Math.max(extent, out(own3, k, mid) + .5);
@@ -168,12 +169,9 @@ public final class Painter3 {
         for (int c = 0, k = 0; c < grid.length; c++) {
             if (grid[c] == Pieces3.AIR) continue;
             Family f = Pieces3.FAMILY[grid[c]];
-            double at = switch (flow) {
-                case ALONG -> Objects.requireNonNull(w).u[k];
-                case ACROSS -> Objects.requireNonNull(w).v[k];
-                case UP -> own3[k * 3 + 1] - lo[1] + .5;
-                case OUT -> out(own3, k, mid);
-            };
+            double at = wrapped != null
+                    ? wrapped[k]
+                    : flow == Paint.Flow.UP ? own3[k * 3 + 1] - lo[1] + .5 : out(own3, k, mid);
             int cell = layout.at(at, own3[k * 3], own3[k * 3 + 1], own3[k * 3 + 2]);
             slots[k++] = ladder.pick(cell, f);
             why[f.ordinal()][ladder.why(cell, f).ordinal()]++;

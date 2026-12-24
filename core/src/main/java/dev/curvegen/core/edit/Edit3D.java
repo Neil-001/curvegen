@@ -348,7 +348,7 @@ public final class Edit3D {
 
     private static final double MIN_THICK = 0.0625, MAX_THICK = 50, THICK_STEP = 0.25;
 
-    public static @Nullable List<Option> options(ShapeSettings s) {
+    public static List<Option> options(ShapeSettings s) {
         List<Option> out = new ArrayList<>();
         switch (s.gen) {
             case ELLIPSOID -> {

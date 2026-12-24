@@ -38,15 +38,14 @@ public final class Solve3Painter {
 
     public @Nullable Done paint(Paint paint, boolean fullConnects, Catalog catalog) {
         if (!paint.on() || own.error() != null) return null;
-        if (paint.source == Paint.Source.MIX) {
-            Painted p = Painter3.mix(result, own, orient, paint, fullConnects, catalog);
-            return p == null ? null : new Done(p, -1, -1, result);
-        }
-        if (paint.source == Paint.Source.GRADIENT) {
+        if (paint.source == Paint.Source.MIX)
+            return new Done(Painter3.mix(result, own, orient, paint, fullConnects, catalog), -1, -1, result);
+        Gradient g = paint.gradient;
+        if (paint.source == Paint.Source.GRADIENT && g != null) {
             boolean along = paint.flowFor(wraps()) == Paint.Flow.ALONG || paint.flowFor(wraps()) == Paint.Flow.ACROSS;
             Painted p = Painter3.gradient(
-                    result, own, orient, along ? wrap(Mapping.WRAP) : null, paint, fullConnects, catalog);
-            return p == null ? null : new Done(p, -1, -1, result);
+                    result, own, orient, along ? wrap(Mapping.WRAP) : null, paint, g, fullConnects, catalog);
+            return new Done(p, -1, -1, result);
         }
         Wrap3 w = wrap(paint.mappingFor(wraps()));
         Painted p = Painter3.paint(result, w, paint, fullConnects, catalog);

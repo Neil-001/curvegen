@@ -178,7 +178,7 @@ public final class Paint {
                 && patch == o.patch
                 && seed == o.seed
                 && mixOneMaterial == o.mixOneMaterial
-                && java.util.Objects.equals(gradient, o.gradient)
+                && Objects.equals(gradient, o.gradient)
                 && flow == o.flow
                 && reverse == o.reverse
                 && edges == o.edges

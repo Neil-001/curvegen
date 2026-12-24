@@ -24,7 +24,7 @@ public final class Settle2D {
         BitSet cells = new BitSet(d * n);
         for (int b = gone.nextSetBit(0); b >= 0 && b < d * n; b = gone.nextSetBit(b + 1))
             cells.set(cell(b % nx, b % n / nx, b / n, nx, ny, sz, floor));
-        Solver3.@Nullable Result settled;
+        Solver3.Result settled;
         if (Solver3.nearIsQuicker(cells.cardinality(), (long) d * n)) {
             Solver3.Result whole = whole(r, d, fullConnects, cancelled);
             settled = whole == null ? null : Solver3.settleNear(whole, cells, fullConnects, cancelled);

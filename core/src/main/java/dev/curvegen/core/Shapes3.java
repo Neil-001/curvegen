@@ -204,7 +204,7 @@ public final class Shapes3 {
         }
 
         @Override
-        public @Nullable Wrapping wrapping() {
+        public Wrapping wrapping() {
             double around = perimeter(a, c), up = (perimeter(a, b) + perimeter(c, b)) / 4;
             double ox = pad + a, oy = pad + b, oz = pad + c;
             return new Wrap(around, up, true, false, (x, y, z, out) -> {
@@ -320,7 +320,7 @@ public final class Shapes3 {
         }
 
         @Override
-        public @Nullable Wrapping wrapping() {
+        public Wrapping wrapping() {
             double around = perimeter(major * sx, major * sz), tube = perimeter(minor * (sx + sz) / 2, minor * sy);
             double ox = nx / 2.0, oy = ny / 2.0, oz = nz / 2.0;
             return new Wrap(around, tube, true, true, (x, y, z, out) -> {
@@ -451,7 +451,7 @@ public final class Shapes3 {
                 Shape3.super.lattice(i, j, k, lattice);
                 return;
             }
-            double @Nullable [] touch = new double[4], first = null;
+            double[] touch = new double[4], first = null;
             for (int q = 0; q < 125; q++) {
                 int a = q % 5, b = q / 25, c = q / 5 % 5;
                 double v = distance(

@@ -240,7 +240,7 @@ public final class Target {
             this.ny = ny;
             this.s = s;
             int n = s.length / 4;
-            int[] cnt = new int[nx * ny], fill = {};
+            int[] cnt = new int[nx * ny], fill = new int[nx * ny];
             buckets = new int[nx * ny][];
             for (int pass = 0; pass < 2; pass++) {
                 for (int k = 0; k < n; k++) {
@@ -253,10 +253,7 @@ public final class Target {
                             else buckets[b][fill[b]++] = k;
                         }
                 }
-                if (pass == 0) {
-                    fill = new int[nx * ny];
-                    for (int b = 0; b < cnt.length; b++) if (cnt[b] > 0) buckets[b] = new int[cnt[b]];
-                }
+                if (pass == 0) for (int b = 0; b < cnt.length; b++) if (cnt[b] > 0) buckets[b] = new int[cnt[b]];
             }
             stamp = new int[n];
         }
