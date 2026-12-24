@@ -82,8 +82,8 @@ jobs:
       - name: Start the game with the latest loader builds
         run: |
           ./gradlew :${{ matrix.loader }}:jar
-          latest=$(sed -n 's/^latest_neoforge_version=//p' gradle.properties)
-          xvfb-run -a ./gradlew :${{ matrix.loader }}:startupTest -Pneoforge_version="$latest" -x :neoforge:jar
+          latest() { sed -n "s/^latest_$1_version=//p" gradle.properties; }
+          xvfb-run -a ./gradlew :${{ matrix.loader }}:startupTest -x :${{ matrix.loader }}:jar -Pfabric_version="$(latest fabric)" -Pneoforge_version="$(latest neoforge)"
 
       - if: always()
         uses: actions/upload-artifact@v7

@@ -66,21 +66,22 @@ public final class StartupTest {
             ModSettings.radialToggle = true;
             return new RadialScreen();
         });
-        step("an empty world", () -> blocksAbove() == 0, () -> {
+        step("an empty world", () -> !blocksAbove(), () -> {
             CurveGenClient.SETTINGS.gen = Gen.TORUS;
             mc.gui.setScreen(null);
             mc.player.setXRot(5);
             Editor.start();
         });
+        step("the server's channel", () -> CurveGenClient.platform.canSendToServer(), () -> {});
         step("the hologram", () -> waited > SETTLE && Editor.notReady() == null, () -> {
             capture("hologram");
             Editor.confirm();
         });
-        step("the placed blocks", () -> waited > SETTLE && blocksAbove() > 0, () -> {
+        step("the placed blocks", () -> waited > SETTLE && blocksAbove(), () -> {
             capture("placed");
             Placement.undo();
         });
-        step("the undo", () -> blocksAbove() == 0, () -> {});
+        step("the undo", () -> !blocksAbove(), () -> {});
         step("the pictures", () -> waited > SETTLE && pictures.stream().allMatch(Files::exists), this::pass);
     }
 
@@ -104,11 +105,10 @@ public final class StartupTest {
         step.then().run();
     }
 
-    private long blocksAbove() {
+    private boolean blocksAbove() {
         BlockPos feet = mc.player.blockPosition();
         return BlockPos.betweenClosedStream(feet.offset(-REACH, 0, -REACH), feet.offset(REACH, REACH, REACH))
-                .filter(p -> !mc.level.getBlockState(p).isAir())
-                .count();
+                .anyMatch(p -> !mc.level.getBlockState(p).isAir());
     }
 
     private void createWorld() {
