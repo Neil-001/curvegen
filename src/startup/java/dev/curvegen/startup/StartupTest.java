@@ -69,7 +69,7 @@ public final class StartupTest {
         step("an empty world", () -> blocksAbove() == 0, () -> {
             CurveGenClient.SETTINGS.gen = Gen.TORUS;
             mc.gui.setScreen(null);
-            mc.player.setXRot(30);
+            mc.player.setXRot(5);
             Editor.start();
         });
         step("the hologram", () -> waited > SETTLE && Editor.notReady() == null, () -> {
