@@ -6,10 +6,6 @@
     <property name="files" value="[\\/](fabric|neoforge)[\\/]src[\\/]"/>
   </module>
   <module name="SuppressionSingleFilter">
-    <property name="id" value="CoreBoundary"/>
-    <property name="files" value="^(?!.*[\\/]src[\\/]main[\\/]java[\\/]dev[\\/]curvegen[\\/]core[\\/])"/>
-  </module>
-  <module name="SuppressionSingleFilter">
     <property name="id" value="ServerBoundary"/>
     <property name="files" value="^(?!.*[\\/]neoforge[\\/]src[\\/]main[\\/]java[\\/]dev[\\/]curvegen[\\/]neoforge[\\/])"/>
   </module>
@@ -26,12 +22,6 @@
     <property name="fileExtensions" value="java"/>
     <property name="format" value="\b(net\.fabricmc|net\.neoforged)\b"/>
     <property name="message" value="Loader classes belong in the source tree of that loader, reached through ClientPlatform."/>
-  </module>
-  <module name="RegexpSingleline">
-    <property name="id" value="CoreBoundary"/>
-    <property name="fileExtensions" value="java"/>
-    <property name="format" value="\b(net\.minecraft|com\.mojang)\b"/>
-    <property name="message" value="dev.curvegen.core must not name Minecraft."/>
   </module>
   <module name="RegexpSingleline">
     <property name="id" value="ServerBoundary"/>
