@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "id": "curvegen-startup",
+  "version": "1",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["dev.curvegen.startup.fabric.FabricStartupTest"]
+  },
+  "depends": {
+    "curvegen": "*"
+  }
+}
