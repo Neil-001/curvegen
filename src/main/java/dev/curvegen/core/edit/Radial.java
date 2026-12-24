@@ -8,7 +8,6 @@ public final class Radial {
 
     public static final List<String> START = List.of("2d", "3d", "presets", "last", "capture"),
             EDIT = List.of("options", "blocks", "paint", "presets", "export", "full", "place", "cancel");
-
     public static final int LABEL_W = 80, LABEL_H = 24, MAX_WEDGES = 12, GAP = 8, SPOKE = 12, APART = 12;
     public static final int RING = 34, RING_MAX = 48, RING_IN = 14, FOOT = 40, HOTBAR = 25;
 
@@ -20,9 +19,18 @@ public final class Radial {
 
     public static String name(String id) {
         return switch (id) {
-            case "2d" -> "curvegen.radial.2d"; case "3d" -> "curvegen.radial.3d"; case "presets" -> "curvegen.radial.presets"; case "last" -> "curvegen.radial.last"; case "capture" -> "curvegen.radial.capture";
-            case "options" -> "curvegen.radial.options"; case "blocks" -> "curvegen.radial.blocks"; case "paint" -> "curvegen.paint.title"; case "export" -> "curvegen.radial.export"; case "full" -> "curvegen.radial.full";
-            case "place" -> "curvegen.radial.place"; case "cancel" -> "curvegen.radial.cancel";
+            case "2d" -> "curvegen.radial.2d";
+            case "3d" -> "curvegen.radial.3d";
+            case "presets" -> "curvegen.radial.presets";
+            case "last" -> "curvegen.radial.last";
+            case "capture" -> "curvegen.radial.capture";
+            case "options" -> "curvegen.radial.options";
+            case "blocks" -> "curvegen.radial.blocks";
+            case "paint" -> "curvegen.paint.title";
+            case "export" -> "curvegen.radial.export";
+            case "full" -> "curvegen.radial.full";
+            case "place" -> "curvegen.radial.place";
+            case "cancel" -> "curvegen.radial.cancel";
             default -> id;
         };
     }
@@ -34,17 +42,29 @@ public final class Radial {
         return Math.floorMod((int) Math.round(turn * n), n);
     }
 
-    public static double centre(int size, boolean round) { return round ? Math.floorDiv(size, 2) : size / 2.0; }
+    public static double centre(int size, boolean round) {
+        return round ? Math.floorDiv(size, 2) : size / 2.0;
+    }
 
-    public static int ringHalf(double stretch, boolean round) { return ringHalf(stretch, round, 1); }
+    public static int ringHalf(double stretch, boolean round) {
+        return ringHalf(stretch, round, 1);
+    }
 
-    public static int ringHalf(double stretch, boolean round, int scale) { return ringHalf(stretch, round, scale, RING); }
+    public static int ringHalf(double stretch, boolean round, int scale) {
+        return ringHalf(stretch, round, scale, RING);
+    }
 
-    public static int ringHalf(double stretch, boolean round, int scale, int radius) { return round ? radius * scale : (int) Math.ceil(radius * scale * stretch); }
+    public static int ringHalf(double stretch, boolean round, int scale, int radius) {
+        return round ? radius * scale : (int) Math.ceil(radius * scale * stretch);
+    }
 
-    public static byte[] ring(int n, double stretch, boolean round) { return ring(n, stretch, round, 1); }
+    public static byte[] ring(int n, double stretch, boolean round) {
+        return ring(n, stretch, round, 1);
+    }
 
-    public static byte[] ring(int n, double stretch, boolean round, int scale) { return ring(n, stretch, round, scale, RING); }
+    public static byte[] ring(int n, double stretch, boolean round, int scale) {
+        return ring(n, stretch, round, scale, RING);
+    }
 
     public static byte[] ring(int n, double stretch, boolean round, int scale, int radius) {
         int half = ringHalf(stretch, round, scale, radius), high = radius * scale, in = RING_IN * scale;
@@ -56,12 +76,21 @@ public final class Radial {
                 if (round) {
                     w = Math.hypot(dx, dy) > high ? -1 : wedgeAt(dx, dy, n, in, stretch, true);
                     for (int c = 0; c < 4 && w >= 0; c++)
-                        if (wedgeAt(dx + ((c & 1) - 0.5) * 1.5 * scale, dy + ((c >> 1) - 0.5) * 1.5 * scale, n, 0, stretch, true) != w) w = -1;
+                        if (wedgeAt(
+                                        dx + ((c & 1) - 0.5) * 1.5 * scale,
+                                        dy + ((c >> 1) - 0.5) * 1.5 * scale,
+                                        n,
+                                        0,
+                                        stretch,
+                                        true)
+                                != w) w = -1;
                 } else {
                     double u = dx / stretch, r = Math.hypot(u, dy);
                     if (r >= in && r <= high) {
-                        double part = Math.atan2(u, -dy) / (2 * Math.PI) * n, edge = 0.5 - Math.abs(part - Math.rint(part));
-                        if (n == 1 || edge * 2 * Math.PI * r / n >= 0.6 * scale) w = wedgeAt(dx, dy, n, 0, stretch, false);
+                        double part = Math.atan2(u, -dy) / (2 * Math.PI) * n,
+                                edge = 0.5 - Math.abs(part - Math.rint(part));
+                        if (n == 1 || edge * 2 * Math.PI * r / n >= 0.6 * scale)
+                            w = wedgeAt(dx, dy, n, 0, stretch, false);
                     }
                 }
                 out[j * 2 * half + i] = (byte) w;
@@ -69,30 +98,35 @@ public final class Radial {
         return out;
     }
 
-    public static double stretch(int rx, int ry) { return (rx + LABEL_W / 2.0) / (ry + LABEL_H / 2.0); }
+    public static double stretch(int rx, int ry) {
+        return (rx + LABEL_W / 2.0) / (ry + LABEL_H / 2.0);
+    }
 
     public static int[][] labels(int n, int cx, int cy, int rx, int ry) {
         int[][] out = new int[n][];
         for (int k = 0; k < n; k++) {
             if (2 * k > n) {
-                out[k] = new int[]{2 * cx - out[n - k][0] - LABEL_W, out[n - k][1]};
+                out[k] = new int[] {2 * cx - out[n - k][0] - LABEL_W, out[n - k][1]};
                 continue;
             }
             double a = 2 * Math.PI * k / n, sin = Math.sin(a), cos = Math.cos(a);
             double x = cx + (rx + LABEL_W / 2.0) * sin, y = cy - (ry + LABEL_H / 2.0) * cos;
-            out[k] = new int[]{(int) Math.round(x - LABEL_W / 2.0), (int) Math.round(y - LABEL_H / 2.0)};
+            out[k] = new int[] {(int) Math.round(x - LABEL_W / 2.0), (int) Math.round(y - LABEL_H / 2.0)};
         }
         return out;
     }
 
     public static int[] radii(int width, int height) {
-        return new int[]{Math.max(40, Math.min(150, width / 2 - LABEL_W - 4)), Math.max(30, Math.min(110, height / 2 - LABEL_H - FOOT))};
+        return new int[] {
+            Math.max(40, Math.min(150, width / 2 - LABEL_W - 4)),
+            Math.max(30, Math.min(110, height / 2 - LABEL_H - FOOT))
+        };
     }
 
     public static int[] fit(int n, int rx, int ry) {
         for (int r = RING + LABEL_H / 2; ; r++) {
             int x = Math.min(rx, r - LABEL_W / 2), y = Math.min(ry, r - LABEL_H / 2);
-            if (clear(n, x, y) || x == rx && y == ry) return new int[]{x, y};
+            if (clear(n, x, y) || x == rx && y == ry) return new int[] {x, y};
         }
     }
 
@@ -100,7 +134,7 @@ public final class Radial {
 
     public static Layout layout(int n, int width, int height) {
         int w = width / 2 - 4, h = height / 2 - FOOT, max = ringMax(n);
-        for (int apart : new int[]{APART, 2})
+        for (int apart : new int[] {APART, 2})
             for (int s = 100; s <= 300; s += 4) {
                 for (int out = max + SPOKE; out >= RING + SPOKE; out--) {
                     int[][] at = around(n, out, 0, s / 100.0);
@@ -115,23 +149,28 @@ public final class Radial {
         return new Layout(labels(n, 0, 0, f[0], f[1]), ringFor(n, f[0], f[1]), stretch(f[0], f[1]));
     }
 
-    public static int ringMax(int n) { return Math.clamp(7L * n, RING_MAX, 3 * RING_MAX / 2); }
+    public static int ringMax(int n) {
+        return Math.clamp(7L * n, RING_MAX, 3 * RING_MAX / 2);
+    }
 
     public static int[][] around(int n, int ring, int gap, double stretch) {
         int[][] out = new int[n][];
         for (int k = 0; k < n; k++) {
             if (2 * k > n) {
-                out[k] = new int[]{-out[n - k][0] - LABEL_W, out[n - k][1]};
+                out[k] = new int[] {-out[n - k][0] - LABEL_W, out[n - k][1]};
                 continue;
             }
-            double a = 2 * Math.PI * k / n, x = Math.abs(Math.sin(a)) < 1e-9 ? 0 : stretch * Math.sin(a), y = -Math.cos(a), len = Math.hypot(x, y);
+            double a = 2 * Math.PI * k / n,
+                    x = Math.abs(Math.sin(a)) < 1e-9 ? 0 : stretch * Math.sin(a),
+                    y = -Math.cos(a),
+                    len = Math.hypot(x, y);
             double ux = x / len, uy = y / len, lo = 0, hi = 4 * (2 * RING_MAX + LABEL_W);
             while (hi - lo > 0.05) {
                 double d = (lo + hi) / 2;
                 if (reach(d * ux, d * uy, stretch) >= ring + gap) hi = d;
                 else lo = d;
             }
-            out[k] = new int[]{(int) Math.round(hi * ux - LABEL_W / 2.0), (int) Math.round(hi * uy - LABEL_H / 2.0)};
+            out[k] = new int[] {(int) Math.round(hi * ux - LABEL_W / 2.0), (int) Math.round(hi * uy - LABEL_H / 2.0)};
         }
         return out;
     }
@@ -155,7 +194,15 @@ public final class Radial {
     private static boolean apart(int[][] at, int gap) {
         for (int a = 0; a < at.length; a++)
             for (int b = a + 1; b < at.length; b++)
-                if (overlap(at[a][0] - gap, at[a][1] - gap, LABEL_W + 2 * gap, LABEL_H + 2 * gap, at[b][0], at[b][1], LABEL_W, LABEL_H)) return false;
+                if (overlap(
+                        at[a][0] - gap,
+                        at[a][1] - gap,
+                        LABEL_W + 2 * gap,
+                        LABEL_H + 2 * gap,
+                        at[b][0],
+                        at[b][1],
+                        LABEL_W,
+                        LABEL_H)) return false;
         return true;
     }
 
@@ -168,8 +215,7 @@ public final class Radial {
     private static boolean ringClear(int n, int rx, int ry, int radius) {
         int[][] at = labels(n, 0, 0, rx, ry);
         int half = ringHalf(stretch(rx, ry), false, 1, radius) + GAP, high = radius + GAP;
-        for (int[] a : at)
-            if (overlap(a[0], a[1], LABEL_W, LABEL_H, -half, -high, 2 * half, 2 * high)) return false;
+        for (int[] a : at) if (overlap(a[0], a[1], LABEL_W, LABEL_H, -half, -high, 2 * half, 2 * high)) return false;
         return true;
     }
 
@@ -178,7 +224,15 @@ public final class Radial {
         int[][] at = labels(n, 0, 0, rx, ry);
         for (int a = 0; a < n; a++) {
             for (int b = a + 1; b < n; b++)
-                if (overlap(at[a][0] - GAP, at[a][1] - GAP, LABEL_W + 2 * GAP, LABEL_H + 2 * GAP, at[b][0], at[b][1], LABEL_W, LABEL_H)) return false;
+                if (overlap(
+                        at[a][0] - GAP,
+                        at[a][1] - GAP,
+                        LABEL_W + 2 * GAP,
+                        LABEL_H + 2 * GAP,
+                        at[b][0],
+                        at[b][1],
+                        LABEL_W,
+                        LABEL_H)) return false;
         }
         return true;
     }

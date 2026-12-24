@@ -17,9 +17,10 @@ import java.util.BitSet;
 import org.junit.jupiter.api.Test;
 
 class HolesTest {
-    private static final Pattern MIXED = Pattern.of("t", new Cell[][]{
-            {Cell.block(m("stone_bricks")), Cell.UNUSABLE},
-            {Cell.EMPTY, Cell.colour(0xa12722)}});
+    private static final Pattern MIXED = Pattern.of("t", new Cell[][] {
+        {Cell.block(m("stone_bricks")), Cell.UNUSABLE},
+        {Cell.EMPTY, Cell.colour(0xa12722)}
+    });
 
     private static Paint paint(Pattern p, Empty e) {
         Paint paint = new Paint();
@@ -45,10 +46,14 @@ class HolesTest {
         assertFalse(Paint.hasHoles(Patterns.STRIPES));
         assertTrue(Paint.hasHoles(Patterns.LATTICE));
         assertTrue(Paint.hasHoles(MIXED));
-        assertFalse(Paint.hasHoles(Pattern.of("t", new Cell[][]{{Cell.block(m("stone")), Cell.UNUSABLE}})), "an unusable block always fills");
+        assertFalse(
+                Paint.hasHoles(Pattern.of("t", new Cell[][] {{Cell.block(m("stone")), Cell.UNUSABLE}})),
+                "an unusable block always fills");
         assertNull(paint(MIXED, Empty.FILL).holes());
         boolean[] holes = paint(MIXED, Empty.OPEN).holes();
-        for (int k = 0; k < MIXED.paletteSize(); k++) assertEquals(MIXED.cell(k).equals(Cell.EMPTY), holes[k], MIXED.cell(k).toString());
+        for (int k = 0; k < MIXED.paletteSize(); k++)
+            assertEquals(
+                    MIXED.cell(k).equals(Cell.EMPTY), holes[k], MIXED.cell(k).toString());
         Paint mix = paint(MIXED, Empty.OPEN);
         mix.source = Paint.Source.MIX;
         assertNull(mix.holes(), "a mix ignores empty cells");
@@ -57,12 +62,16 @@ class HolesTest {
     @Test
     void fillAndPatternsWithoutHolesChangeNothing2D() {
         for (ShapeSettings s : Painter2DTest.shapes())
-            for (Pattern p : new Pattern[]{Patterns.BRICK_ROAD, Patterns.LATTICE, MIXED}) {
+            for (Pattern p : new Pattern[] {Patterns.BRICK_ROAD, Patterns.LATTICE, MIXED}) {
                 Solver.Result r = Solver.run(s);
                 Painted fill = Painter2D.paint(r, s.depth, paint(p, Empty.FILL), s.fullConnects, TestWorld.catalog());
                 assertEquals(0, fill.open());
                 assertNull(fill.settled());
-                if (!Paint.hasHoles(p)) assertSame(fill, Painter2D.paint(r, s.depth, paint(p, Empty.OPEN), s.fullConnects, TestWorld.catalog()), s.gen + " " + p.name);
+                if (!Paint.hasHoles(p))
+                    assertSame(
+                            fill,
+                            Painter2D.paint(r, s.depth, paint(p, Empty.OPEN), s.fullConnects, TestWorld.catalog()),
+                            s.gen + " " + p.name);
             }
     }
 
@@ -72,7 +81,7 @@ class HolesTest {
             Shape3 own = Shape3.of(s);
             Solver3.Result r = Solver3.solve(own, s, () -> false);
             Solve3Painter painter = new Solve3Painter(r, own, Painter3Test.UNTURNED);
-            for (Pattern p : new Pattern[]{Patterns.BRICK_ROAD, Patterns.LATTICE}) {
+            for (Pattern p : new Pattern[] {Patterns.BRICK_ROAD, Patterns.LATTICE}) {
                 Solve3Painter.Done fill = painter.paint(paint(p, Empty.FILL), s.fullConnects, TestWorld.catalog());
                 assertEquals(0, fill.painted().open());
                 assertEquals(r, fill.result());
@@ -106,22 +115,36 @@ class HolesTest {
                         if (open.at(slot) == Painted.OPEN) {
                             holes += per;
                             assertEquals(-1, fill.at(slot), what + ": Fill gives an empty cell the Blocks tab's block");
-                        } else assertEquals(entry(fill, fill.at(slot)), entry(open, open.at(slot)), what + ": painted as with Fill");
+                        } else
+                            assertEquals(
+                                    entry(fill, fill.at(slot)),
+                                    entry(open, open.at(slot)),
+                                    what + ": painted as with Fill");
                     }
                 assertEquals(holes, open.open(), what);
                 assertEquals(blocks - holes, open.total(), what + ": the counts leave holes out");
                 long counted = 0;
                 for (long[] f : open.counts()) for (long v : f) counted += v;
                 assertEquals(blocks - holes, counted, what);
-                if (holes == 0) { assertNull(open.settled(), what); continue; }
+                if (holes == 0) {
+                    assertNull(open.settled(), what);
+                    continue;
+                }
                 opened += holes;
                 Settle2D settled = open.settled();
                 for (int j = 0; j < r.ny(); j++)
                     for (int i = 0; i < r.nx(); i++)
                         for (int k = 0; k < d; k++) {
                             boolean hole = open.at((open.layers() == 1 ? 0 : k) * n + j * r.nx() + i) == Painted.OPEN;
-                            assertEquals(r.at(i, j) != Pieces.EMPTY && !hole, settled.filled(i, j, k), what + " at " + i + "," + j + "," + k);
-                            if (!hole) assertEquals(Pieces.FAMILY[r.at(i, j)], Pieces.FAMILY[settled.piece(i, j, k)], what + ": a block keeps its piece type");
+                            assertEquals(
+                                    r.at(i, j) != Pieces.EMPTY && !hole,
+                                    settled.filled(i, j, k),
+                                    what + " at " + i + "," + j + "," + k);
+                            if (!hole)
+                                assertEquals(
+                                        Pieces.FAMILY[r.at(i, j)],
+                                        Pieces.FAMILY[settled.piece(i, j, k)],
+                                        what + ": a block keeps its piece type");
                         }
             }
         }
@@ -139,19 +162,35 @@ class HolesTest {
                 if (m == Mapping.WRAP && own.wrapping() == null) continue;
                 Paint fillPaint = paint(Patterns.LATTICE, Empty.FILL), openPaint = paint(Patterns.LATTICE, Empty.OPEN);
                 fillPaint.mapping = openPaint.mapping = m;
-                Solve3Painter.Done fill = painter.paint(fillPaint, s.fullConnects, TestWorld.catalog()), open = painter.paint(openPaint, s.fullConnects, TestWorld.catalog());
+                Solve3Painter.Done fill = painter.paint(fillPaint, s.fullConnects, TestWorld.catalog()),
+                        open = painter.paint(openPaint, s.fullConnects, TestWorld.catalog());
                 String what = s.gen + " " + m;
                 int blocks = Painter3Test.blocks(r);
                 assertEquals(blocks - open.painted().open(), Painter3Test.blocks(open.result()), what);
-                assertEquals(open.painted().slots().length, Painter3Test.blocks(open.result()), what + ": a slot for every block left");
+                assertEquals(
+                        open.painted().slots().length,
+                        Painter3Test.blocks(open.result()),
+                        what + ": a slot for every block left");
                 assertEquals(blocks - open.painted().open(), open.painted().total(), what);
                 for (int c = 0, k = 0, o = 0; c < r.grid().length; c++) {
-                    if (r.grid()[c] == Pieces3.AIR) { assertEquals(Pieces3.AIR, open.result().grid()[c]); continue; }
+                    if (r.grid()[c] == Pieces3.AIR) {
+                        assertEquals(Pieces3.AIR, open.result().grid()[c]);
+                        continue;
+                    }
                     int e = fill.painted().at(k++);
-                    if (open.result().grid()[c] == Pieces3.AIR) { assertEquals(-1, e, what); continue; }
-                    assertEquals(Pieces3.FAMILY[r.grid()[c]], Pieces3.FAMILY[open.result().grid()[c]], what);
+                    if (open.result().grid()[c] == Pieces3.AIR) {
+                        assertEquals(-1, e, what);
+                        continue;
+                    }
+                    assertEquals(
+                            Pieces3.FAMILY[r.grid()[c]],
+                            Pieces3.FAMILY[open.result().grid()[c]],
+                            what);
                     int f = open.painted().at(o++);
-                    assertEquals(e < 0 ? null : fill.painted().blocks().get(e), f < 0 ? null : open.painted().blocks().get(f), what);
+                    assertEquals(
+                            e < 0 ? null : fill.painted().blocks().get(e),
+                            f < 0 ? null : open.painted().blocks().get(f),
+                            what);
                 }
                 opened += open.painted().open();
             }
@@ -162,9 +201,11 @@ class HolesTest {
     @Test
     void aHoleRunsThroughTheDepth() {
         ShapeSettings s = new ShapeSettings();
-        s.eT = 3; s.depth = 4;
+        s.eT = 3;
+        s.depth = 4;
         Solver.Result r = Solver.run(s);
-        Painted open = Painter2D.paint(r, s.depth, paint(Patterns.LATTICE, Empty.OPEN), s.fullConnects, TestWorld.catalog());
+        Painted open =
+                Painter2D.paint(r, s.depth, paint(Patterns.LATTICE, Empty.OPEN), s.fullConnects, TestWorld.catalog());
         assertEquals(1, open.layers());
         Settle2D settled = open.settled();
         int columns = 0;
@@ -191,7 +232,8 @@ class HolesTest {
         assertEquals(Pieces.FENCE_R, s.piece(0, 0, 0), "out of reach of the hole, nothing changes");
 
         Settle2D deep = Settle2D.of(row, 3, bits(5 + 2), true, () -> false);
-        assertEquals(0, deep.joints(2, 0, 0) >> Settle2D.FRONT & 15, "layer 0 joins neither layer 1 nor anything before it");
+        assertEquals(
+                0, deep.joints(2, 0, 0) >> Settle2D.FRONT & 15, "layer 0 joins neither layer 1 nor anything before it");
         assertEquals(0, deep.joints(2, 0, 2) >> Settle2D.FRONT & 15);
         assertEquals(1, Settle2D.side(deep.joints(1, 0, 0), Settle2D.FRONT));
         assertEquals(0, Settle2D.side(deep.joints(1, 0, 0), Settle2D.BACK));
@@ -199,8 +241,14 @@ class HolesTest {
         assertEquals(Pieces.FENCE_L, deep.piece(1, 0, 1));
         assertEquals(Pieces.FENCE_LR, deep.piece(1, 0, 0));
 
-        byte[] wall = {(byte) Pieces.wall(0, 2, true, true), (byte) Pieces.wall(2, 2, true, false), (byte) Pieces.wall(2, 0, true, true),
-                Pieces.FULL, Pieces.FULL, Pieces.FULL};
+        byte[] wall = {
+            (byte) Pieces.wall(0, 2, true, true),
+            (byte) Pieces.wall(2, 2, true, false),
+            (byte) Pieces.wall(2, 0, true, true),
+            Pieces.FULL,
+            Pieces.FULL,
+            Pieces.FULL
+        };
         Solver.Result w = result(wall, 3, 2, false);
         Settle2D open = Settle2D.of(w, 1, bits(3, 4, 5), true, () -> false);
         assertEquals(Pieces.wall(1, 1, false, false), open.piece(1, 0, 0));
@@ -208,15 +256,28 @@ class HolesTest {
         Settle2D kept = Settle2D.of(w, 1, new BitSet(), true, () -> false);
         assertEquals(Pieces.wall(2, 2, true, false), kept.piece(1, 0, 0), "nothing gone, nothing changes");
 
-        byte[] flat = {0, (byte) (Pieces.F_FENCE + Pieces.TOP), 0,
-                (byte) (Pieces.F_FENCE + Pieces.RIGHT), (byte) (Pieces.F_FENCE + 15), (byte) (Pieces.F_FENCE + Pieces.LEFT),
-                0, (byte) (Pieces.F_FENCE + Pieces.BOTTOM_SIDE), 0};
+        byte[] flat = {
+            0,
+            (byte) (Pieces.F_FENCE + Pieces.TOP),
+            0,
+            (byte) (Pieces.F_FENCE + Pieces.RIGHT),
+            (byte) (Pieces.F_FENCE + 15),
+            (byte) (Pieces.F_FENCE + Pieces.LEFT),
+            0,
+            (byte) (Pieces.F_FENCE + Pieces.BOTTOM_SIDE),
+            0
+        };
         Settle2D cross = Settle2D.of(result(flat, 3, 3, true), 1, bits(7), true, () -> false);
         assertEquals(Pieces.F_FENCE + (Pieces.LEFT | Pieces.RIGHT | Pieces.BOTTOM_SIDE), cross.piece(1, 1, 0));
-        assertEquals(Pieces.F_FENCE + (Pieces.LEFT | Pieces.RIGHT | Pieces.BOTTOM_SIDE | Pieces.TOP), Settle2D.of(result(flat, 3, 3, true), 1, new BitSet(), true, () -> false).piece(1, 1, 0));
+        assertEquals(
+                Pieces.F_FENCE + (Pieces.LEFT | Pieces.RIGHT | Pieces.BOTTOM_SIDE | Pieces.TOP),
+                Settle2D.of(result(flat, 3, 3, true), 1, new BitSet(), true, () -> false)
+                        .piece(1, 1, 0));
     }
 
-    private static String entry(Painted p, int e) { return e < 0 ? null : p.blocks().get(e) + " turned " + p.quarters()[e]; }
+    private static String entry(Painted p, int e) {
+        return e < 0 ? null : p.blocks().get(e) + " turned " + p.quarters()[e];
+    }
 
     private static BitSet bits(int... on) {
         BitSet b = new BitSet();

@@ -23,12 +23,30 @@ public final class CurveGenClient {
 
     public static ClientPlatform platform;
 
-    public static final KeyMapping.Category CATEGORY = new KeyMapping.Category(Identifier.fromNamespaceAndPath("curvegen", "main"));
-    public static KeyMapping OPEN, RADIAL, CONFIRM, CANCEL, ROTATE, TIP, FORWARD, BACK, BUMP_OUT, BUMP_IN, LOCK, UNDO, REDO, REPLACE, CARVE, ADD_POINT, REMOVE_POINT;
+    public static final KeyMapping.Category CATEGORY =
+            new KeyMapping.Category(Identifier.fromNamespaceAndPath("curvegen", "main"));
+    public static KeyMapping OPEN,
+            RADIAL,
+            CONFIRM,
+            CANCEL,
+            ROTATE,
+            TIP,
+            FORWARD,
+            BACK,
+            BUMP_OUT,
+            BUMP_IN,
+            LOCK,
+            UNDO,
+            REDO,
+            REPLACE,
+            CARVE,
+            ADD_POINT,
+            REMOVE_POINT;
     private static final KeyMapping[] MOVE = new KeyMapping[6];
     private static final List<KeyMapping> KEYS = new ArrayList<>();
 
     public record StepKey(KeyMapping key, IntConsumer action) {}
+
     public static final List<StepKey> STEP_KEYS = new ArrayList<>();
 
     private static KeyMapping key(String name, int code) {
@@ -57,7 +75,8 @@ public final class CurveGenClient {
         TIP = key("tip", InputConstants.KEY_U);
         FORWARD = step("forward", InputConstants.KEY_PAGEUP, Editor::nudgeWithView);
         BACK = step("back", InputConstants.KEY_PAGEDOWN, n -> Editor.nudgeWithView(-n));
-        for (Direction d : Direction.values()) MOVE[d.ordinal()] = step(d.getName(), InputConstants.UNKNOWN.getValue(), n -> Editor.nudge(d, n));
+        for (Direction d : Direction.values())
+            MOVE[d.ordinal()] = step(d.getName(), InputConstants.UNKNOWN.getValue(), n -> Editor.nudge(d, n));
         BUMP_OUT = step("bump_out", InputConstants.KEY_HOME, Editor::bump);
         BUMP_IN = step("bump_in", InputConstants.KEY_END, n -> Editor.bump(-n));
         ADD_POINT = key("add_point", InputConstants.KEY_INSERT);
@@ -71,9 +90,16 @@ public final class CurveGenClient {
 
     public static void tick(Minecraft mc) {
         while (OPEN.consumeClick()) mc.gui.setScreen(new CurveScreen());
-        while (UNDO.consumeClick()) { if (Editor.isActive()) Editor.undo(); else Placement.undo(); }
-        while (REDO.consumeClick()) { if (Editor.isActive()) Editor.redo(); else Placement.redo(); }
-        while (RADIAL.consumeClick()) if (mc.gui.screen() == null && mc.player != null) mc.gui.setScreen(new RadialScreen());
+        while (UNDO.consumeClick()) {
+            if (Editor.isActive()) Editor.undo();
+            else Placement.undo();
+        }
+        while (REDO.consumeClick()) {
+            if (Editor.isActive()) Editor.redo();
+            else Placement.redo();
+        }
+        while (RADIAL.consumeClick())
+            if (mc.gui.screen() == null && mc.player != null) mc.gui.setScreen(new RadialScreen());
         StepHold.tick(mc);
         for (KeyMapping k : KEYS) {
             if (k == OPEN || k == UNDO || k == REDO || k == RADIAL) continue;

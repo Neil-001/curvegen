@@ -7,16 +7,22 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public final class CommandReplies {
-    public static final String SUCCESS = "commands.setblock.success", FAILED = "commands.setblock.failed", HERE = "command.context.here";
+    public static final String SUCCESS = "commands.setblock.success",
+            FAILED = "commands.setblock.failed",
+            HERE = "command.context.here";
     private static final String[] ERRORS = {"command.unknown.", "argument.pos.", "argument.block.", "argument.id."};
     private static final Pattern SETBLOCK = Pattern.compile("setblock (-?\\d+) (-?\\d+) (-?\\d+)( .*)?");
     private static final Pattern NESTED_COMMAND = Pattern.compile("^(?:execute|return)\\s+(?:run|.*?\\s+run)\\s+");
     static final int TIMEOUT = 200, GRACE = 40;
 
     private record Pos(int x, int y, int z) {}
+
     private record Sent(Pos pos, boolean own, boolean anywhere) {
-        boolean sets(Pos p) { return anywhere || p.equals(pos); }
+        boolean sets(Pos p) {
+            return anywhere || p.equals(pos);
+        }
     }
+
     private static final Sent MULTIPLE_REPLIES = new Sent(null, false, true);
     private final ArrayDeque<Sent> sent = new ArrayDeque<>();
     private final Set<String> shown = new HashSet<>();
@@ -62,11 +68,17 @@ public final class CommandReplies {
     }
 
     public void tick() {
-        if (!sent.isEmpty() && ++idle > TIMEOUT) { sent.clear(); own = 0; unsure = false; }
+        if (!sent.isEmpty() && ++idle > TIMEOUT) {
+            sent.clear();
+            own = 0;
+            unsure = false;
+        }
         if (own == 0 && grace > 0 && --grace == 0) ownError = false;
     }
 
-    public int awaiting() { return own; }
+    public int awaiting() {
+        return own;
+    }
 
     public boolean hidesSuccess(String key, int x, int y, int z) {
         Pos p = new Pos(x, y, z);
@@ -91,10 +103,17 @@ public final class CommandReplies {
             idle = 0;
             return false;
         }
-        if (!sent.peek().own) { remove(); unsure = !sent.isEmpty(); return false; }
+        if (!sent.peek().own) {
+            remove();
+            unsure = !sent.isEmpty();
+            return false;
+        }
         if (!key.equals(FAILED) && !isError(key)) return false;
         remove();
-        if (unsure) { unsure = !sent.isEmpty(); return false; }
+        if (unsure) {
+            unsure = !sent.isEmpty();
+            return false;
+        }
         ownError = true;
         return key.equals(FAILED) || !shown.add(key);
     }

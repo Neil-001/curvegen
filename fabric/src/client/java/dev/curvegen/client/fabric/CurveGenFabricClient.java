@@ -39,24 +39,53 @@ public class CurveGenFabricClient implements ClientModInitializer, ClientPlatfor
             Capture.render(ctx.submitNodeCollector(), ctx.poseStack(), ctx.levelState().cameraRenderState.pos);
         });
 
-        ResourceLoader.get(PackType.CLIENT_RESOURCES).registerReloadListener(Identifier.fromNamespaceAndPath("curvegen", "block_colours"),
-                (ResourceManagerReloadListener) _ -> ColorIndex.clear());
+        ResourceLoader.get(PackType.CLIENT_RESOURCES)
+                .registerReloadListener(
+                        Identifier.fromNamespaceAndPath("curvegen", "block_colours"),
+                        (ResourceManagerReloadListener) _ -> ColorIndex.clear());
 
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("curvegen", "placement"), (dc, _) -> {
             Editor.renderHud(dc);
             Capture.renderHud(dc);
         });
 
-        ClientReceiveMessageEvents.ALLOW_GAME.register((message, overlay) -> !Placement.hidesFeedback(message, overlay));
+        ClientReceiveMessageEvents.ALLOW_GAME.register(
+                (message, overlay) -> !Placement.hidesFeedback(message, overlay));
     }
 
-    @Override public boolean canSendToServer() { return ClientPlayNetworking.canSend(PlaceBlocksPayload.ID); }
-    @Override public void sendToServer(PlaceBlocksPayload payload) { ClientPlayNetworking.send(payload); }
-    @Override public Path configDir() { return FabricLoader.getInstance().getConfigDir(); }
-    @Override public Path gameDir() { return FabricLoader.getInstance().getGameDir(); }
-    @Override public boolean isModLoaded(String id) { return FabricLoader.getInstance().isModLoaded(id); }
-    @Override public void modelParts(BlockStateModel model, BlockState state, RandomSource random, List<BlockStateModelPart> out) {
+    @Override
+    public boolean canSendToServer() {
+        return ClientPlayNetworking.canSend(PlaceBlocksPayload.ID);
+    }
+
+    @Override
+    public void sendToServer(PlaceBlocksPayload payload) {
+        ClientPlayNetworking.send(payload);
+    }
+
+    @Override
+    public Path configDir() {
+        return FabricLoader.getInstance().getConfigDir();
+    }
+
+    @Override
+    public Path gameDir() {
+        return FabricLoader.getInstance().getGameDir();
+    }
+
+    @Override
+    public boolean isModLoaded(String id) {
+        return FabricLoader.getInstance().isModLoaded(id);
+    }
+
+    @Override
+    public void modelParts(
+            BlockStateModel model, BlockState state, RandomSource random, List<BlockStateModelPart> out) {
         model.collectParts(random, out);
     }
-    @Override public Material.Baked particleMaterial(BlockStateModel model, BlockState state) { return model.particleMaterial(); }
+
+    @Override
+    public Material.Baked particleMaterial(BlockStateModel model, BlockState state) {
+        return model.particleMaterial();
+    }
 }

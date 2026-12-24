@@ -30,9 +30,13 @@ import net.minecraft.network.chat.Component;
 abstract class ControlScreen extends Screen {
     protected final Map<AbstractWidget, Runnable> reverse = new HashMap<>();
 
-    protected ControlScreen(Component title) { super(title); }
+    protected ControlScreen(Component title) {
+        super(title);
+    }
 
-    protected int tw(String s) { return font.width(s); }
+    protected int tw(String s) {
+        return font.width(s);
+    }
 
     static String coord(double v) {
         String t = String.format(java.util.Locale.ROOT, "%.3f", v);
@@ -49,12 +53,21 @@ abstract class ControlScreen extends Screen {
 
     static final int ARROW_SLOT = 11;
 
-    private record Spinner(EditBox field, Arrow up, Arrow down, DoubleSupplier value, double min, double max, BooleanSupplier enabled) {}
+    private record Spinner(
+            EditBox field,
+            Arrow up,
+            Arrow down,
+            DoubleSupplier value,
+            double min,
+            double max,
+            BooleanSupplier enabled) {}
+
     private final List<Spinner> spinners = new ArrayList<>();
 
     private final Map<EditBox, Tooltip> fieldTips = new HashMap<>();
 
     private record Wheel(EditBox field, int x0, int x1, IntConsumer turn, BooleanSupplier enabled) {}
+
     private final List<Wheel> wheels = new ArrayList<>();
     private final Set<EditBox> focusOnly = new HashSet<>();
 
@@ -66,7 +79,8 @@ abstract class ControlScreen extends Screen {
 
         Arrow(int x, int y, int w, int h, boolean up, Runnable action) {
             super(x, y, w, h, Component.translatable(up ? "curvegen.screen.increase" : "curvegen.screen.decrease"));
-            this.up = up; this.action = action;
+            this.up = up;
+            this.action = action;
             direction = Tooltip.create(getMessage());
             showTip(direction);
         }
@@ -84,7 +98,10 @@ abstract class ControlScreen extends Screen {
             showTip(!enabled ? reason : active ? direction : limit);
         }
 
-        @Override public void onPress(InputWithModifiers input) { action.run(); }
+        @Override
+        public void onPress(InputWithModifiers input) {
+            action.run();
+        }
 
         @Override
         protected void extractContents(GuiGraphicsExtractor ctx, int mouseX, int mouseY, float delta) {
@@ -95,7 +112,9 @@ abstract class ControlScreen extends Screen {
         }
 
         @Override
-        protected void updateWidgetNarration(NarrationElementOutput builder) { defaultButtonNarrationText(builder); }
+        protected void updateWidgetNarration(NarrationElementOutput builder) {
+            defaultButtonNarrationText(builder);
+        }
     }
 
     static void triangle(GuiGraphicsExtractor ctx, AbstractButton button, boolean up) {
@@ -107,31 +126,88 @@ abstract class ControlScreen extends Screen {
         }
     }
 
-    protected AbstractButton arrow(int x, int y, int w, int h, boolean up, Runnable action) { return new Arrow(x, y, w, h, up, action); }
-
-    protected EditBox spin(int x, int y, int w, int h, String value, Consumer<String> onChange,
-                           DoubleSupplier current, double step, double min, double max, BooleanSupplier enabled, boolean integer) {
-        return spin(new EditBox(font, x, y, w - ARROW_SLOT, h, Component.empty()), value, onChange, current, step, min, max, enabled, integer);
+    protected AbstractButton arrow(int x, int y, int w, int h, boolean up, Runnable action) {
+        return new Arrow(x, y, w, h, up, action);
     }
 
-    protected EditBox spin(EditBox f, String value, Consumer<String> onChange, DoubleSupplier current,
-                           double step, double min, double max, BooleanSupplier enabled, boolean integer) {
+    protected EditBox spin(
+            int x,
+            int y,
+            int w,
+            int h,
+            String value,
+            Consumer<String> onChange,
+            DoubleSupplier current,
+            double step,
+            double min,
+            double max,
+            BooleanSupplier enabled,
+            boolean integer) {
+        return spin(
+                new EditBox(font, x, y, w - ARROW_SLOT, h, Component.empty()),
+                value,
+                onChange,
+                current,
+                step,
+                min,
+                max,
+                enabled,
+                integer);
+    }
+
+    protected EditBox spin(
+            EditBox f,
+            String value,
+            Consumer<String> onChange,
+            DoubleSupplier current,
+            double step,
+            double min,
+            double max,
+            BooleanSupplier enabled,
+            boolean integer) {
         f.setMaxLength(64);
         f.setValue(value);
         f.setResponder(onChange);
         addRenderableWidget(f);
-        arrows(f, f.getRight() + 1, f.getY(), f.getHeight(), current, step, min, max, enabled,
+        arrows(
+                f,
+                f.getRight() + 1,
+                f.getY(),
+                f.getHeight(),
+                current,
+                step,
+                min,
+                max,
+                enabled,
                 v -> f.setValue(InputScreen.fmt(integer ? Math.round(v) : v)));
         return f;
     }
 
-    protected void arrows(EditBox f, int ax, int y, int h, DoubleSupplier current, double step, double min, double max,
-                          BooleanSupplier enabled, boolean integer) {
+    protected void arrows(
+            EditBox f,
+            int ax,
+            int y,
+            int h,
+            DoubleSupplier current,
+            double step,
+            double min,
+            double max,
+            BooleanSupplier enabled,
+            boolean integer) {
         arrows(f, ax, y, h, current, step, min, max, enabled, v -> write(f, v, integer));
     }
 
-    private void arrows(EditBox f, int ax, int y, int h, DoubleSupplier current, double step, double min, double max,
-                        BooleanSupplier enabled, DoubleConsumer write) {
+    private void arrows(
+            EditBox f,
+            int ax,
+            int y,
+            int h,
+            DoubleSupplier current,
+            double step,
+            double min,
+            double max,
+            BooleanSupplier enabled,
+            DoubleConsumer write) {
         IntConsumer turn = dir -> write.accept(Stepper.step(current.getAsDouble(), dir * step, min, max));
         int top = h / 2;
         Arrow up = new Arrow(ax, y, ARROW_SLOT - 1, top, true, () -> turn.accept(1));
@@ -152,7 +228,9 @@ abstract class ControlScreen extends Screen {
         wheels.add(new Wheel(field, field.getX(), rightExclusive, turn, enabled));
     }
 
-    protected void wheelNeedsFocus(EditBox f) { focusOnly.add(f); }
+    protected void wheelNeedsFocus(EditBox f) {
+        focusOnly.add(f);
+    }
 
     protected static void write(EditBox f, double v, boolean integer) {
         f.setValue(integer ? String.valueOf(Math.round(v)) : coord(v));
@@ -194,14 +272,31 @@ abstract class ControlScreen extends Screen {
         sp.down.refresh(on, reason, v, sp.min);
     }
 
-    protected <T> CycleButton<T> cycler(List<T> values, T initial, Function<T, Component> names,
-                                        int x, int y, int w, String label, Consumer<T> onChange) {
+    protected <T> CycleButton<T> cycler(
+            List<T> values,
+            T initial,
+            Function<T, Component> names,
+            int x,
+            int y,
+            int w,
+            String label,
+            Consumer<T> onChange) {
         return cycler(values, initial, names, x, y, w, label, null, onChange);
     }
 
-    protected <T> CycleButton<T> cycler(List<T> values, T initial, Function<T, Component> names,
-                                        int x, int y, int w, String label, Tooltip tip, Consumer<T> onChange) {
-        CycleButton<T> b = CycleButton.builder(names, initial).withValues(values).withTooltip(_ -> tip)
+    protected <T> CycleButton<T> cycler(
+            List<T> values,
+            T initial,
+            Function<T, Component> names,
+            int x,
+            int y,
+            int w,
+            String label,
+            Tooltip tip,
+            Consumer<T> onChange) {
+        CycleButton<T> b = CycleButton.builder(names, initial)
+                .withValues(values)
+                .withTooltip(_ -> tip)
                 .create(x, y, w, 20, Component.literal(label), (_, v) -> onChange.accept(v));
         reverse.put(b, () -> {
             T prev = values.get((values.indexOf(b.getValue()) - 1 + values.size()) % values.size());
@@ -211,7 +306,8 @@ abstract class ControlScreen extends Screen {
         return b;
     }
 
-    protected CycleButton<Boolean> toggle(boolean initial, int x, int y, int w, String label, Consumer<Boolean> onChange) {
+    protected CycleButton<Boolean> toggle(
+            boolean initial, int x, int y, int w, String label, Consumer<Boolean> onChange) {
         return cycler(List.of(true, false), initial, Lang::optionStatus, x, y, w, label, onChange);
     }
 

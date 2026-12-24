@@ -20,10 +20,14 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 public class GradientTest {
-    public static final Gradient GREYS = new Gradient("Greys",
+    public static final Gradient GREYS = new Gradient(
+            "Greys",
             List.of(new Gradient.Stop(0x080a0f, m("black_concrete")), new Gradient.Stop(0xe9ecec, null)),
-            List.of(new Gradient.Step(0x101010, m("black_concrete"), false), new Gradient.Step(0x404040, m("gray_concrete"), false),
-                    new Gradient.Step(0x808080, m("stone_bricks"), true), new Gradient.Step(0xe0e0e0, m("quartz_block"), false)));
+            List.of(
+                    new Gradient.Step(0x101010, m("black_concrete"), false),
+                            new Gradient.Step(0x404040, m("gray_concrete"), false),
+                    new Gradient.Step(0x808080, m("stone_bricks"), true),
+                            new Gradient.Step(0xe0e0e0, m("quartz_block"), false)));
 
     static Paint paint(Flow flow, Edges edges) {
         Paint p = new Paint();
@@ -37,9 +41,15 @@ public class GradientTest {
     @Test
     void gradientsRoundTripAsTextAndBrokenTextIsRefused() {
         assertEquals(GREYS, Gradient.decode(GREYS.encode()));
-        Gradient odd = new Gradient("Logs", List.of(), List.of(new Gradient.Step(0x6d5532, m("oak_log[axis=x]"), true), new Gradient.Step(0x123456, "somemod:gone", false)));
+        Gradient odd = new Gradient(
+                "Logs",
+                List.of(),
+                List.of(
+                        new Gradient.Step(0x6d5532, m("oak_log[axis=x]"), true),
+                        new Gradient.Step(0x123456, "somemod:gone", false)));
         assertEquals(odd, Gradient.decode(odd.encode()));
-        for (String bad : new String[]{"", "#123456", "#12345@minecraft:stone", "#123456@Not An Id", "123456@minecraft:stone"})
+        for (String bad :
+                new String[] {"", "#123456", "#12345@minecraft:stone", "#123456@Not An Id", "123456@minecraft:stone"})
             assertNull(Gradient.decode(Map.of("name", "x", "steps", bad)), bad);
         assertNull(Gradient.decode(Map.of("name", "x", "stops", "#12@x", "steps", "#123456@minecraft:stone")));
     }
@@ -95,8 +105,9 @@ public class GradientTest {
 
     @Test
     void raggedEdgesMixOnlyNeighboursKeepTheSharesAndNeverChange() {
-        for (double extent : new double[]{8, 40, 200}) {
-            GradientLayout l = new GradientLayout(8, extent, false, true), again = new GradientLayout(8, extent, false, true);
+        for (double extent : new double[] {8, 40, 200}) {
+            GradientLayout l = new GradientLayout(8, extent, false, true),
+                    again = new GradientLayout(8, extent, false, true);
             long[] n = new long[8];
             int mixed = 0, rows = (int) extent;
             for (int at = 0; at < rows; at++) {
@@ -105,7 +116,9 @@ public class GradientTest {
                     for (int z = 0; z < 10; z++) {
                         int k = l.at(at + .5, x, at, z);
                         assertEquals(k, again.at(at + .5, x, at, z));
-                        assertTrue(Math.abs(k - sharp) <= 1, "step " + k + " strayed from " + sharp + " at " + at + " of " + extent);
+                        assertTrue(
+                                Math.abs(k - sharp) <= 1,
+                                "step " + k + " strayed from " + sharp + " at " + at + " of " + extent);
                         if (k != sharp) mixed++;
                         n[k]++;
                     }
@@ -119,13 +132,16 @@ public class GradientTest {
     void aGradientNeverChangesThePiecesAndPaintsEveryBlock() {
         for (ShapeSettings s : Painter3Test.shapes()) {
             Shape3 own = Shape3.of(s);
-            for (Orient o : new Orient[]{Painter3Test.UNTURNED, Orient.facing(Orient.WEST).tip(Orient.WEST)}) {
+            for (Orient o : new Orient[] {
+                Painter3Test.UNTURNED, Orient.facing(Orient.WEST).tip(Orient.WEST)
+            }) {
                 Solver3.Result r = Solver3.solve(Turned.of(own, o), s, () -> false);
                 short[] before = r.grid().clone();
                 Solve3Painter painter = new Solve3Painter(r, own, o);
                 for (Flow f : Flow.values())
                     for (Edges e : Edges.values()) {
-                        Painted p = painter.paint(paint(f, e), s.fullConnects, TestWorld.catalog()).painted();
+                        Painted p = painter.paint(paint(f, e), s.fullConnects, TestWorld.catalog())
+                                .painted();
                         assertArrayEquals(before, r.grid());
                         assertEquals(Painter3Test.blocks(r), p.total(), s.gen + " " + f);
                         assertEquals(Painter3Test.blocks(r), p.slots().length);
@@ -149,11 +165,16 @@ public class GradientTest {
     @Test
     void bottomToTopOnABallRisesThroughEveryStep() {
         ShapeSettings s = new ShapeSettings();
-        s.gen = Gen.ELLIPSOID; s.e3W = 24; s.e3H = 24; s.e3D = 24;
+        s.gen = Gen.ELLIPSOID;
+        s.e3W = 24;
+        s.e3H = 24;
+        s.e3D = 24;
         Solver3.Result r = Solver3.run(s);
         Paint paint = paint(Flow.UP, Edges.SHARP);
         paint.gradientOneMaterial = false;
-        Painted p = new Solve3Painter(r, Shape3.of(s), Painter3Test.UNTURNED).paint(paint, s.fullConnects, TestWorld.catalog()).painted();
+        Painted p = new Solve3Painter(r, Shape3.of(s), Painter3Test.UNTURNED)
+                .paint(paint, s.fullConnects, TestWorld.catalog())
+                .painted();
         List<String> order = List.of(m("black_concrete"), m("gray_concrete"), m("stone_bricks"), m("quartz_block"));
         int[] lowest = new int[4], highest = new int[4];
         java.util.Arrays.fill(lowest, Integer.MAX_VALUE);
@@ -170,12 +191,16 @@ public class GradientTest {
                     lowest[step] = Math.min(lowest[step], y);
                     highest[step] = Math.max(highest[step], y);
                 }
-        for (int k = 1; k < 4; k++) assertTrue(lowest[k] > highest[k - 1], "step " + k + " should sit above step " + (k - 1));
+        for (int k = 1; k < 4; k++)
+            assertTrue(lowest[k] > highest[k - 1], "step " + k + " should sit above step " + (k - 1));
         paint.reverse = true;
-        Painted rev = new Solve3Painter(r, Shape3.of(s), Painter3Test.UNTURNED).paint(paint, s.fullConnects, TestWorld.catalog()).painted();
+        Painted rev = new Solve3Painter(r, Shape3.of(s), Painter3Test.UNTURNED)
+                .paint(paint, s.fullConnects, TestWorld.catalog())
+                .painted();
         int k = 0;
-        for (int c = 0; c < r.grid().length && !(r.grid()[c] != Pieces3.AIR && Pieces3.FAMILY[r.grid()[c]] == Family.FULL); c++)
-            if (r.grid()[c] != Pieces3.AIR) k++;
+        for (int c = 0;
+                c < r.grid().length && !(r.grid()[c] != Pieces3.AIR && Pieces3.FAMILY[r.grid()[c]] == Family.FULL);
+                c++) if (r.grid()[c] != Pieces3.AIR) k++;
         assertEquals(m("quartz_block"), rev.blocks().get(rev.at(k)), "the lowest full block");
     }
 

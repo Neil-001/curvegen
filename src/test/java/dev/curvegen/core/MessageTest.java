@@ -1,10 +1,10 @@
 package dev.curvegen.core;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 class MessageTest {
     @Test
@@ -22,10 +22,14 @@ class MessageTest {
 
     @Test
     void parserErrorsKeepTheRangeAndItsCauseSeparate() {
-        Expr.ParseException error = assertThrows(Expr.ParseException.class,
-                () -> Expr.constant("q", "curvegen.range.x_from"));
-        assertEquals(Message.of("curvegen.error.range_parse", Message.of("curvegen.range.x_from"),
-                Message.of("curvegen.error.unknown_name2", "q")), error.text());
+        Expr.ParseException error =
+                assertThrows(Expr.ParseException.class, () -> Expr.constant("q", "curvegen.range.x_from"));
+        assertEquals(
+                Message.of(
+                        "curvegen.error.range_parse",
+                        Message.of("curvegen.range.x_from"),
+                        Message.of("curvegen.error.unknown_name2", "q")),
+                error.text());
         assertEquals(error.text().key(), error.getMessage());
     }
 

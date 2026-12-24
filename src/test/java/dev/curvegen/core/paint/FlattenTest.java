@@ -9,9 +9,13 @@ import org.junit.jupiter.api.Test;
 class FlattenTest {
     private static final double[] UP = {0, 1, 0};
 
-    private static Cell b(String id) { return Cell.block("minecraft:" + id); }
+    private static Cell b(String id) {
+        return Cell.block("minecraft:" + id);
+    }
 
-    private static Cell named(int x, int y, int z) { return b("c" + x + y + z); }
+    private static Cell named(int x, int y, int z) {
+        return b("c" + x + y + z);
+    }
 
     private static String rows(Pattern p) {
         StringBuilder s = new StringBuilder();
@@ -19,7 +23,13 @@ class FlattenTest {
             if (!s.isEmpty()) s.append('/');
             for (int x = 0; x < p.width; x++) {
                 Cell c = p.cell(p.at(x, y));
-                s.append(x == 0 ? "" : " ").append(c.equals(Cell.EMPTY) ? "-" : c.equals(Cell.UNUSABLE) ? "?" : c.block().substring(10));
+                s.append(x == 0 ? "" : " ")
+                        .append(
+                                c.equals(Cell.EMPTY)
+                                        ? "-"
+                                        : c.equals(Cell.UNUSABLE)
+                                                ? "?"
+                                                : c.block().substring(10));
             }
         }
         return s.toString();
@@ -28,7 +38,7 @@ class FlattenTest {
     @Test
     void aWallSeenFromTheSouthReadsLeftToRightAsSeen() {
         int[] size = {3, 2, 1};
-        Frame f = Flatten.frame(size, new double[]{1, 1, 6}, new double[]{0.1, 0, -1}, UP);
+        Frame f = Flatten.frame(size, new double[] {1, 1, 6}, new double[] {0.1, 0, -1}, UP);
         assertEquals(new Frame(0, 1, 1, 1, 2, -1), f);
         assertEquals("c010 c110 c210/c000 c100 c200", rows(Flatten.flatten("w", size, f, FlattenTest::named)));
     }
@@ -36,7 +46,7 @@ class FlattenTest {
     @Test
     void theSameWallSeenFromTheNorthIsTheOtherWayRound() {
         int[] size = {3, 2, 1};
-        Frame f = Flatten.frame(size, new double[]{1, 1, -5}, new double[]{0, 0, 1}, UP);
+        Frame f = Flatten.frame(size, new double[] {1, 1, -5}, new double[] {0, 0, 1}, UP);
         assertEquals("c210 c110 c010/c200 c100 c000", rows(Flatten.flatten("w", size, f, FlattenTest::named)));
     }
 
@@ -44,21 +54,22 @@ class FlattenTest {
     void aFloorSeenFromAboveHasTheFarSideUp() {
         int[] size = {2, 1, 3};
         double[] look = {0, -0.95, -0.3}, up = {0, 0.3, -0.95};
-        Frame f = Flatten.frame(size, new double[]{1, 6, 4}, look, up);
+        Frame f = Flatten.frame(size, new double[] {1, 6, 4}, look, up);
         assertEquals(new Frame(0, 1, 2, -1, 1, -1), f);
         assertEquals("c000 c100/c001 c101/c002 c102", rows(Flatten.flatten("f", size, f, FlattenTest::named)));
-        assertEquals(f, Flatten.frame(size, new double[]{1, 1.6, 5}, new double[]{0, 0, -1}, UP));
+        assertEquals(f, Flatten.frame(size, new double[] {1, 1.6, 5}, new double[] {0, 0, -1}, UP));
     }
 
     @Test
     void aThickBoxKeepsTheFirstBlockSeen() {
         int[] size = {2, 2, 3};
-        Flatten.Cells cells = (x, _, z) -> x == 0 ? (z == 2 ? Cell.EMPTY : named(x, 0, z))
+        Flatten.Cells cells = (x, _, z) -> x == 0
+                ? (z == 2 ? Cell.EMPTY : named(x, 0, z))
                 : z == 2 ? Cell.UNUSABLE : z == 1 ? b("stone") : b("dirt");
-        Frame f = Flatten.frame(size, new double[]{1, 1, 5}, new double[]{0, 0, -1}, UP);
+        Frame f = Flatten.frame(size, new double[] {1, 1, 5}, new double[] {0, 0, -1}, UP);
         assertEquals(2, f.depth());
         assertEquals("c001 ?/c001 ?", rows(Flatten.flatten("t", size, f, cells)));
-        f = Flatten.frame(size, new double[]{1, 1, -2}, new double[]{0, 0, 1}, UP);
+        f = Flatten.frame(size, new double[] {1, 1, -2}, new double[] {0, 0, 1}, UP);
         assertEquals("dirt c000/dirt c000", rows(Flatten.flatten("t", size, f, cells)));
     }
 
@@ -66,14 +77,14 @@ class FlattenTest {
     void columnsWithNothingUsableAreEmptyOrUnusable() {
         int[] size = {2, 2, 2};
         Flatten.Cells cells = (x, _, _) -> x == 0 ? Cell.EMPTY : Cell.UNUSABLE;
-        Frame f = Flatten.frame(size, new double[]{1, 1, 1}, new double[]{0, 0, -1}, UP);
+        Frame f = Flatten.frame(size, new double[] {1, 1, 1}, new double[] {0, 0, -1}, UP);
         assertEquals("- ?/- ?", rows(Flatten.flatten("e", size, f, cells)));
     }
 
     @Test
     void aBoxOneThickOnTwoAxesLiesAcrossTheView() {
         int[] size = {4, 1, 1};
-        Frame f = Flatten.frame(size, new double[]{2, 9, 0}, new double[]{0, -1, -0.01}, new double[]{0, 0.01, -1});
+        Frame f = Flatten.frame(size, new double[] {2, 9, 0}, new double[] {0, -1, -0.01}, new double[] {0, 0.01, -1});
         assertEquals(1, f.depth());
         assertEquals(4, f.width(size));
         assertEquals(1, f.height(size));

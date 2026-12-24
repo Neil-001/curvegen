@@ -2,6 +2,7 @@ package dev.curvegen.client.screen;
 
 import static dev.curvegen.client.Lang.tr;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import dev.curvegen.client.ColorIndex;
 import dev.curvegen.client.CurveGenClient;
 import dev.curvegen.client.PaintBlocks;
@@ -11,11 +12,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.Tooltip;
-import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.block.Block;
@@ -32,7 +32,8 @@ public class GradientChooserScreen extends Screen {
 
     public GradientChooserScreen(Screen parent, Consumer<Gradient> onPick) {
         super(Component.translatable("curvegen.paint.gradient_title"));
-        this.parent = parent; this.onPick = onPick;
+        this.parent = parent;
+        this.onPick = onPick;
         List<Gradient> saved = Chroma.gradients();
         Gradient current = CurveGenClient.SETTINGS.paint.gradient;
         if (current != null && !saved.contains(current)) rows.add(current);
@@ -54,28 +55,47 @@ public class GradientChooserScreen extends Screen {
     }
 
     private static String tip(Gradient g) {
-        StringBuilder s = new StringBuilder(g.name).append('\n').append(tr("curvegen.paint.gradient_steps", g.paletteSize()));
+        StringBuilder s =
+                new StringBuilder(g.name).append('\n').append(tr("curvegen.paint.gradient_steps", g.paletteSize()));
         boolean any = false;
         for (int k = 0; k < g.paletteSize(); k++) {
             String id = g.cell(k).block();
             Block b = PaintBlocks.block(id);
             s.append('\n').append(b != null ? b.getName().getString() : id);
             if (g.steps().get(k).byHand()) s.append(' ').append(tr("curvegen.paint.gradient_by_hand"));
-            if (!PaintBlocks.placeable(id)) { s.append(' ').append(tr("curvegen.paint.gradient_unplaceable")); any = true; }
+            if (!PaintBlocks.placeable(id)) {
+                s.append(' ').append(tr("curvegen.paint.gradient_unplaceable"));
+                any = true;
+            }
         }
         if (any) s.append('\n').append('\n').append(tr("curvegen.paint.gradient_unplaceable_tip"));
         return s.toString();
     }
 
-    private int listW() { return Math.min(320, width - 2 * M); }
-    private int listX() { return (width - listW()) / 2; }
-    private int visible() { return Math.max(1, Math.min(Math.max(rows.size(), 2), (height - 32 - TOP) / ROW)); }
-    private int listBottom() { return top() + visible() * ROW; }
-    private int top() { return Math.max(TOP, (height - visible() * ROW - 26 + 16) / 2); }
+    private int listW() {
+        return Math.min(320, width - 2 * M);
+    }
+
+    private int listX() {
+        return (width - listW()) / 2;
+    }
+
+    private int visible() {
+        return Math.max(1, Math.min(Math.max(rows.size(), 2), (height - 32 - TOP) / ROW));
+    }
+
+    private int listBottom() {
+        return top() + visible() * ROW;
+    }
+
+    private int top() {
+        return Math.max(TOP, (height - visible() * ROW - 26 + 16) / 2);
+    }
 
     @Override
     protected void init() {
-        useButton = MixChooserScreen.addButtons(this::addRenderableWidget, font, listX() + listW() + 2, listBottom() + 8, this::use, this::onClose);
+        useButton = MixChooserScreen.addButtons(
+                this::addRenderableWidget, font, listX() + listW() + 2, listBottom() + 8, this::use, this::onClose);
         refreshUse();
         scroll = Math.max(0, Math.min(scroll, rows.size() - visible()));
         int row = selected == null ? -1 : rows.indexOf(selected);
@@ -83,13 +103,15 @@ public class GradientChooserScreen extends Screen {
     }
 
     @Override
-    protected void setInitialFocus() { }
+    protected void setInitialFocus() {}
 
     private void refreshUse() {
         boolean inUse = selected != null && selected.equals(CurveGenClient.SETTINGS.paint.gradient);
         useButton.active = selected != null;
-        useButton.setTooltip(Tooltip.create(Component.translatable(selected == null ? "curvegen.paint.gradient_none"
-                : inUse ? "curvegen.paint.chooser_in_use" : "curvegen.paint.gradient_use_tip")));
+        useButton.setTooltip(Tooltip.create(Component.translatable(
+                selected == null
+                        ? "curvegen.paint.gradient_none"
+                        : inUse ? "curvegen.paint.chooser_in_use" : "curvegen.paint.gradient_use_tip")));
     }
 
     private void use() {
@@ -106,7 +128,10 @@ public class GradientChooserScreen extends Screen {
     }
 
     private int rowAt(double mx, double my) {
-        if (mx < listX() || mx >= listX() + listW() - (rows.size() > visible() ? 6 : 0) || my < top() || my >= listBottom()) return -1;
+        if (mx < listX()
+                || mx >= listX() + listW() - (rows.size() > visible() ? 6 : 0)
+                || my < top()
+                || my >= listBottom()) return -1;
         int i = scroll + (int) ((my - top()) / ROW);
         return i < rows.size() ? i : -1;
     }
@@ -120,7 +145,10 @@ public class GradientChooserScreen extends Screen {
         PatternLibraryScreen.frame(ctx, x0 - 2, top() - 2, edge + 2, listBottom() + 4, 0xFF5A6472);
         if (empty != null) {
             int ly = top() + 7;
-            for (var line : font.split(Component.literal(empty), listW() - 8)) { ctx.text(font, line, x0 + 4, ly, 0xFF9AA5B3, false); ly += 10; }
+            for (var line : font.split(Component.literal(empty), listW() - 8)) {
+                ctx.text(font, line, x0 + 4, ly, 0xFF9AA5B3, false);
+                ly += 10;
+            }
         }
         Gradient current = CurveGenClient.SETTINGS.paint.gradient;
         for (int i = scroll; i < rows.size() && i < scroll + visible(); i++) {
@@ -132,7 +160,9 @@ public class GradientChooserScreen extends Screen {
             drawSwatch(ctx, g, x0 + 4, y + (ROW - SWATCH_H) / 2, SWATCH_W, SWATCH_H);
             String n = g.name, count = tr("curvegen.paint.gradient_steps", g.paletteSize());
             int sw = font.width(count), room = x1 - x0 - SWATCH_W - 14 - sw - 8;
-            if (g.equals(current)) room = PatternLibraryScreen.drawInUse(ctx, font, x0 + SWATCH_W + 10, x1 - 5 - sw - 8, y) - (x0 + SWATCH_W + 10);
+            if (g.equals(current))
+                room = PatternLibraryScreen.drawInUse(ctx, font, x0 + SWATCH_W + 10, x1 - 5 - sw - 8, y)
+                        - (x0 + SWATCH_W + 10);
             n = TwoLines.clip(font, n, room);
             ctx.text(font, n, x0 + SWATCH_W + 10, y + 7, PatternLibraryScreen.TEXT, false);
             ctx.text(font, count, x1 - 5 - sw, y + 7, PatternLibraryScreen.MUTED, false);
@@ -172,11 +202,20 @@ public class GradientChooserScreen extends Screen {
     public boolean keyPressed(KeyEvent event) {
         int row = selected == null ? -1 : rows.indexOf(selected);
         switch (event.key()) {
-            case InputConstants.KEY_UP -> { if (!rows.isEmpty()) select(Math.max(0, row - 1)); return true; }
-            case InputConstants.KEY_DOWN -> { if (!rows.isEmpty()) select(Math.min(rows.size() - 1, row + 1)); return true; }
-            default -> { }
+            case InputConstants.KEY_UP -> {
+                if (!rows.isEmpty()) select(Math.max(0, row - 1));
+                return true;
+            }
+            case InputConstants.KEY_DOWN -> {
+                if (!rows.isEmpty()) select(Math.min(rows.size() - 1, row + 1));
+                return true;
+            }
+            default -> {}
         }
-        if (MixChooserScreen.confirms(this, event)) { if (useButton.active) use(); return true; }
+        if (MixChooserScreen.confirms(this, event)) {
+            if (useButton.active) use();
+            return true;
+        }
         return super.keyPressed(event);
     }
 
@@ -187,8 +226,12 @@ public class GradientChooserScreen extends Screen {
     }
 
     @Override
-    public void onClose() { minecraft.gui.setScreen(parent); }
+    public void onClose() {
+        minecraft.gui.setScreen(parent);
+    }
 
     @Override
-    public boolean isPauseScreen() { return parent != null && parent.isPauseScreen(); }
+    public boolean isPauseScreen() {
+        return parent != null && parent.isPauseScreen();
+    }
 }

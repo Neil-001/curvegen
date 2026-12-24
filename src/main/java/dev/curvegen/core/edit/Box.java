@@ -1,34 +1,58 @@
 package dev.curvegen.core.edit;
 
 public record Box(int x, int y, int z, int sx, int sy, int sz) {
-    public int min(int axis) { return axis == 0 ? x : axis == 1 ? y : z; }
-    public int size(int axis) { return axis == 0 ? sx : axis == 1 ? sy : sz; }
-    public int max(int axis) { return min(axis) + size(axis); }
-    public int[] size() { return new int[]{sx, sy, sz}; }
+    public int min(int axis) {
+        return axis == 0 ? x : axis == 1 ? y : z;
+    }
 
-    public static Box of(int[] min, int[] size) { return new Box(min[0], min[1], min[2], size[0], size[1], size[2]); }
+    public int size(int axis) {
+        return axis == 0 ? sx : axis == 1 ? sy : sz;
+    }
 
-    public Box moved(int dx, int dy, int dz) { return new Box(x + dx, y + dy, z + dz, sx, sy, sz); }
+    public int max(int axis) {
+        return min(axis) + size(axis);
+    }
+
+    public int[] size() {
+        return new int[] {sx, sy, sz};
+    }
+
+    public static Box of(int[] min, int[] size) {
+        return new Box(min[0], min[1], min[2], size[0], size[1], size[2]);
+    }
+
+    public Box moved(int dx, int dy, int dz) {
+        return new Box(x + dx, y + dy, z + dz, sx, sy, sz);
+    }
 
     public static Box spawn(int ax, int ay, int az, int[] size) {
         return new Box(ax - size[0] / 2, ay, az - size[2] / 2, size[0], size[1], size[2]);
     }
 
-    public int[] pivot() { return new int[]{2 * x + sx, 2 * z + sz}; }
-
-    public Box about(int[] pivot, int[] size) {
-        return new Box(Math.floorDiv(pivot[0] - size[0], 2), y, Math.floorDiv(pivot[1] - size[2], 2), size[0], size[1], size[2]);
+    public int[] pivot() {
+        return new int[] {2 * x + sx, 2 * z + sz};
     }
 
-    public Box refit(int[] size) { return fit(new int[3], false, size); }
+    public Box about(int[] pivot, int[] size) {
+        return new Box(
+                Math.floorDiv(pivot[0] - size[0], 2),
+                y,
+                Math.floorDiv(pivot[1] - size[2], 2),
+                size[0],
+                size[1],
+                size[2]);
+    }
+
+    public Box refit(int[] size) {
+        return fit(new int[3], false, size);
+    }
 
     public static int[][] handles() {
         int[][] out = new int[26][];
         int n = 0;
         for (int a = -1; a <= 1; a++)
             for (int b = -1; b <= 1; b++)
-                for (int c = -1; c <= 1; c++)
-                    if (a != 0 || b != 0 || c != 0) out[n++] = new int[]{a, b, c};
+                for (int c = -1; c <= 1; c++) if (a != 0 || b != 0 || c != 0) out[n++] = new int[] {a, b, c};
         return out;
     }
 

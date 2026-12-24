@@ -14,25 +14,32 @@ class PaintOptionsTest {
         return options.stream().filter(o -> o.label().equals(label)).findFirst().orElseThrow();
     }
 
-    private static void scroll(Option.Number n, int dir) { n.set().accept(n.stepped(n.get().getAsDouble(), dir)); }
+    private static void scroll(Option.Number n, int dir) {
+        n.set().accept(n.stepped(n.get().getAsDouble(), dir));
+    }
 
     @Test
     void theWedgesAreTheSameForEverySourceAndOnlyAPatternsAreLive() {
         Paint p = new Paint();
         List<String> labels = null;
-        for (Source s : new Source[]{Source.OFF, Source.PATTERN, Source.MIX}) {
+        for (Source s : new Source[] {Source.OFF, Source.PATTERN, Source.MIX}) {
             p.source = s;
             List<Option> options = PaintOptions.of(p);
             List<String> now = options.stream().map(Option::label).toList();
-            if (labels == null) labels = now; else assertEquals(labels, now, "the same places for " + s);
+            if (labels == null) labels = now;
+            else assertEquals(labels, now, "the same places for " + s);
             assertNull(options.getFirst().off(), "Source is never greyed, so paint can be turned on");
             for (Option o : options.subList(1, options.size()))
                 assertEquals(s == Source.PATTERN, o.off() == null, o.label() + " with " + s);
         }
         p.source = Source.MIX;
-        assertEquals(PaintOptions.MIX_OFF, find(PaintOptions.of(p), "curvegen.paint.turn").off());
+        assertEquals(
+                PaintOptions.MIX_OFF,
+                find(PaintOptions.of(p), "curvegen.paint.turn").off());
         p.source = Source.OFF;
-        assertEquals("curvegen.paint.off_tip", find(PaintOptions.of(p), "curvegen.paint.mirror").off());
+        assertEquals(
+                "curvegen.paint.off_tip",
+                find(PaintOptions.of(p), "curvegen.paint.mirror").off());
     }
 
     @Test
@@ -40,7 +47,12 @@ class PaintOptionsTest {
         Paint p = new Paint();
         p.source = Source.GRADIENT;
         List<Option> options = PaintOptions.of(p);
-        assertEquals(List.of("curvegen.paint.source", "curvegen.paint.flow", "curvegen.paint.reverse", "curvegen.paint.edges"),
+        assertEquals(
+                List.of(
+                        "curvegen.paint.source",
+                        "curvegen.paint.flow",
+                        "curvegen.paint.reverse",
+                        "curvegen.paint.edges"),
                 options.stream().map(Option::label).toList());
         for (Option o : options.subList(1, options.size())) assertEquals(PaintOptions.NO_GRADIENT, o.off());
         p.gradient = GradientTest.GREYS;
@@ -73,19 +85,27 @@ class PaintOptionsTest {
         p.source = Source.GRADIENT;
         p.flow = Paint.Flow.ALONG;
         p.reverse = true;
-        for (boolean saved : new boolean[]{false, true}) {
+        for (boolean saved : new boolean[] {false, true}) {
             p.gradient = saved ? GradientTest.GREYS : null;
             Paint before = p.copy();
             List<Option> options = PaintOptions.of(p, false, false);
-            assertEquals(List.of("curvegen.paint.source", "curvegen.paint.flow", "curvegen.paint.reverse", "curvegen.paint.edges"),
+            assertEquals(
+                    List.of(
+                            "curvegen.paint.source",
+                            "curvegen.paint.flow",
+                            "curvegen.paint.reverse",
+                            "curvegen.paint.edges"),
                     options.stream().map(Option::label).toList());
             assertNull(options.getFirst().off());
-            for (Option o : options.subList(1, options.size())) assertEquals("curvegen.paint.needs_chroma", o.off(), o.label());
+            for (Option o : options.subList(1, options.size()))
+                assertEquals("curvegen.paint.needs_chroma", o.off(), o.label());
             assertTrue(p.same(before));
         }
 
         Option.Cycler source = (Option.Cycler) PaintOptions.of(p, false, true).getFirst();
-        assertEquals("curvegen.paint.source.gradient", source.names().get(source.get().getAsInt()));
+        assertEquals(
+                "curvegen.paint.source.gradient",
+                source.names().get(source.get().getAsInt()));
         source.set().accept((source.get().getAsInt() + 1) % source.names().size());
         assertEquals(Source.OFF, p.source);
         assertSame(GradientTest.GREYS, p.gradient);
@@ -121,7 +141,8 @@ class PaintOptionsTest {
         Option.Number turn = (Option.Number) find(PaintOptions.of(p), "curvegen.paint.turn");
         scroll(turn, 1);
         assertEquals(15, p.turn);
-        scroll(turn, -1); scroll(turn, -1);
+        scroll(turn, -1);
+        scroll(turn, -1);
         assertEquals(345, p.turn, "down from 0 goes round");
         scroll(turn, 1);
         assertEquals(0, p.turn, "up from 345 goes round");
@@ -158,7 +179,9 @@ class PaintOptionsTest {
         Paint p = new Paint();
         p.source = Source.PATTERN;
         p.fit = Fit.STRETCH;
-        assertEquals("curvegen.paint.size_stretch_tip", find(PaintOptions.of(p), "curvegen.paint.size").off());
+        assertEquals(
+                "curvegen.paint.size_stretch_tip",
+                find(PaintOptions.of(p), "curvegen.paint.size").off());
         p.fit = null;
         assertNull(find(PaintOptions.of(p), "curvegen.paint.size").off());
     }
