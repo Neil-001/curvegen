@@ -9,7 +9,9 @@ public final class PatternNames {
 
     public static String fileStem(String name) {
         if (name.startsWith(Pattern.BUNDLED)) name = name.substring(Pattern.BUNDLED.length());
-        String plain = Normalizer.normalize(name, Normalizer.Form.NFD).replaceAll("\\p{M}", "").toLowerCase(Locale.ROOT);
+        String plain = Normalizer.normalize(name, Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "")
+                .toLowerCase(Locale.ROOT);
         String slug = plain.replaceAll("[^a-z0-9]+", "-").replaceAll("^-|-$", "");
         if (slug.length() > 60) slug = slug.substring(0, 60).replaceAll("-$", "");
         return "pattern" + (slug.isEmpty() ? "" : "-" + slug);

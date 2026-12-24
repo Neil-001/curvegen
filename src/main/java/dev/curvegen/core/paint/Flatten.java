@@ -6,11 +6,18 @@ public final class Flatten {
     private Flatten() {}
 
     @FunctionalInterface
-    public interface Cells { Cell at(int x, int y, int z); }
+    public interface Cells {
+        Cell at(int x, int y, int z);
+    }
 
     public record Frame(int along, int alongSign, int across, int acrossSign, int depth, int depthSign) {
-        public int width(int[] size) { return size[along]; }
-        public int height(int[] size) { return size[across]; }
+        public int width(int[] size) {
+            return size[along];
+        }
+
+        public int height(int[] size) {
+            return size[across];
+        }
     }
 
     public static Frame frame(int[] size, double[] eye, double[] look, double[] up) {
@@ -48,7 +55,10 @@ public final class Flatten {
                 for (int k = 0; k < d; k++) {
                     at[f.depth()] = f.depthSign() > 0 ? k : d - 1 - k;
                     Cell c = cells.at(at[0], at[1], at[2]);
-                    if (!c.equals(Cell.EMPTY)) { found = c; break; }
+                    if (!c.equals(Cell.EMPTY)) {
+                        found = c;
+                        break;
+                    }
                 }
                 rows[h - 1 - py][px] = found;
             }

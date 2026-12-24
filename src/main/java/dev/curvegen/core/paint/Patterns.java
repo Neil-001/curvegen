@@ -6,7 +6,9 @@ import java.util.List;
 public final class Patterns {
     private Patterns() {}
 
-    private static Cell b(String id) { return Cell.block("minecraft:" + id); }
+    private static Cell b(String id) {
+        return Cell.block("minecraft:" + id);
+    }
 
     private static Pattern grid(String name, String key, Cell[] cells, String... rows) {
         Cell[][] out = new Cell[rows.length][];
@@ -17,28 +19,34 @@ public final class Patterns {
         return Pattern.of(name, out);
     }
 
-    public static final Pattern STRIPES = grid("curvegen.pattern.stripes", "DL",
-            new Cell[]{b("polished_blackstone_bricks"), b("smooth_quartz")}, "DL");
+    public static final Pattern STRIPES = grid(
+            "curvegen.pattern.stripes", "DL", new Cell[] {b("polished_blackstone_bricks"), b("smooth_quartz")}, "DL");
 
-    public static final Pattern CHECKER = grid("curvegen.pattern.checker", "BW",
-            new Cell[]{b("black_concrete"), b("white_concrete")}, "BW", "WB");
+    public static final Pattern CHECKER =
+            grid("curvegen.pattern.checker", "BW", new Cell[] {b("black_concrete"), b("white_concrete")}, "BW", "WB");
 
-    public static final Pattern BRICK_ROAD = grid("curvegen.pattern.brick_road", "BGT",
-            new Cell[]{b("bricks"), b("polished_granite"), b("terracotta")},
+    public static final Pattern BRICK_ROAD = grid(
+            "curvegen.pattern.brick_road",
+            "BGT",
+            new Cell[] {b("bricks"), b("polished_granite"), b("terracotta")},
             "BBGB",
             "BBBB",
             "GBTB",
             "BBBB");
 
-    public static final Pattern MOSSY_MIX = grid("curvegen.pattern.mossy_mix", "SMCO",
-            new Cell[]{b("stone_bricks"), b("mossy_stone_bricks"), b("cracked_stone_bricks"), b("mossy_cobblestone")},
+    public static final Pattern MOSSY_MIX = grid(
+            "curvegen.pattern.mossy_mix",
+            "SMCO",
+            new Cell[] {b("stone_bricks"), b("mossy_stone_bricks"), b("cracked_stone_bricks"), b("mossy_cobblestone")},
             "SMSC",
             "MSOS",
             "SCSM",
             "OSMS");
 
-    public static final Pattern TWO_LANE_ROAD = grid("curvegen.pattern.two_lane_road", "WGY",
-            new Cell[]{b("white_concrete"), b("gray_concrete"), b("yellow_concrete")},
+    public static final Pattern TWO_LANE_ROAD = grid(
+            "curvegen.pattern.two_lane_road",
+            "WGY",
+            new Cell[] {b("white_concrete"), b("gray_concrete"), b("yellow_concrete")},
             "WWWWWWWW",
             "GGGGGGGG",
             "GGGGGGGG",
@@ -49,11 +57,9 @@ public final class Patterns {
             "GGGGGGGG",
             "WWWWWWWW");
 
-    public static final Pattern LATTICE = grid("curvegen.pattern.lattice", "S-",
-            new Cell[]{b("spruce_planks"), Cell.EMPTY},
-            "SSS",
-            "S--",
-            "S--");
+    public static final Pattern LATTICE =
+            grid("curvegen.pattern.lattice", "S-", new Cell[] {b("spruce_planks"), Cell.EMPTY}, "SSS", "S--", "S--");
 
-    public static final List<Pattern> BUNDLED = List.of(STRIPES, CHECKER, BRICK_ROAD, MOSSY_MIX, TWO_LANE_ROAD, LATTICE);
+    public static final List<Pattern> BUNDLED =
+            List.of(STRIPES, CHECKER, BRICK_ROAD, MOSSY_MIX, TWO_LANE_ROAD, LATTICE);
 }

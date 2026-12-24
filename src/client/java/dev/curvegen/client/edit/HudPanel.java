@@ -13,8 +13,13 @@ import net.minecraft.util.FormattedCharSequence;
 
 final class HudPanel {
     static final int TEXT = 0xFFFFFFFF, MUTED = 0xFFC4C9D2, NOTICE = 0xFFFFC857, ERROR = 0xFFFF6B6B, ON = 0xFF7EE08A;
-    private static final int BACK = 0xD8101216, BAND = 0xE0222834, EDGE = 0x55FFFFFF, RULE = 0x30FFFFFF,
-            CAP = 0xFF3B414D, CAP_EDGE = 0xFF5A6272, CAP_SHADOW = 0xFF15181E;
+    private static final int BACK = 0xD8101216,
+            BAND = 0xE0222834,
+            EDGE = 0x55FFFFFF,
+            RULE = 0x30FFFFFF,
+            CAP = 0xFF3B414D,
+            CAP_EDGE = 0xFF5A6272,
+            CAP_SHADOW = 0xFF15181E;
     private static final int PAD = 5, ROW = 12, GAP = 9;
     static final String FIRST = "", SECOND = "";
 
@@ -32,11 +37,19 @@ final class HudPanel {
 
     private record Row(List<List<Token>> hints, int[] stops) {}
 
-    HudPanel() { font = Minecraft.getInstance().font; }
+    HudPanel() {
+        font = Minecraft.getInstance().font;
+    }
 
-    HudPanel title(String text) { title = text; return this; }
+    HudPanel title(String text) {
+        title = text;
+        return this;
+    }
 
-    HudPanel fill() { fill = true; return this; }
+    HudPanel fill() {
+        fill = true;
+        return this;
+    }
 
     HudPanel aside(String text, String idle, String compact) {
         aside = text.isEmpty() ? null : text;
@@ -45,17 +58,34 @@ final class HudPanel {
         return this;
     }
 
-    HudPanel line(String text, int colour) { if (!text.isEmpty()) lines.add(new Line(text, colour)); return this; }
+    HudPanel line(String text, int colour) {
+        if (!text.isEmpty()) lines.add(new Line(text, colour));
+        return this;
+    }
 
-    HudPanel note(String text, int colour) { if (!text.isEmpty()) notes.add(new Line(text, colour)); return this; }
+    HudPanel note(String text, int colour) {
+        if (!text.isEmpty()) notes.add(new Line(text, colour));
+        return this;
+    }
 
-    boolean isEmpty() { return title == null && aside == null && lines.isEmpty() && notes.isEmpty() && groups.isEmpty(); }
+    boolean isEmpty() {
+        return title == null && aside == null && lines.isEmpty() && notes.isEmpty() && groups.isEmpty();
+    }
 
-    HudPanel row() { groups.add(new ArrayList<>()); return this; }
+    HudPanel row() {
+        groups.add(new ArrayList<>());
+        return this;
+    }
 
-    HudPanel gridRow() { gridRows.add(groups.size()); return row(); }
+    HudPanel gridRow() {
+        gridRows.add(groups.size());
+        return row();
+    }
 
-    HudPanel maxBottom(int bottom) { maxBottom = bottom; return this; }
+    HudPanel maxBottom(int bottom) {
+        maxBottom = bottom;
+        return this;
+    }
 
     HudPanel hint(String translated, Token... args) {
         List<Token> out = new ArrayList<>();
@@ -86,11 +116,17 @@ final class HudPanel {
         return this;
     }
 
-    static Token key(String name) { return new Token(name, TEXT, true, false); }
+    static Token key(String name) {
+        return new Token(name, TEXT, true, false);
+    }
 
-    static Token value(String text, int colour) { return new Token(text, colour, false, false); }
+    static Token value(String text, int colour) {
+        return new Token(text, colour, false, false);
+    }
 
-    private int tokenWidth(Token t) { return t.swatch ? 6 : t.key ? font.width(t.text) + 6 : font.width(t.text); }
+    private int tokenWidth(Token t) {
+        return t.swatch ? 6 : t.key ? font.width(t.text) + 6 : font.width(t.text);
+    }
 
     private int hintWidth(List<Token> hint) {
         int w = 0;
@@ -105,10 +141,12 @@ final class HudPanel {
             while (end < groups.size() && gridRows.contains(end)) end++;
             if (end > g) {
                 int columns = 0;
-                for (int k = g; k < end; k++) columns = Math.max(columns, groups.get(k).size());
+                for (int k = g; k < end; k++)
+                    columns = Math.max(columns, groups.get(k).size());
                 int[] widths = new int[columns];
                 for (int k = g; k < end; k++)
-                    for (int c = 0; c < groups.get(k).size(); c++) widths[c] = Math.max(widths[c], hintWidth(groups.get(k).get(c)));
+                    for (int c = 0; c < groups.get(k).size(); c++)
+                        widths[c] = Math.max(widths[c], hintWidth(groups.get(k).get(c)));
                 int[] stops = new int[columns];
                 for (int c = 1; c < columns; c++) stops[c] = stops[c - 1] + widths[c - 1] + GAP;
                 if (stops[columns - 1] + widths[columns - 1] <= room) {
@@ -129,7 +167,11 @@ final class HudPanel {
         int w = 0;
         for (List<Token> hint : group) {
             int hw = hintWidth(hint);
-            if (!line.isEmpty() && w + GAP + hw > room) { out.add(new Row(line, null)); line = new ArrayList<>(); w = 0; }
+            if (!line.isEmpty() && w + GAP + hw > room) {
+                out.add(new Row(line, null));
+                line = new ArrayList<>();
+                w = 0;
+            }
             if (hw > room) {
                 wrapHint(hint, room, out);
                 continue;
@@ -167,8 +209,13 @@ final class HudPanel {
     private List<Line> wrapLines(List<Line> from, int room) {
         List<Line> out = new ArrayList<>();
         for (Line line : from)
-            font.getSplitter().splitLines(line.text, room, Style.EMPTY, false,
-                    (_, start, end) -> out.add(new Line(line.text.substring(start, end), line.colour)));
+            font.getSplitter()
+                    .splitLines(
+                            line.text,
+                            room,
+                            Style.EMPTY,
+                            false,
+                            (_, start, end) -> out.add(new Line(line.text.substring(start, end), line.colour)));
         return out;
     }
 
@@ -181,8 +228,9 @@ final class HudPanel {
         boolean besideTitle = aside != null && titleW + font.width(asideIdle) <= room;
         String shown = besideTitle && titleW + font.width(aside) > room ? asideShort : aside;
         List<FormattedCharSequence> asideBelow = shown != null && !besideTitle ? split(shown, room) : List.of();
-        if (asideBelow.size() > 1 && !shown.equals(asideIdle) && asideBelow.size() > split(asideIdle, room).size())
-            asideBelow = split(asideShort, room);
+        if (asideBelow.size() > 1
+                && !shown.equals(asideIdle)
+                && asideBelow.size() > split(asideIdle, room).size()) asideBelow = split(asideShort, room);
 
         int titleH = (wrappedTitle.size() + asideBelow.size()) * ROW;
         List<Row> rows = layout(room);
@@ -192,15 +240,20 @@ final class HudPanel {
         }
 
         if (y + height(titleH, above.size(), rows.size(), below.size()) > maxBottom) {
-            while (!below.isEmpty() && y + height(titleH, above.size(), 0, below.size()) > maxBottom) below.removeLast();
+            while (!below.isEmpty() && y + height(titleH, above.size(), 0, below.size()) > maxBottom)
+                below.removeLast();
             if (!below.isEmpty()) {
                 Line last = below.removeLast();
-                below.add(new Line(font.plainSubstrByWidth(last.text, room - font.width("…")).stripTrailing() + "…", last.colour));
+                below.add(new Line(
+                        font.plainSubstrByWidth(last.text, room - font.width("…"))
+                                        .stripTrailing() + "…",
+                        last.colour));
             }
         }
 
         int inner = 0;
-        for (FormattedCharSequence s : wrappedTitle) inner = Math.max(inner, font.width(s) + (besideTitle ? 12 + font.width(shown) : 0));
+        for (FormattedCharSequence s : wrappedTitle)
+            inner = Math.max(inner, font.width(s) + (besideTitle ? 12 + font.width(shown) : 0));
         for (FormattedCharSequence s : asideBelow) inner = Math.max(inner, font.width(s));
         for (Line line : above) inner = Math.max(inner, font.width(line.text));
         for (Line line : below) inner = Math.max(inner, font.width(line.text));
@@ -216,12 +269,21 @@ final class HudPanel {
             dc.fill(x + 1, y + 1, x + w - 1, y + titleH + 3, BAND);
             dc.fill(x + 1, y + titleH + 3, x + w - 1, y + titleH + 4, RULE);
             if (besideTitle) dc.text(font, shown, x + w - PAD - font.width(shown), cy + 1, MUTED);
-            for (FormattedCharSequence s : wrappedTitle) { dc.text(font, s, x + PAD, cy + 1, TEXT); cy += ROW; }
-            for (FormattedCharSequence s : asideBelow) { dc.text(font, s, x + PAD, cy + 1, MUTED); cy += ROW; }
+            for (FormattedCharSequence s : wrappedTitle) {
+                dc.text(font, s, x + PAD, cy + 1, TEXT);
+                cy += ROW;
+            }
+            for (FormattedCharSequence s : asideBelow) {
+                dc.text(font, s, x + PAD, cy + 1, MUTED);
+                cy += ROW;
+            }
             cy += 4;
         }
         if (!above.isEmpty() || !rows.isEmpty() || !below.isEmpty()) cy += 3;
-        for (Line line : above) { dc.text(font, line.text, x + PAD, cy + 1, line.colour); cy += ROW; }
+        for (Line line : above) {
+            dc.text(font, line.text, x + PAD, cy + 1, line.colour);
+            cy += ROW;
+        }
         for (Row row : rows) {
             int cx = x + PAD;
             for (int c = 0; c < row.hints.size(); c++) {
@@ -247,7 +309,10 @@ final class HudPanel {
             dc.fill(x + PAD, cy + 1, x + w - PAD, cy + 2, RULE);
             cy += 5;
         }
-        for (Line line : below) { dc.text(font, line.text, x + PAD, cy + 1, line.colour); cy += ROW; }
+        for (Line line : below) {
+            dc.text(font, line.text, x + PAD, cy + 1, line.colour);
+            cy += ROW;
+        }
         return y + h;
     }
 
@@ -255,7 +320,10 @@ final class HudPanel {
         List<String> out = new ArrayList<>();
         StringBuilder line = new StringBuilder();
         for (String word : text.split(" ")) {
-            if (!line.isEmpty() && font.width(line + " " + word) > room) { out.add(line.toString()); line.setLength(0); }
+            if (!line.isEmpty() && font.width(line + " " + word) > room) {
+                out.add(line.toString());
+                line.setLength(0);
+            }
             if (!line.isEmpty()) line.append(' ');
             line.append(word);
             while (font.width(line.toString()) > room) {
@@ -274,7 +342,9 @@ final class HudPanel {
         return (titleH > 0 ? titleH + 4 : 0) + (body > 0 ? body + 3 : 0) + 3;
     }
 
-    private List<FormattedCharSequence> split(String s, int room) { return font.split(Component.literal(s), room); }
+    private List<FormattedCharSequence> split(String s, int room) {
+        return font.split(Component.literal(s), room);
+    }
 
     static void labelAbove(GuiGraphicsExtractor dc, Font font, String text, int cx, int bottom, int colour) {
         label(dc, font, text, cx, bottom, colour, true);
@@ -290,6 +360,7 @@ final class HudPanel {
         int x = cx - w / 2;
         dc.fill(x - 4, top, x + w + 4, top + h, BACK);
         dc.outline(x - 4, top, w + 8, h, EDGE);
-        for (int k = 0; k < lines.size(); k++) dc.text(font, lines.get(k), cx - font.width(lines.get(k)) / 2, top + 3 + k * 10, colour);
+        for (int k = 0; k < lines.size(); k++)
+            dc.text(font, lines.get(k), cx - font.width(lines.get(k)) / 2, top + 3 + k * 10, colour);
     }
 }

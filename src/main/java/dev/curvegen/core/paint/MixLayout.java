@@ -37,7 +37,10 @@ public final class MixLayout {
                     double fy = (cy + unit(hash(cx, cy, cz, 6))) * patch - py;
                     double fz = (cz + unit(hash(cx, cy, cz, 7))) * patch - pz;
                     double d = fx * fx + fy * fy + fz * fz;
-                    if (d < best) { best = d; owner = hash(cx, cy, cz, 8); }
+                    if (d < best) {
+                        best = d;
+                        owner = hash(cx, cy, cz, 8);
+                    }
                 }
         return pick(owner);
     }
@@ -47,7 +50,8 @@ public final class MixLayout {
         int lo = 0, hi = upTo.length - 1;
         while (lo < hi) {
             int mid = (lo + hi) >>> 1;
-            if (upTo[mid] > r) hi = mid; else lo = mid + 1;
+            if (upTo[mid] > r) hi = mid;
+            else lo = mid + 1;
         }
         return lo;
     }
@@ -59,7 +63,9 @@ public final class MixLayout {
         return mix(h + z * 0x165667B19E3779F9L);
     }
 
-    private static double unit(long h) { return (h >>> 11) * 0x1.0p-53; }
+    private static double unit(long h) {
+        return (h >>> 11) * 0x1.0p-53;
+    }
 
     private static long mix(long z) {
         z = (z ^ (z >>> 30)) * 0xBF58476D1CE4E5B9L;

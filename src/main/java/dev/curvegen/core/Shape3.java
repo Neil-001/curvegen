@@ -7,13 +7,20 @@ public interface Shape3 {
     double R_CELL = 0.8661;
 
     int nx();
+
     int ny();
+
     int nz();
 
     double field(double x, double y, double z);
 
-    default double lo() { return Double.NEGATIVE_INFINITY; }
-    default double hi() { return 0; }
+    default double lo() {
+        return Double.NEGATIVE_INFINITY;
+    }
+
+    default double hi() {
+        return 0;
+    }
 
     default int uniform(int i, int j, int k) {
         double d = field(i + .5, j + .5, k + .5), lo = lo(), hi = hi();
@@ -25,47 +32,84 @@ public interface Shape3 {
         return in ? n : -n;
     }
 
-    default boolean uniformRunsInAllDirections() { return false; }
+    default boolean uniformRunsInAllDirections() {
+        return false;
+    }
 
-    default boolean smooth() { return true; }
+    default boolean smooth() {
+        return true;
+    }
 
     default void lattice(int i, int j, int k, double[] lattice) {
         double e = inset();
         for (int b = 0, q = 0; b < 5; b++)
             for (int c = 0; c < 5; c++)
                 for (int a = 0; a < 5; a++)
-                    lattice[q++] = field(i + (a == 0 ? e : a == 4 ? 1 - e : a * .25), j + (b == 0 ? e : b == 4 ? 1 - e : b * .25), k + (c == 0 ? e : c == 4 ? 1 - e : c * .25));
+                    lattice[q++] = field(
+                            i + (a == 0 ? e : a == 4 ? 1 - e : a * .25),
+                            j + (b == 0 ? e : b == 4 ? 1 - e : b * .25),
+                            k + (c == 0 ? e : c == 4 ? 1 - e : c * .25));
     }
 
-    default boolean follows(double[] lattice) { return true; }
+    default boolean follows(double[] lattice) {
+        return true;
+    }
 
-    default double inset() { return 0; }
+    default double inset() {
+        return 0;
+    }
 
-    default boolean hollow() { return false; }
+    default boolean hollow() {
+        return false;
+    }
 
-    default double[] carve() { return null; }
+    default double[] carve() {
+        return null;
+    }
 
-    default boolean cuts() { return false; }
+    default boolean cuts() {
+        return false;
+    }
 
-    default boolean cut(double x, double y, double z) { return false; }
+    default boolean cut(double x, double y, double z) {
+        return false;
+    }
 
-    default boolean symX() { return false; }
-    default boolean symY() { return false; }
-    default boolean symZ() { return false; }
+    default boolean symX() {
+        return false;
+    }
 
-    default int pad() { return 0; }
+    default boolean symY() {
+        return false;
+    }
+
+    default boolean symZ() {
+        return false;
+    }
+
+    default int pad() {
+        return 0;
+    }
 
     List<double[]> wireframe();
 
-    default Message error() { return null; }
+    default Message error() {
+        return null;
+    }
 
-    default Wrapping wrapping() { return null; }
+    default Wrapping wrapping() {
+        return null;
+    }
 
     interface Wrapping {
         double length();
+
         double width();
+
         boolean closedAlong();
+
         boolean closedAcross();
+
         void place(double x, double y, double z, double[] out);
     }
 
@@ -76,7 +120,9 @@ public interface Shape3 {
             case EQUATION3 -> new Shapes3.Equation(s);
             case BEZIER3 -> new Shapes3.Curve(s);
             case SURFACE -> new Shapes3.Patch(s);
-            default -> throw new IllegalArgumentException(Message.of("curvegen.diagnostic.not_shape3", s.gen).toString());
+            default ->
+                throw new IllegalArgumentException(
+                        Message.of("curvegen.diagnostic.not_shape3", s.gen).toString());
         };
     }
 }

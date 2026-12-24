@@ -11,7 +11,13 @@ import java.util.Map;
 import java.util.Set;
 
 public final class Ladder {
-    public enum Why { OWN, CLOSEST, BLOCKS_TAB, GAP, EMPTY }
+    public enum Why {
+        OWN,
+        CLOSEST,
+        BLOCKS_TAB,
+        GAP,
+        EMPTY
+    }
 
     private static final Family[] FAMILIES = Family.values();
     private static final int UNSET = Integer.MIN_VALUE;
@@ -30,11 +36,15 @@ public final class Ladder {
     private List<String> swapTo;
 
     public Ladder(Catalog c, Palette p, boolean oneMaterial, boolean shapeConnects, Set<Family> used) {
-        this.c = c; this.p = p; this.one = oneMaterial; this.shapeConnects = shapeConnects;
+        this.c = c;
+        this.p = p;
+        this.one = oneMaterial;
+        this.shapeConnects = shapeConnects;
         connectors = used.contains(Family.FENCE) || used.contains(Family.PANE) || used.contains(Family.WALL);
-        for (Family f : new Family[]{Family.SLAB, Family.STAIRS}) if (used.contains(f)) needed.add(f);
+        for (Family f : new Family[] {Family.SLAB, Family.STAIRS}) if (used.contains(f)) needed.add(f);
         for (var e : c.allowed().entrySet()) allowed.put(e.getKey(), new HashSet<>(e.getValue()));
-        for (Family f : FAMILIES) candidates.put(f, f == Family.FENCE ? c.fences() : c.allowed().getOrDefault(f, List.of()));
+        for (Family f : FAMILIES)
+            candidates.put(f, f == Family.FENCE ? c.fences() : c.allowed().getOrDefault(f, List.of()));
         allowed.put(Family.FENCE, new HashSet<>(candidates.get(Family.FENCE)));
         pick = new int[p.paletteSize()][FAMILIES.length];
         why = new Why[p.paletteSize()][FAMILIES.length];
@@ -53,11 +63,17 @@ public final class Ladder {
         return why[cell][f.ordinal()];
     }
 
-    public List<String> blocks() { return blocks; }
+    public List<String> blocks() {
+        return blocks;
+    }
 
-    private boolean allows(Family f, String id) { return id != null && allowed.getOrDefault(f, Set.of()).contains(id); }
+    private boolean allows(Family f, String id) {
+        return id != null && allowed.getOrDefault(f, Set.of()).contains(id);
+    }
 
-    private int colour(Cell cell) { return cell.rgb() >= 0 ? cell.rgb() : c.colours().getOrDefault(cell.block(), -1); }
+    private int colour(Cell cell) {
+        return cell.rgb() >= 0 ? cell.rgb() : c.colours().getOrDefault(cell.block(), -1);
+    }
 
     private void compute(int cell, Family f) {
         Cell x = p.cell(cell);
@@ -67,7 +83,8 @@ public final class Ladder {
         if (!x.empty()) {
             rgb = colour(x);
             String mat = material(cell, rgb);
-            boolean swapped = mat != null && x.block() != null && !mat.equals(c.material().getOrDefault(x.block(), x.block()));
+            boolean swapped =
+                    mat != null && x.block() != null && !mat.equals(c.material().getOrDefault(x.block(), x.block()));
             if (f == Family.FULL) {
                 if (!swapped && allows(f, x.block())) chosen = x.state();
                 else if (allows(f, mat)) chosen = mat;
@@ -79,18 +96,28 @@ public final class Ladder {
             else if (rgb >= 0 && (chosen = c.matcher().closest(rgb, candidates.get(f))) != null) reason = Why.CLOSEST;
         }
         if (f == Family.FULL && connectors) {
-            if (chosen != null && attaches(chosen) != shapeConnects) { chosen = null; reason = Why.GAP; }
+            if (chosen != null && attaches(chosen) != shapeConnects) {
+                chosen = null;
+                reason = Why.GAP;
+            }
             String tab = c.choice().get(Family.FULL);
             if (chosen == null && tab != null && attaches(tab) != shapeConnects) {
                 int near = rgb >= 0 ? rgb : c.colours().getOrDefault(tab, -1);
                 if (near >= 0) chosen = c.matcher().closest(near, agreeing());
             }
         }
-        pick[cell][f.ordinal()] = chosen == null ? -1 : index.computeIfAbsent(chosen, b -> { blocks.add(b); return blocks.size() - 1; });
+        pick[cell][f.ordinal()] = chosen == null
+                ? -1
+                : index.computeIfAbsent(chosen, b -> {
+                    blocks.add(b);
+                    return blocks.size() - 1;
+                });
         why[cell][f.ordinal()] = reason;
     }
 
-    private boolean attaches(String full) { return !c.noConnect().contains(blockOf(full)); }
+    private boolean attaches(String full) {
+        return !c.noConnect().contains(blockOf(full));
+    }
 
     private static String blockOf(String state) {
         int b = state.indexOf('[');
@@ -98,6 +125,7 @@ public final class Ladder {
     }
 
     private List<String> agreeing;
+
     private List<String> agreeing() {
         if (agreeing == null) {
             agreeing = new ArrayList<>();
