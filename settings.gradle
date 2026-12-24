@@ -11,5 +11,6 @@ pluginManagement {
 
 rootProject.name = 'curvegen'
 
+include 'core'
 include 'fabric'
 include 'neoforge'
