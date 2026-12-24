@@ -12,7 +12,7 @@ Use JDK 21.0.8 or newer, because NullAway misses annotations on older builds. Th
 - The exports in `org.gradle.jvmargs` let Error Prone run inside the Gradle daemon. Without them Gradle forks separate compiler JVMs and keeps them alive, which stalls an 8 GB machine.
 - Keep `disableRecompilation` on in `neoforge/build.gradle`. Decompiling Minecraft starts a 4 GB JVM that stalls an 8 GB machine, and the build doesn't use the sources.
 
-Both jars target 1.21.11 only. Minecraft 1.21.11 is obfuscated: use Mojang's names, which Fabric's `fabric-loom-remap` plugin maps with `loom.officialMojangMappings()` and remaps the jar from, and which NeoForge runs on as they are. On Fabric, other mods are `modCompileOnly` and `modLocalRuntime`, so Loom remaps their jars.
+Both jars target 1.21.11 only. Minecraft 1.21.11 is obfuscated: use Mojang's names, which Fabric's `fabric-loom-remap` plugin maps with `loom.officialMojangMappings()` and remaps the jar from, and which NeoForge runs on as they are. Keep Loom at 1.17, because later versions need Java 25 to run Gradle. On Fabric, other mods are `modCompileOnly` and `modLocalRuntime`, so Loom remaps their jars.
 
 ## Boundaries
 
