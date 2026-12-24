@@ -1,0 +1,25 @@
+plugins {
+	id 'java-library'
+	id 'net.ltgt.errorprone'
+}
+
+repositories {
+	mavenCentral()
+}
+
+dependencies {
+	compileOnly "org.jspecify:jspecify:${jspecify_version}"
+	errorprone "com.uber.nullaway:nullaway:${nullaway_version}"
+}
+
+tasks.named('compileJava') {
+	options.errorprone {
+		error('NullAway')
+		option('NullAway:AnnotatedPackages', 'dev.curvegen.core')
+		option('NullAway:JSpecifyMode', 'true')
+	}
+}
+
+tasks.named('compileTestJava') {
+	options.errorprone.disable('NullAway')
+}
