@@ -28,7 +28,8 @@ class TranslationSourceTest {
         try (var reader = Files.newBufferedReader(root.resolve("src/main/resources/assets/curvegen/lang/en_us.json"))) {
             keys = Set.copyOf(JsonParser.parseReader(reader).getAsJsonObject().keySet());
         }
-        for (String dir : List.of("src/main/java", "src/client/java", "fabric/src", "neoforge/src")) {
+        for (String dir :
+                List.of("core/src/main/java", "src/main/java", "src/client/java", "fabric/src", "neoforge/src")) {
             try (var paths = Files.walk(root.resolve(dir))) {
                 for (Path file :
                         paths.filter(p -> p.toString().endsWith(".java")).toList()) {

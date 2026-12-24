@@ -3,6 +3,8 @@ plugins {
 	id 'net.ltgt.errorprone'
 }
 
+evaluationDependsOn ':core'
+
 repositories {
 	mavenCentral()
 	maven {
@@ -53,6 +55,9 @@ sourceSets {
 }
 
 dependencies {
+	implementation project(':core')
+	testImplementation rootProject.project(':core').sourceSets.test.output
+
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
 	mappings loom.officialMojangMappings()
 	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
@@ -60,20 +65,16 @@ dependencies {
 	modCompileOnly "com.terraformersmc:modmenu:${project.modmenu_version}"
 	modCompileOnly "dev.chromastudio:chromastudio-fabric:${project.chromastudio_version}"
 	if (project.hasProperty('withChroma')) modLocalRuntime "dev.chromastudio:chromastudio-fabric:${project.chromastudio_version}"
+}
 
-	testImplementation "org.junit.jupiter:junit-jupiter:5.10.3"
-	testRuntimeOnly "org.junit.platform:junit-platform-launcher"
+jar {
+	from project(':core').sourceSets.main.output
 }
 
 test {
-	useJUnitPlatform()
-	inputs.files(['src/main/java', 'src/client/java', 'src/test/resources', 'fabric/src', 'neoforge/src'].collect { rootProject.fileTree(it) })
+	inputs.files(['core/src/main/java', 'src/main/java', 'src/client/java', 'src/test/resources', 'fabric/src', 'neoforge/src'].collect { rootProject.fileTree(it) })
 		.withPropertyName('translationSources')
 		.withPathSensitivity(PathSensitivity.RELATIVE)
-	testLogging {
-		events "failed"
-		exceptionFormat = "full"
-	}
 }
 
 processResources {
