@@ -158,9 +158,8 @@ public class ColorPickerScreen extends ControlScreen {
         if (legend.cut() && mx >= x0 && mx < x0 + 18 + legendW && my >= fy && my < fy + 20) tip = legendText;
 
         int target = rgb(), pitch = pitch(), tile = Math.min(18, pitch - 2), ly = y0;
-        int famW = 0, qualW = 0;
+        int famW = 0, qualW = font.width(tr("curvegen.screen.s_percent", 100));
         for (Family f : BlockChoices.FAMILIES) famW = Math.max(famW, font.width(BlockChoices.familyName(f)));
-        qualW = font.width(tr("curvegen.screen.s_percent", 100));
         int chipX = right - qualW - 6 - CHIP, iconX = lx + famW + 10, nameX = iconX + tile + 6, nameW = chipX - 6 - nameX;
         String match = tr("curvegen.screen.match");
         int hy0 = panelY() + 8;

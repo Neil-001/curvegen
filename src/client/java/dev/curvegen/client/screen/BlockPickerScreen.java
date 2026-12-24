@@ -138,7 +138,7 @@ public class BlockPickerScreen extends ControlScreen {
         int mx = ctx.mouseX(), my = ctx.mouseY();
         cancel.setY(footerY());
         super.extractRenderState(ctx);
-        int px = panelX(), py = panelY(), pw = panelW(), ph = panelH();
+        int px = panelX(), py = panelY(), pw = panelW();
 
         String count = query.isBlank() ? tr("curvegen.screen.s_blocks", all.size()) : tr("curvegen.screen.s_of_s_blocks", shown.size(), all.size());
         int countX = px + pw - PAD - font.width(count);

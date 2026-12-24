@@ -17,6 +17,7 @@ public sealed interface Option {
 
     String off();
 
+    @SuppressWarnings("AvoidCommonTypeNames")
     record Number(String label, String off, DoubleSupplier get, DoubleConsumer set, double min, double max, double step, boolean whole, boolean round) implements Option {
         public Number(String label, String off, DoubleSupplier get, DoubleConsumer set, double min, double max, double step, boolean whole) {
             this(label, off, get, set, min, max, step, whole, false);

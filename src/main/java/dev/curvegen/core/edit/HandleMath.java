@@ -73,6 +73,7 @@ public final class HandleMath {
     public static double[] nearestOnSegments(double[] origin, double[] dir, double[] segs) {
         double[] d = normalize(dir), best = null;
         for (int k = 0; k + 5 < segs.length; k += 6) {
+            int segment = k / 6;
             double ux = segs[k + 3] - segs[k], uy = segs[k + 4] - segs[k + 1], uz = segs[k + 5] - segs[k + 2];
             double wx = segs[k] - origin[0], wy = segs[k + 1] - origin[1], wz = segs[k + 2] - origin[2];
             double a = ux * ux + uy * uy + uz * uz, b = ux * d[0] + uy * d[1] + uz * d[2];
@@ -84,7 +85,7 @@ public final class HandleMath {
             double px = segs[k] + ux * t, py = segs[k + 1] + uy * t, pz = segs[k + 2] + uz * t;
             double ex = px - origin[0] - d[0] * s, ey = py - origin[1] - d[1] * s, ez = pz - origin[2] - d[2] * s;
             double dist = Math.sqrt(ex * ex + ey * ey + ez * ez);
-            if (best == null || dist < best[3]) best = new double[]{px, py, pz, dist, s, k / 6};
+            if (best == null || dist < best[3]) best = new double[]{px, py, pz, dist, s, segment};
         }
         return best;
     }
