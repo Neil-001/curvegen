@@ -1,0 +1,145 @@
+package dev.curvegen.startup;
+
+import dev.curvegen.client.CurveGenClient;
+import dev.curvegen.client.ModSettings;
+import dev.curvegen.client.Placement;
+import dev.curvegen.client.edit.Editor;
+import dev.curvegen.client.screen.CurveScreen;
+import dev.curvegen.client.screen.PaintScreen;
+import dev.curvegen.client.screen.RadialScreen;
+import dev.curvegen.client.screen.SettingsScreen;
+import dev.curvegen.core.ShapeSettings.Gen;
+import dev.curvegen.core.paint.Paint;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.List;
+import java.util.Locale;
+import java.util.function.BooleanSupplier;
+import java.util.function.Supplier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.tutorial.TutorialSteps;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import org.spongepowered.asm.mixin.MixinEnvironment;
+
+public final class StartupTest {
+    private static final int LIMIT = 2400;
+    private static final int SETTLE = 40;
+    private static final int REACH = 48;
+
+    private record Step(String waitingFor, BooleanSupplier ready, Runnable then) {}
+
+    private final Minecraft mc = Minecraft.getInstance();
+    private final Deque<Step> steps = new ArrayDeque<>();
+    private final List<Path> pictures = new ArrayList<>();
+    private int waited;
+
+    public StartupTest() {
+        step("the title screen", () -> mc.gui.screen() != null && mc.gui.overlay() == null, this::createWorld);
+        step(
+                "the world",
+                () -> mc.player != null && mc.gui.screen() == null,
+                () -> MixinEnvironment.getCurrentEnvironment().audit());
+        for (Gen gen : Gen.values())
+            window(gen.name().toLowerCase(Locale.ROOT), CurveScreen.class, () -> {
+                CurveGenClient.SETTINGS.gen = gen;
+                return new CurveScreen();
+            });
+        window("paint", PaintScreen.class, () -> {
+            CurveGenClient.SETTINGS.paint.source = Paint.Source.MIX;
+            return new PaintScreen(null);
+        });
+        window("settings", SettingsScreen.class, () -> new SettingsScreen(null));
+        window("radial", RadialScreen.class, () -> {
+            ModSettings.radialToggle = true;
+            return new RadialScreen();
+        });
+        step("an empty world", () -> blocksAbove() == 0, () -> {
+            CurveGenClient.SETTINGS.gen = Gen.TORUS;
+            mc.gui.setScreen(null);
+            mc.player.setXRot(30);
+            Editor.start();
+        });
+        step("the hologram", () -> waited > SETTLE && Editor.notReady() == null, () -> {
+            capture("hologram");
+            Editor.confirm();
+        });
+        step("the placed blocks", () -> waited > SETTLE && blocksAbove() > 0, () -> {
+            capture("placed");
+            Placement.undo();
+        });
+        step("the undo", () -> blocksAbove() == 0, () -> {});
+        step("the pictures", () -> waited > SETTLE && pictures.stream().allMatch(Files::exists), this::pass);
+    }
+
+    private void step(String waitingFor, BooleanSupplier ready, Runnable then) {
+        steps.add(new Step(waitingFor, ready, then));
+    }
+
+    private void window(String name, Class<? extends Screen> type, Supplier<Screen> open) {
+        step("the last picture", () -> waited > 1, () -> mc.gui.setScreen(open.get()));
+        step("the " + name + " window", () -> waited > SETTLE && type.isInstance(mc.gui.screen()), () -> capture(name));
+    }
+
+    public void tick() {
+        Step step = steps.peek();
+        if (step == null) return;
+        if (++waited > LIMIT)
+            throw new IllegalStateException("Gave up waiting for " + step.waitingFor() + " on " + mc.gui.screen());
+        if (!step.ready().getAsBoolean()) return;
+        steps.remove();
+        waited = 0;
+        step.then().run();
+    }
+
+    private long blocksAbove() {
+        BlockPos feet = mc.player.blockPosition();
+        return BlockPos.betweenClosedStream(feet.offset(-REACH, 0, -REACH), feet.offset(REACH, REACH, REACH))
+                .filter(p -> !mc.level.getBlockState(p).isAir())
+                .count();
+    }
+
+    private void createWorld() {
+        mc.options.pauseOnLostFocus = false;
+        mc.options.tutorialStep = TutorialSteps.NONE;
+        LevelSettings settings = new LevelSettings(
+                "startup",
+                GameType.CREATIVE,
+                new LevelSettings.DifficultySettings(Difficulty.PEACEFUL, false, false),
+                true,
+                WorldDataConfiguration.DEFAULT);
+        mc.createWorldOpenFlows()
+                .createFreshLevel(
+                        "startup",
+                        settings,
+                        new WorldOptions(0, false, false),
+                        WorldPresets::createTestWorldDimensions,
+                        mc.gui.screen());
+    }
+
+    private void capture(String name) {
+        Screenshot.grab(mc.gameDirectory, name + ".png", mc.gameRenderer.mainRenderTarget(), 1, _ -> {});
+        pictures.add(Path.of("screenshots", name + ".png"));
+    }
+
+    private void pass() {
+        try {
+            Files.writeString(Path.of("passed"), "");
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        mc.stop();
+    }
+}
