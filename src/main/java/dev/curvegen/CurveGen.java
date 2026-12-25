@@ -3,6 +3,7 @@ package dev.curvegen;
 import dev.curvegen.net.PlaceBlocksPayload;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -22,7 +23,7 @@ public final class CurveGen {
 
     public static final String MOD_ID = "curvegen";
     public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
-    public static final int MAX_DISTANCE = 512;
+    public static final int MAX_DISTANCE = 512, MAX_COLUMN = 65;
 
     private static final Map<UUID, List<BlockPos>> RESTORED = new HashMap<>();
 
@@ -39,19 +40,21 @@ public final class CurveGen {
         List<BlockPos> restored =
                 payload.undo() ? RESTORED.computeIfAbsent(player.getUUID(), _ -> new ArrayList<>()) : null;
         int skipped = 0;
+        Map<BlockPos, BlockState> changing = new LinkedHashMap<>();
         for (int i = 0; i < payload.states().length; i++) {
             BlockPos pos = payload.origin()
                     .offset(payload.offsets()[3 * i], payload.offsets()[3 * i + 1], payload.offsets()[3 * i + 2]);
-            BlockState state = Block.stateById(payload.states()[i]);
             if (!world.isInWorldBounds(pos)
                     || !world.isLoaded(pos)
                     || !pos.closerThan(player.blockPosition(), MAX_DISTANCE)) {
                 skipped++;
                 continue;
             }
-            world.setBlock(pos, state, flags);
-            if (restored != null) restored.add(pos);
+            changing.put(pos, Block.stateById(payload.states()[i]));
         }
+        if (restored == null) Cushions.remember(player, changing.keySet(), payload.last());
+        else restored.addAll(changing.keySet());
+        changing.forEach((pos, state) -> world.setBlock(pos, state, flags));
         if (payload.last() && restored != null) {
             RESTORED.remove(player.getUUID());
             for (BlockPos pos : restored) {
@@ -61,6 +64,7 @@ public final class CurveGen {
                 state.updateNeighbourShapes(world, pos, Block.UPDATE_ALL);
                 state.updateIndirectNeighbourShapes(world, pos, Block.UPDATE_ALL);
             }
+            Cushions.restore(player);
         }
         if (payload.last()) {
             String key = payload.undo() ? "curvegen.placement.undone" : "curvegen.placement.placed";

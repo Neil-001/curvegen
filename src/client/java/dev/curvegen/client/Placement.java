@@ -1,5 +1,6 @@
 package dev.curvegen.client;
 
+import dev.curvegen.CurveGen;
 import dev.curvegen.core.CommandReplies;
 import dev.curvegen.core.LastPlacement;
 import dev.curvegen.net.PlaceBlocksPayload;
@@ -160,7 +161,7 @@ public final class Placement {
                         ? new Direction[] {d}
                         : new Direction[] {Direction.UP, Direction.DOWN}) {
                     BlockPos p = first.relative(column);
-                    for (int i = 0; i < 64 && add.test(p); i++) p = p.relative(column);
+                    for (int i = 1; i < CurveGen.MAX_COLUMN && add.test(p); i++) p = p.relative(column);
                 }
             }
         return found;

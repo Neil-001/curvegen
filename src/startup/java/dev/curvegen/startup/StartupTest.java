@@ -21,17 +21,24 @@ import java.util.List;
 import java.util.Locale;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
+import java.util.stream.IntStream;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.tutorial.TutorialSteps;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.Difficulty;
+import net.minecraft.world.entity.decoration.Cushion;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.minecraft.world.phys.AABB;
 import org.spongepowered.asm.mixin.MixinEnvironment;
 
 public final class StartupTest {
@@ -82,6 +89,8 @@ public final class StartupTest {
             Placement.undo();
         });
         step("the undo", () -> !blocksAbove(), () -> {});
+        restoreCushion("buried", List.of(), Blocks.STONE);
+        restoreCushion("dropped", List.of(Blocks.STONE, Blocks.SAND, Blocks.SAND, Blocks.SAND), Blocks.AIR);
         step("the pictures", () -> waited > SETTLE && pictures.stream().allMatch(Files::exists), this::pass);
     }
 
@@ -109,6 +118,41 @@ public final class StartupTest {
         BlockPos feet = mc.player.blockPosition();
         return BlockPos.betweenClosedStream(feet.offset(-REACH, 0, -REACH), feet.offset(REACH, REACH, REACH))
                 .anyMatch(p -> !mc.level.getBlockState(p).isAir());
+    }
+
+    private void restoreCushion(String name, List<Block> under, Block placed) {
+        step("the last cushion", () -> true, () -> {
+            for (int y = 0; y < under.size(); y++)
+                command(
+                        "setblock",
+                        y,
+                        BuiltInRegistries.BLOCK.getKey(under.get(y)).toString());
+            command("summon cushion", under.size(), "{color:red}");
+        });
+        BooleanSupplier standing = () -> hasCushion(under.size())
+                && IntStream.range(0, under.size())
+                        .allMatch(y -> mc.level.getBlockState(column(y)).is(under.get(y)));
+        step("the cushion to be " + name, standing, () -> {
+            BlockPos base = column(0);
+            Placement.place(
+                    mc, List.of(base), List.of(placed.defaultBlockState()), List.of(mc.level.getBlockState(base)));
+        });
+        step("the " + name + " cushion to break", () -> !hasCushion(under.size()), Placement::undo);
+        step("the " + name + " cushion to return", standing, () -> {});
+    }
+
+    private BlockPos column(int y) {
+        return mc.player.blockPosition().offset(2, y, 2);
+    }
+
+    private void command(String name, int y, String what) {
+        BlockPos at = column(y);
+        mc.getConnection().sendCommand(name + " " + at.getX() + " " + at.getY() + " " + at.getZ() + " " + what);
+    }
+
+    private boolean hasCushion(int y) {
+        return mc.level.getEntitiesOfClass(Cushion.class, new AABB(column(y))).stream()
+                .anyMatch(c -> c.getColor() == DyeColor.RED);
     }
 
     private void createWorld() {
