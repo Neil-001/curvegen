@@ -1,15 +1,18 @@
 package dev.curvegen.startup;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import dev.curvegen.PlacedCushion;
 import dev.curvegen.client.ClientPlatform;
 import dev.curvegen.client.CurveGenClient;
 import dev.curvegen.client.ModSettings;
 import dev.curvegen.client.Placement;
+import dev.curvegen.client.PresetStore;
 import dev.curvegen.client.edit.EditShape;
 import dev.curvegen.client.edit.Editor;
 import dev.curvegen.client.edit.Hologram;
 import dev.curvegen.client.screen.CurveScreen;
 import dev.curvegen.client.screen.PaintScreen;
+import dev.curvegen.client.screen.PresetsScreen;
 import dev.curvegen.client.screen.RadialScreen;
 import dev.curvegen.client.screen.SettingsScreen;
 import dev.curvegen.core.ShapeSettings.CushionLevel;
@@ -34,6 +37,7 @@ import java.util.stream.Stream;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.client.tutorial.TutorialSteps;
 import net.minecraft.core.BlockPos;
@@ -105,12 +109,15 @@ public final class StartupTest {
         step("the undo", () -> !blocksAbove(), () -> {});
         restoreCushion("buried", List.of(), Blocks.STONE);
         restoreCushion("dropped", List.of(Blocks.STONE, Blocks.SAND, Blocks.SAND, Blocks.SAND), Blocks.AIR);
-        placeCushions("cushions", CurveGenClient.platform);
+        placeCushions("cushions", Gen.ELLIPSE, CurveGenClient.platform);
         replaceCushions();
-        placeCushions("cushion_commands", withoutChannels());
+        placeCushions("cushion_commands", Gen.ELLIPSE, withoutChannels());
+        placeCushions("cushions_3d", Gen.ELLIPSOID, CurveGenClient.platform);
         step("no command replies", () -> true, StartupTest::checkChat);
         buildCushions(CushionLevel.HAND);
         buildCushions(CushionLevel.TEMPORARY);
+        showCushions(Paint.Source.OFF);
+        showCushions(Paint.Source.MIX);
         step("the pictures", () -> waited > SETTLE && pictures.stream().allMatch(Files::exists), this::pass);
     }
 
@@ -119,7 +126,11 @@ public final class StartupTest {
     }
 
     private void window(String name, Class<? extends Screen> type, Supplier<Screen> open) {
-        step("the last picture", () -> waited > 1, () -> mc.gui.setScreen(open.get()));
+        step("the last picture", () -> waited > 1, () -> {
+            mc.gui.setScreen(open.get());
+            if (mc.gui.screen() instanceof PresetsScreen presets)
+                presets.keyPressed(new KeyEvent(InputConstants.KEY_DOWN, 0, 0, false));
+        });
         step("the " + name + " window", () -> waited > SETTLE && type.isInstance(mc.gui.screen()), () -> capture(name));
     }
 
@@ -140,13 +151,13 @@ public final class StartupTest {
                 .anyMatch(p -> !mc.level.getBlockState(p).isAir());
     }
 
-    private void placeCushions(String name, ClientPlatform platform) {
+    private void placeCushions(String name, Gen gen, ClientPlatform platform) {
         CushionLevel level = CushionLevel.COMMANDS;
         step("the last cushions", () -> true, () -> {
             clear();
             CurveGenClient.SETTINGS.paint.source = Paint.Source.OFF;
-            CushionBuilder.choose(CurveGenClient.SETTINGS, level);
-            expected = CushionBuilder.shape(level).cushions().size();
+            CushionBuilder.choose(CurveGenClient.SETTINGS, gen, level);
+            expected = CushionBuilder.shape(gen, level).cushions().size();
         });
         step("a cleared world", () -> !blocksAbove() && allCushions() == 0, () -> {
             CurveGenClient.platform = platform;
@@ -167,8 +178,8 @@ public final class StartupTest {
 
     private void replaceCushions() {
         ClientPlatform loader = CurveGenClient.platform;
-        EditShape.Content overlapping = CushionBuilder.shape(CushionLevel.COMMANDS);
-        EditShape.Content apart = CushionBuilder.shape(CushionLevel.TEMPORARY);
+        EditShape.Content overlapping = CushionBuilder.shape(Gen.ELLIPSE, CushionLevel.COMMANDS);
+        EditShape.Content apart = CushionBuilder.shape(Gen.ELLIPSE, CushionLevel.TEMPORARY);
         BooleanSupplier all =
                 () -> waited > SETTLE && allCushions() == overlapping.cushions().size() && standing(overlapping);
         step("the last cushions", () -> true, () -> {
@@ -214,10 +225,23 @@ public final class StartupTest {
                                 && there.position().closerThan(c.position(), 0.00001)));
     }
 
+    private void showCushions(Paint.Source paint) {
+        String name = "_cushions_" + paint.name().toLowerCase(Locale.ROOT);
+        window("paint" + name, PaintScreen.class, () -> {
+            CushionBuilder.choose(CurveGenClient.SETTINGS, Gen.ELLIPSOID, CushionLevel.COMMANDS);
+            CurveGenClient.SETTINGS.paint.source = paint;
+            return new PaintScreen(null);
+        });
+        window("presets" + name, PresetsScreen.class, () -> {
+            PresetStore.save(Gen.ELLIPSOID, "Cushions", CurveGenClient.SETTINGS, true);
+            return new PresetsScreen(null, Gen.ELLIPSOID, (_, _) -> {});
+        });
+    }
+
     private void buildCushions(CushionLevel level) {
         step("the last cushions", () -> true, () -> {
             clear();
-            EditShape.Content shape = CushionBuilder.shape(level);
+            EditShape.Content shape = CushionBuilder.shape(Gen.ELLIPSE, level);
             expected = shape.cushions().size();
             onServer(player -> CushionBuilder.build(player, buildAt(), shape, level == CushionLevel.TEMPORARY));
         });

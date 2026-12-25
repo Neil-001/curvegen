@@ -20,7 +20,7 @@ public final class CushionOptions {
     }
 
     public static String off(ShapeSettings s) {
-        return s.is3d() ? "curvegen.cushions.not_3d" : s.floor ? "curvegen.cushions.not_flat" : null;
+        return !s.is3d() && s.floor ? "curvegen.cushions.not_flat" : null;
     }
 
     public static ItemStack icon(DyeColor color) {

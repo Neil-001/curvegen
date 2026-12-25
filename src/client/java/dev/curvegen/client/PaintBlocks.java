@@ -1,13 +1,16 @@
 package dev.curvegen.client;
 
+import dev.curvegen.PlacedCushion;
 import dev.curvegen.client.chroma.Chroma;
 import dev.curvegen.core.Cushions2D.Cushion;
+import dev.curvegen.core.Cushions3D;
 import dev.curvegen.core.Pieces;
 import dev.curvegen.core.Pieces.Family;
 import dev.curvegen.core.Pieces3;
 import dev.curvegen.core.Settle2D;
 import dev.curvegen.core.ShapeSettings;
 import dev.curvegen.core.Solver;
+import dev.curvegen.core.Solver3;
 import dev.curvegen.core.paint.Catalog;
 import dev.curvegen.core.paint.MaterialNames;
 import dev.curvegen.core.paint.Paint;
@@ -23,6 +26,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.data.BlockFamilies;
@@ -271,6 +275,8 @@ public final class PaintBlocks {
         return BlockChoices.stateFor(p, above, post, right, forward, k, depth, r.floor(), block);
     }
 
+    private static final Direction[] SIDES = {Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST};
+
     public static final class States3 {
         private final Resolved paint;
         private final BlockState[] plain;
@@ -293,6 +299,21 @@ public final class PaintBlocks {
                         : BlockChoices.stateFor3(piece, paint.blocks()[entry]);
             return s;
         }
+    }
+
+    public static List<PlacedCushion> cushions3D(Solver3.Result r, Painted painted, States3 states) {
+        int[] holders = r.holders();
+        List<PlacedCushion> out = new ArrayList<>(holders.length);
+        for (Cushions3D.Cushion c : r.cushions()) {
+            int entry = painted == null ? -1 : painted.at(holders[out.size()]);
+            BlockState holder = states.get(r.at(c.holderX(), c.holderY(), c.holderZ()), entry);
+            out.add(new PlacedCushion(
+                    new BlockPos(c.x(), c.y() / 16, c.z()),
+                    c.y() % 16,
+                    c.side() == Cushions3D.OWN ? null : SIDES[c.side()],
+                    ColorIndex.cushion(holder.getBlock())));
+        }
+        return out;
     }
 
     public static Direction viewer3(Solve3Painter.Done done) {

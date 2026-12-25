@@ -8,8 +8,7 @@ import java.util.List;
 public final class Cushions2D {
     private Cushions2D() {}
 
-    public static final int HEIGHT = 4;
-    private static final int UNIT = 32, COST = 8 * UNIT, NONE = Integer.MIN_VALUE / 2, UNHELD = 2;
+    private static final int UNIT = 32, COST = 8 * UNIT;
     private static final int[][] OUTLINE = new int[Pieces.COUNT][];
 
     static {
@@ -50,11 +49,11 @@ public final class Cushions2D {
                 int c = y / 16 * nx + i, filled = Pieces.ROWS[solid[c]][y % 16];
                 gain[y] = gain(t.row(c, y % 16), filled);
                 value[y] = UNIT * gain[y] - Integer.bitCount(filled);
-                sides[y] = y == 0 ? UNHELD : side(r, i, y, level);
+                sides[y] = y == 0 ? CushionColumn.UNHELD : side(r, i, y, level);
             }
-            for (int y : new Column(value, sides, level == CushionLevel.COMMANDS).bottoms()) {
+            for (int y : new CushionColumn(value, sides, COST, level == CushionLevel.COMMANDS).bottoms()) {
                 cushions.add(new Cushion(i, y, sides[y], level == CushionLevel.HAND));
-                for (int q = y; q < y + HEIGHT; q++) {
+                for (int q = y; q < y + CushionColumn.HEIGHT; q++) {
                     saved += gain[q];
                     gain[q] = 0;
                 }
@@ -72,9 +71,12 @@ public final class Cushions2D {
             for (int p = Pieces.SLAB_B; p < Pieces.COUNT; p++) {
                 for (int y = 0; y < 16; y++) {
                     value[y] = UNIT * gain(t.row(c, y), Pieces.ROWS[p][y]);
-                    sides[y] = y > 0 && holds(p, Pieces.EMPTY, y, 0, level == CushionLevel.HAND) ? 0 : UNHELD;
+                    sides[y] = y > 0 && holds(p, Pieces.EMPTY, y, 0, level == CushionLevel.HAND)
+                            ? 0
+                            : CushionColumn.UNHELD;
                 }
-                out[c][p] -= (short) (new Column(value, sides, level == CushionLevel.COMMANDS).best[16] / UNIT);
+                out[c][p] -=
+                        (short) (new CushionColumn(value, sides, COST, level == CushionLevel.COMMANDS).total() / UNIT);
             }
         }
         return out;
@@ -98,9 +100,9 @@ public final class Cushions2D {
     private static int side(Solver.Result r, int i, int y, CushionLevel level) {
         int j = (y - 1) / 16, top = y - 16 * j;
         if (holds(r.at(i, j), above(r, i, j), top, 0, level == CushionLevel.HAND)) return 0;
-        if (level != CushionLevel.COMMANDS) return UNHELD;
+        if (level != CushionLevel.COMMANDS) return CushionColumn.UNHELD;
         if (i > 0 && holds(r.at(i - 1, j), Pieces.EMPTY, top, -1, false)) return -1;
-        return i + 1 < r.nx() && holds(r.at(i + 1, j), Pieces.EMPTY, top, 1, false) ? 1 : UNHELD;
+        return i + 1 < r.nx() && holds(r.at(i + 1, j), Pieces.EMPTY, top, 1, false) ? 1 : CushionColumn.UNHELD;
     }
 
     private static int above(Solver.Result r, int i, int j) {
@@ -118,46 +120,5 @@ public final class Cushions2D {
         }
         int edge = side == 0 ? 0xFFFF : side < 0 ? 0x8000 : 1;
         return below != 0 && reaching != 0 && ((below | reaching) & edge) != 0;
-    }
-
-    private static final class Column {
-        final int[] best, top, lap;
-
-        Column(int[] value, int[] sides, boolean overlap) {
-            int n = value.length;
-            int[] sum = new int[n + 1], ending = new int[n + 1];
-            for (int y = 0; y < n; y++) sum[y + 1] = sum[y] + value[y];
-            Arrays.fill(ending, NONE);
-            best = new int[n + 1];
-            top = new int[n + 1];
-            lap = new int[n + 1];
-            for (int e = 1; e <= n; e++) {
-                best[e] = best[e - 1];
-                top[e] = top[e - 1];
-                int y = e - HEIGHT;
-                if (y < 0 || sides[y] == UNHELD) continue;
-                ending[e] = best[y] + sum[e] - sum[y] - COST;
-                for (int d = 1; overlap && d < HEIGHT; d++) {
-                    int with = ending[e - d] + sum[e] - sum[e - d] - COST;
-                    if (with > ending[e]) {
-                        ending[e] = with;
-                        lap[e] = d;
-                    }
-                }
-                if (ending[e] > best[e]) {
-                    best[e] = ending[e];
-                    top[e] = e;
-                }
-            }
-        }
-
-        List<Integer> bottoms() {
-            List<Integer> out = new ArrayList<>();
-            for (int e = top[top.length - 1]; e > 0; ) {
-                out.add(e - HEIGHT);
-                e = lap[e] > 0 ? e - lap[e] : top[e - HEIGHT];
-            }
-            return out.reversed();
-        }
     }
 }

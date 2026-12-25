@@ -43,7 +43,6 @@
   "curvegen.cushions.in_use": "Kissen: an. Sie füllen 4 Pixel hohe Lücken, jeweils in der Farbe, die dem haltenden Block am nächsten kommt.",
   "curvegen.cushions.not_in_use": "Kissen: aus. Die Form nutzt sie nicht.",
   "curvegen.cushions.level_off": "Schalte Kissen ein, um zu wählen, wie sie platziert werden können.",
-  "curvegen.cushions.not_3d": "Kissen funktionieren nur mit aufrechten 2D-Formen.",
   "curvegen.cushions.not_flat": "Von oben bedeckt ein Kissen einen ganzen Block. Flache Bauten nutzen sie daher nicht.",
   "curvegen.export.description": "Mit Curve Generator erstellt",
   "curvegen.placement.undo_permission": "Zum Rückgängigmachen einer Platzierung brauchst du Operatorrechte.",

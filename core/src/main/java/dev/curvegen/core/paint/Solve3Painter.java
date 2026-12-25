@@ -77,13 +77,16 @@ public final class Solve3Painter {
 
     public static int[] colourIndex(Solver3.Result r, Painted p) {
         int families = Family.values().length;
-        int[] out = new int[p.slots().length];
+        int[] holders = r.holders();
+        int blocks = p.slots().length, colours = families + p.blocks().size();
+        int[] out = new int[blocks + holders.length];
         short[] grid = r.grid();
         for (int c = 0, k = 0; c < grid.length; c++) {
             if (grid[c] == Pieces3.AIR) continue;
             int e = p.slots()[k];
             out[k++] = e >= 0 ? families + e : Pieces3.FAMILY[grid[c]].ordinal();
         }
+        for (int n = 0; n < holders.length; n++) out[blocks + n] = colours + out[holders[n]];
         return out;
     }
 }

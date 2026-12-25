@@ -117,7 +117,7 @@ public final class ShapeSettings {
     public CushionLevel cushionLevel = CushionLevel.TEMPORARY;
 
     public boolean usesCushions() {
-        return cushions && !floor && !is3d();
+        return cushions && (is3d() || !floor);
     }
 
     public boolean allows(Pieces.Family f) {

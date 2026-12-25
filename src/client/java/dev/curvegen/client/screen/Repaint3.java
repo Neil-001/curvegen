@@ -27,13 +27,11 @@ final class Repaint3 {
     boolean poll(Solve3Painter solve, boolean fullConnects, ShapeSettings s) {
         boolean done = false;
         if (job != null && job.isDone()) {
-            View v;
             try {
-                v = job.get();
+                shown = job.get();
             } catch (Exception _) {
-                v = null;
+                shown = null;
             }
-            shown = v;
             shownSolve = jobSolve;
             shownPaint = jobPaint;
             shownChoices = jobChoices;
@@ -45,7 +43,7 @@ final class Repaint3 {
         if (job == null && solve != null && !upToDate(solve, s)) {
             Paint paint = s.paint.copy();
             Catalog catalog = paint.on() ? PaintBlocks.catalog(s) : null;
-            int[] byFamily = Preview3.palette(PreviewTexture.Colors.BLOCKS, BlockChoices.CHOICE, s.topColours);
+            int[] byFamily = Preview3.families(PreviewTexture.Colors.BLOCKS, BlockChoices.CHOICE, s.topColours);
             jobSolve = solve;
             jobPaint = paint;
             jobChoices = new EnumMap<>(BlockChoices.CHOICE);

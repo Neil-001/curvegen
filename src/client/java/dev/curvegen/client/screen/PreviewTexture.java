@@ -4,7 +4,7 @@ import com.mojang.blaze3d.platform.NativeImage;
 import dev.curvegen.client.BlockChoices;
 import dev.curvegen.client.ColorIndex;
 import dev.curvegen.client.PaintBlocks;
-import dev.curvegen.core.Cushions2D;
+import dev.curvegen.core.CushionColumn;
 import dev.curvegen.core.Cushions2D.Cushion;
 import dev.curvegen.core.Pieces;
 import dev.curvegen.core.Silhouette;
@@ -78,7 +78,7 @@ public final class PreviewTexture implements AutoCloseable {
                 case PIECES -> CUSHION;
                 case BLOCKS -> 0xFF000000 | ColorIndex.of(PaintBlocks.cushionColor(r, c, 0, painted, blocks, choice));
             };
-            int x = c.i() * sub, y = h - (c.y() + Cushions2D.HEIGHT) * sub / 16;
+            int x = c.i() * sub, y = h - (c.y() + CushionColumn.HEIGHT) * sub / 16;
             int bottom = Math.max(y + 1, h - c.y() * sub / 16);
             img.fillRect(x, y, sub, bottom - y, sub >= 8 ? darken(rgb, 0.55f) : rgb);
             if (sub >= 8 && bottom - y > 2) img.fillRect(x + 1, y + 1, sub - 2, bottom - y - 2, rgb);

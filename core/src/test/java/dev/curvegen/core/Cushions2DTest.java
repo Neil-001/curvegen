@@ -93,7 +93,7 @@ class Cushions2DTest {
                     }
                     if (last != null && last.i() == c.i()) {
                         assertTrue(c.y() > last.y(), where + " is in order");
-                        if (c.y() < last.y() + Cushions2D.HEIGHT) lapped++;
+                        if (c.y() < last.y() + CushionColumn.HEIGHT) lapped++;
                     }
                     last = c;
                 }
@@ -119,7 +119,7 @@ class Cushions2DTest {
                 int across = 16 * r.nx();
                 for (int k = 0; k < drawn.length; k++) drawn[k] = filled(r, k % across, k / across);
                 for (Cushion c : r.cushions())
-                    for (int y = c.y(); y < c.y() + Cushions2D.HEIGHT; y++)
+                    for (int y = c.y(); y < c.y() + CushionColumn.HEIGHT; y++)
                         for (int x = 16 * c.i(); x < 16 * c.i() + 16; x++) drawn[y * across + x] = true;
                 int wrong = 0;
                 for (int k = 0; k < drawn.length; k++) {

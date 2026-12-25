@@ -165,55 +165,6 @@ class Shapes3Test {
         assertEquals(blocks, blocks(r), got);
     }
 
-    private static Shape3 pointByPoint(Shape3 sh) {
-        return new Shape3() {
-            @Override
-            public int nx() {
-                return sh.nx();
-            }
-
-            @Override
-            public int ny() {
-                return sh.ny();
-            }
-
-            @Override
-            public int nz() {
-                return sh.nz();
-            }
-
-            @Override
-            public double lo() {
-                return sh.lo();
-            }
-
-            @Override
-            public double hi() {
-                return sh.hi();
-            }
-
-            @Override
-            public double field(double x, double y, double z) {
-                return sh.field(x, y, z);
-            }
-
-            @Override
-            public int uniform(int i, int j, int k) {
-                return sh.uniform(i, j, k);
-            }
-
-            @Override
-            public boolean smooth() {
-                return false;
-            }
-
-            @Override
-            public List<double[]> wireframe() {
-                return List.of();
-            }
-        };
-    }
-
     @Test
     void regressionEquations() {
         ShapeSettings s = new ShapeSettings();
@@ -529,7 +480,8 @@ class Shapes3Test {
                 equation("z = floor(x)", BELOW, 1, 30, "-4.1", "4", "-4", "4", "-4", "4.2"),
                 cube("(x^2 + 9/4 y^2 + z^2 - 1)^3 = x^2 z^3 + 9/80 y^2 z^3", BELOW, 1, 24, "-1.5", "1.5"));
         for (ShapeSettings s : cases) {
-            Solver3.Result a = Solver3.run(s), b = Solver3.solve(pointByPoint(Shape3.of(s)), s, () -> false);
+            Solver3.Result a = Solver3.run(s),
+                    b = Solver3.solve(Shapes3Cases.pointByPoint(Shape3.of(s)), s, () -> false);
             String what = PresetData.defaultName(s, s.gen).toString();
             assertEquals(b.volume(), a.volume(), b.volume() * 0.004, what);
             assertEquals(b.err(), a.err(), b.err() * 0.02, what);
@@ -586,7 +538,7 @@ class Shapes3Test {
             assertEquals(exact, r.volume(), exact * 0.04, "bent, " + t + " thick");
         }
         ShapeSettings s = randomCurve(24, 8, 1, 11);
-        Solver3.Result a = Solver3.run(s), b = Solver3.solve(pointByPoint(Shape3.of(s)), s, () -> false);
+        Solver3.Result a = Solver3.run(s), b = Solver3.solve(Shapes3Cases.pointByPoint(Shape3.of(s)), s, () -> false);
         assertTrue(a.volume() <= b.volume() && a.volume() >= b.volume() * 0.94, a.volume() + " against " + b.volume());
     }
 

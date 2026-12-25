@@ -2,12 +2,15 @@ package dev.curvegen.core;
 
 import static dev.curvegen.core.Pieces3.*;
 
+import dev.curvegen.core.Cushions3D.Cushion;
+import dev.curvegen.core.ShapeSettings.CushionLevel;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.BitSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Objects;
+import java.util.concurrent.atomic.LongAdder;
 import java.util.function.BooleanSupplier;
 import java.util.stream.IntStream;
 import org.jspecify.annotations.Nullable;
@@ -24,9 +27,44 @@ public final class Solver3 {
             double volume,
             int[] counts,
             @Nullable Shape3 shape,
-            int sweeps) {
+            int sweeps,
+            List<Cushion> cushions) {
+        public Result(
+                short[] grid,
+                int nx,
+                int ny,
+                int nz,
+                double err,
+                double volume,
+                int[] counts,
+                @Nullable Shape3 shape,
+                int sweeps) {
+            this(grid, nx, ny, nz, err, volume, counts, shape, sweeps, List.of());
+        }
+
+        Result with(List<Cushion> cushions, double err) {
+            return new Result(grid, nx, ny, nz, err, volume, counts, shape, sweeps, cushions);
+        }
+
+        Result holding(List<Cushion> cushions) {
+            return with(Cushions3D.held(this, cushions), err);
+        }
+
         public int at(int x, int y, int z) {
-            return grid[(y * nz + z) * nx + x];
+            return grid[cell(x, y, z)];
+        }
+
+        public int cell(int x, int y, int z) {
+            return (y * nz + z) * nx + x;
+        }
+
+        public int[] holders() {
+            if (cushions.isEmpty()) return new int[0];
+            int[] order = new int[grid.length];
+            for (int c = 0, k = 0; c < grid.length; c++) if (grid[c] != AIR) order[c] = k++;
+            return cushions.stream()
+                    .mapToInt(c -> order[cell(c.holderX(), c.holderY(), c.holderZ())])
+                    .toArray();
         }
     }
 
@@ -136,7 +174,8 @@ public final class Solver3 {
             counts[v]++;
             grid[c] = (short) v;
         }
-        return new Result(grid, r.nx(), r.ny(), nz, r.err(), r.volume(), counts, r.shape(), r.sweeps());
+        return new Result(grid, r.nx(), r.ny(), nz, r.err(), r.volume(), counts, r.shape(), r.sweeps())
+                .holding(r.cushions());
     }
 
     static @Nullable Result settleAll(Result r, BitSet gone, boolean fullConnects, BooleanSupplier cancelled) {
@@ -164,7 +203,7 @@ public final class Solver3 {
                     counts[v]++;
                 }
         }
-        return new Result(grid, nx, ny, nz, r.err(), r.volume(), counts, r.shape(), r.sweeps());
+        return new Result(grid, nx, ny, nz, r.err(), r.volume(), counts, r.shape(), r.sweeps()).holding(r.cushions());
     }
 
     private static final class Near extends States {
@@ -440,7 +479,70 @@ public final class Solver3 {
                     }
             }
             if (cancelled.getAsBoolean()) return null;
-            return new Result(grid, nx, ny, nz, err / 4096, volume / 4096, counts, sh, sweeps);
+            Result r = new Result(grid, nx, ny, nz, err / 4096, volume / 4096, counts, sh, sweeps);
+            return s.usesCushions() ? cushioned(r, st, gone) : r;
+        }
+
+        @Nullable
+        Result cushioned(Result r, short[] st, @Nullable BitSet gone) {
+            LongAdder saved = new LongAdder();
+            List<Cushion> cushions = IntStream.range(k0, nz)
+                    .parallel()
+                    .mapToObj(k -> slice(r, k, st, gone, saved))
+                    .flatMap(List::stream)
+                    .toList();
+            return cancelled.getAsBoolean() ? null : r.with(cushions, r.err() - saved.sum() / 4096.0);
+        }
+
+        List<Cushion> slice(Result r, int k, short[] st, @Nullable BitSet gone, LongAdder saved) {
+            Sampler sampler = new Sampler();
+            List<Cushion> out = new ArrayList<>();
+            for (int i = i0; i < nx; i++) {
+                if (cancelled.getAsBoolean()) break;
+                boolean twoX = sx && 2 * i + 1 != nx, twoZ = sz && 2 * k + 1 != nz;
+                int copies = (twoX ? 2 : 1) * (twoZ ? 2 : 1);
+                int[] gain = gains(i, k, st, gone, sampler);
+                for (Cushion c : column(r, i, k, st, gain)) {
+                    out.add(c);
+                    if (twoX) out.add(c.mirrored(nx, nz, true, false));
+                    if (twoZ) out.add(c.mirrored(nx, nz, false, true));
+                    if (twoX && twoZ) out.add(c.mirrored(nx, nz, true, true));
+                    for (int y = c.y(); y < c.y() + CushionColumn.HEIGHT; y++) {
+                        saved.add((long) copies * gain[y]);
+                        gain[y] = 0;
+                    }
+                }
+            }
+            return out;
+        }
+
+        int[] gains(int i, int k, short[] st, @Nullable BitSet gone, Sampler sampler) {
+            int[] gain = new int[16 * ny];
+            for (int j = 0; j < ny; j++) {
+                int p = at(i, j, k);
+                if (st[p] == FULL) continue;
+                if (ref[p] < 0 || (gone != null && gone.get(p))) {
+                    Arrays.fill(gain, 16 * j, 16 * j + 16, -256);
+                    continue;
+                }
+                boolean flip = sy && j < j0;
+                sampler.sampleCell(i, flip ? ny - 1 - j : j, k);
+                Cushions3D.gains(sampler.rows, flip, st[p], gain, 16 * j);
+            }
+            return gain;
+        }
+
+        List<Cushion> column(Result r, int i, int k, short[] st, int[] gain) {
+            if (Arrays.stream(gain).noneMatch(g -> g > 0)) return List.of();
+            int[] value = new int[gain.length], sides = new int[gain.length];
+            for (int y = 0; y < value.length; y++) {
+                value[y] = Cushions3D.UNIT * gain[y] - Cushions3D.filled(st[at(i, y / 16, k)], y % 16);
+                sides[y] = y == 0 ? CushionColumn.UNHELD : Cushions3D.side(r, i, y, k, s.cushionLevel);
+            }
+            return new CushionColumn(value, sides, Cushions3D.COST, s.cushionLevel == CushionLevel.COMMANDS)
+                    .bottoms().stream()
+                            .map(y -> new Cushion(i, y, k, sides[y], s.cushionLevel == CushionLevel.HAND))
+                            .toList();
         }
 
         @Nullable
@@ -519,56 +621,9 @@ public final class Solver3 {
             return slots++;
         }
 
-        final class Strip {
-            int[] cells = new int[64], counts = new int[64];
-            int n;
-            boolean stopped;
-            final List<short[]> overlaps = new ArrayList<>();
+        class Sampler {
             final double[] lattice = new double[125], plane = new double[25], line = new double[5];
             final int[] rows = new int[256];
-
-            Strip(int j, int from) {
-                int jm = ny - 1 - j;
-                for (int k = from; k < Math.min(nz, from + STRIP); k++) {
-                    if (cancelled.getAsBoolean()) {
-                        stopped = true;
-                        return;
-                    }
-                    for (int i = i0; i < nx; ) {
-                        int run = sh.uniform(i, j, k);
-                        if (run < 0) {
-                            i -= run;
-                            continue;
-                        }
-                        if (run > 0) {
-                            for (int e = Math.min(nx, i + run); i < e; i++) solid(i, j, jm, k);
-                            continue;
-                        }
-                        if (cancelled.getAsBoolean()) {
-                            stopped = true;
-                            return;
-                        }
-                        int c = sampleCell(i, j, k);
-                        if (c == 4096) solid(i, j, jm, k);
-                        else if (c > 0) {
-                            if (n == cells.length) {
-                                cells = Arrays.copyOf(cells, n * 2);
-                                counts = Arrays.copyOf(counts, n * 2);
-                            }
-                            cells[n] = at(i, j, k);
-                            counts[n++] = c;
-                            overlaps.add(overlaps(PART_ROWS));
-                            overlaps.add(sy && jm != j ? overlaps(PART_ROWS_FLIPPED) : null);
-                        }
-                        i++;
-                    }
-                }
-            }
-
-            void solid(int i, int j, int jm, int k) {
-                ref[at(i, j, k)] = SOLID;
-                if (sy) ref[at(i, jm, k)] = SOLID;
-            }
 
             int sampleCell(int i, int j, int k) {
                 if (!sh.smooth()) return sampleEvery(i, j, k);
@@ -616,6 +671,56 @@ public final class Solver3 {
                     cnt += Integer.bitCount(bits);
                 }
                 return cnt;
+            }
+        }
+
+        final class Strip extends Sampler {
+            int[] cells = new int[64], counts = new int[64];
+            int n;
+            boolean stopped;
+            final List<short[]> overlaps = new ArrayList<>();
+
+            Strip(int j, int from) {
+                int jm = ny - 1 - j;
+                for (int k = from; k < Math.min(nz, from + STRIP); k++) {
+                    if (cancelled.getAsBoolean()) {
+                        stopped = true;
+                        return;
+                    }
+                    for (int i = i0; i < nx; ) {
+                        int run = sh.uniform(i, j, k);
+                        if (run < 0) {
+                            i -= run;
+                            continue;
+                        }
+                        if (run > 0) {
+                            for (int e = Math.min(nx, i + run); i < e; i++) solid(i, j, jm, k);
+                            continue;
+                        }
+                        if (cancelled.getAsBoolean()) {
+                            stopped = true;
+                            return;
+                        }
+                        int c = sampleCell(i, j, k);
+                        if (c == 4096) solid(i, j, jm, k);
+                        else if (c > 0) {
+                            if (n == cells.length) {
+                                cells = Arrays.copyOf(cells, n * 2);
+                                counts = Arrays.copyOf(counts, n * 2);
+                            }
+                            cells[n] = at(i, j, k);
+                            counts[n++] = c;
+                            overlaps.add(overlaps(PART_ROWS));
+                            overlaps.add(sy && jm != j ? overlaps(PART_ROWS_FLIPPED) : null);
+                        }
+                        i++;
+                    }
+                }
+            }
+
+            void solid(int i, int j, int jm, int k) {
+                ref[at(i, j, k)] = SOLID;
+                if (sy) ref[at(i, jm, k)] = SOLID;
             }
 
             short[] overlaps(int[][] partRows) {

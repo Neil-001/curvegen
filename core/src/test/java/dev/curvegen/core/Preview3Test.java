@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import dev.curvegen.core.Pieces.Family;
 import dev.curvegen.core.edit.Orbit;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
@@ -96,6 +97,28 @@ class Preview3Test {
                 int block = m.block[d][q];
                 assertEquals(block == 0 ? Family.FULL.ordinal() : Family.SLAB.ordinal(), m.family[d][q]);
             }
+    }
+
+    @Test
+    void cushionsTakeTheirOwnColourAfterTheBlocks() {
+        ShapeSettings s = new ShapeSettings();
+        s.gen = ShapeSettings.Gen.SURFACE;
+        s.cushions = true;
+        Solver3.Result r = Solver3.run(s);
+        int blocks = r.grid().length - r.counts()[Pieces3.AIR], families = Family.values().length;
+        assertFalse(r.cushions().isEmpty());
+        Mesh3 plain = new Mesh3(r.grid(), r.nx(), r.ny(), r.nz()), m = new Mesh3(r);
+        for (int d = 0; d < 6; d++) {
+            assertEquals(plain.count[d] + r.cushions().size(), m.count[d]);
+            for (int q = 0; q < m.count[d]; q++)
+                assertEquals(m.block[d][q] >= blocks, m.family[d][q] >= families, "face " + q);
+        }
+        int top = plain.count[Pieces3.UP];
+        for (Cushions3D.Cushion c : r.cushions()) {
+            float[] want = {c.x(), c.z(), c.x() + 1, c.z() + 1, (c.y() + 4) / 16f};
+            assertArrayEquals(want, Arrays.copyOfRange(m.rects[Pieces3.UP], 5 * top, 5 * top + 5));
+            top++;
+        }
     }
 
     @Test

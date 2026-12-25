@@ -5,6 +5,7 @@ import dev.curvegen.client.edit.EditShape;
 import dev.curvegen.core.ShapeSettings;
 import dev.curvegen.core.ShapeSettings.CushionLevel;
 import dev.curvegen.core.ShapeSettings.EllipseMode;
+import dev.curvegen.core.ShapeSettings.Gen;
 import dev.curvegen.core.edit.Orient;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -31,18 +32,20 @@ import net.minecraft.world.phys.Vec3;
 final class CushionBuilder {
     private CushionBuilder() {}
 
-    static void choose(ShapeSettings s, CushionLevel level) {
-        s.gen = ShapeSettings.Gen.ELLIPSE;
+    static void choose(ShapeSettings s, Gen gen, CushionLevel level) {
+        s.gen = gen;
         s.eMode = EllipseMode.OUTWARDS;
+        s.e3Mode = EllipseMode.OUTWARDS;
+        s.e3W = s.e3H = s.e3D = 35;
         s.floor = false;
         s.depth = 2;
         s.cushions = true;
         s.cushionLevel = level;
     }
 
-    static EditShape.Content shape(CushionLevel level) {
+    static EditShape.Content shape(Gen gen, CushionLevel level) {
         ShapeSettings s = new ShapeSettings();
-        choose(s, level);
+        choose(s, gen, level);
         EditShape shape = EditShape.of(s);
         Orient at = new Orient(Orient.EAST, Orient.UP, Orient.SOUTH);
         return shape.build(shape.solve(s, at, () -> false), at);

@@ -22,7 +22,7 @@ final class Preview3 implements AutoCloseable {
     private Mesh3 mesh;
     private int meshPad, wirePad;
     private List<double[]> wires = List.of();
-    private int[] palette = new int[Family.values().length];
+    private int[] palette = new int[0];
     private int[] perBlock;
     private boolean showWires = true, dirty = true;
     private Orbit drawn;
@@ -57,13 +57,17 @@ final class Preview3 implements AutoCloseable {
         }
     }
 
-    void palette(int[] rgb) {
-        palette(rgb, null);
+    void palette(PreviewTexture.Colors colors, Map<Family, Block> choice, boolean top) {
+        palette(withCushions(families(colors, choice, top), colors), null);
     }
 
-    void palette(int[] rgb, int[] perBlock) {
+    void palette(Repaint3.View view) {
+        palette(withCushions(view.palette(), PreviewTexture.Colors.BLOCKS), view.perBlock());
+    }
+
+    private void palette(int[] rgb, int[] perBlock) {
         if (perBlock != this.perBlock || !Arrays.equals(rgb, palette)) {
-            palette = rgb.clone();
+            palette = rgb;
             this.perBlock = perBlock;
             dirty = true;
         }
@@ -73,13 +77,24 @@ final class Preview3 implements AutoCloseable {
         return mesh != null;
     }
 
-    static int[] palette(PreviewTexture.Colors colors, Map<Family, Block> choice, boolean top) {
+    static int[] families(PreviewTexture.Colors colors, Map<Family, Block> choice, boolean top) {
         int[] out = new int[Family.values().length];
         for (Family f : Family.values())
             out[f.ordinal()] = switch (colors) {
                 case STONE -> PreviewTexture.STONE & 0xFFFFFF;
                 case PIECES -> pieceColour(f);
                 case BLOCKS -> choice.get(f) == null ? 0 : ColorIndex.of(choice.get(f), top);
+            };
+        return out;
+    }
+
+    private static int[] withCushions(int[] palette, PreviewTexture.Colors colors) {
+        int[] out = Arrays.copyOf(palette, 2 * palette.length);
+        for (int k = 0; k < palette.length; k++)
+            out[palette.length + k] = switch (colors) {
+                case STONE -> palette[k];
+                case PIECES -> PreviewTexture.CUSHION & 0xFFFFFF;
+                case BLOCKS -> ColorIndex.of(ColorIndex.cushion(palette[k]));
             };
         return out;
     }

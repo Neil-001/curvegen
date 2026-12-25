@@ -1,5 +1,6 @@
 package dev.curvegen.client.edit;
 
+import dev.curvegen.PlacedCushion;
 import dev.curvegen.client.PaintBlocks;
 import dev.curvegen.core.Message;
 import dev.curvegen.core.Pieces3;
@@ -188,7 +189,8 @@ final class Shape3D implements EditShape {
         Painted painted = v.painted == null ? null : v.painted.painted();
         PaintBlocks.States3 states = new PaintBlocks.States3(
                 painted == null ? null : PaintBlocks.resolve(painted, PaintBlocks.viewer3(v.painted)));
-        short[] built = v.painted == null ? r.grid() : v.painted.result().grid();
+        Solver3.Result settled = v.painted == null ? r : v.painted.result();
+        short[] built = settled.grid();
         int k = 0;
         int pad = r.shape().pad(), nx = r.nx(), ny = r.ny(), nz = r.nz();
         List<Placed> blocks = new ArrayList<>();
@@ -203,6 +205,10 @@ final class Shape3D implements EditShape {
                     else if (v.carve != null && v.carve.get(c) && r.grid()[c] == Pieces3.AIR)
                         carve.add(new BlockPos(x - pad, y - pad, z - pad));
                 }
-        return new Content(blocks, List.of(), carve, v.topColours, null);
+        BlockPos padding = new BlockPos(-pad, -pad, -pad);
+        List<PlacedCushion> cushions = PaintBlocks.cushions3D(settled, painted, states).stream()
+                .map(c -> c.offset(padding))
+                .toList();
+        return new Content(blocks, cushions, carve, v.topColours, null);
     }
 }

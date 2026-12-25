@@ -34,6 +34,55 @@ public final class Shapes3Cases {
 
     static final Holes LATTICE = (x, y, _) -> x % 3 != 0 && y % 3 != 0;
 
+    static Shape3 pointByPoint(Shape3 sh) {
+        return new Shape3() {
+            @Override
+            public int nx() {
+                return sh.nx();
+            }
+
+            @Override
+            public int ny() {
+                return sh.ny();
+            }
+
+            @Override
+            public int nz() {
+                return sh.nz();
+            }
+
+            @Override
+            public double lo() {
+                return sh.lo();
+            }
+
+            @Override
+            public double hi() {
+                return sh.hi();
+            }
+
+            @Override
+            public double field(double x, double y, double z) {
+                return sh.field(x, y, z);
+            }
+
+            @Override
+            public int uniform(int i, int j, int k) {
+                return sh.uniform(i, j, k);
+            }
+
+            @Override
+            public boolean smooth() {
+                return false;
+            }
+
+            @Override
+            public List<double[]> wireframe() {
+                return List.of();
+            }
+        };
+    }
+
     public interface Field {
         double at(double x, double y, double z);
     }

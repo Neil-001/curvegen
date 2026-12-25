@@ -13,6 +13,23 @@ public final class Mesh3 {
 
     public Mesh3(Solver3.Result r) {
         this(r.grid(), r.nx(), r.ny(), r.nz());
+        int k = r.grid().length - r.counts()[Pieces3.AIR];
+        for (Cushions3D.Cushion c : r.cushions()) {
+            int s = r.at(c.holderX(), c.holderY(), c.holderZ());
+            byte fam = (byte) (Pieces.Family.values().length + Pieces3.FAMILY[s].ordinal());
+            float[] box = {c.x(), c.y() / 16f, c.z(), c.x() + 1, (c.y() + CushionColumn.HEIGHT) / 16f, c.z() + 1};
+            for (int d = 0; d < 6; d++)
+                add(
+                        d,
+                        fam,
+                        k,
+                        box[A[d]],
+                        box[B[d]],
+                        box[A[d] + 3],
+                        box[B[d] + 3],
+                        box[AXIS[d] + (SIGN[d] > 0 ? 3 : 0)]);
+            k++;
+        }
     }
 
     public Mesh3(short[] grid, int nx, int ny, int nz) {
