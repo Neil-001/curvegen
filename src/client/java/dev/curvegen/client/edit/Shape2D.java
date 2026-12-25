@@ -2,6 +2,7 @@ package dev.curvegen.client.edit;
 
 import dev.curvegen.PlacedCushion;
 import dev.curvegen.client.BlockChoices;
+import dev.curvegen.client.CushionOptions;
 import dev.curvegen.client.PaintBlocks;
 import dev.curvegen.core.Cushions2D.Cushion;
 import dev.curvegen.core.Pieces;
@@ -160,12 +161,13 @@ final class Shape2D implements EditShape {
                     if (state != null) blocks.add(new Placed(w[0], w[1], w[2], state));
                 }
             }
+        DyeColor chosen = CushionOptions.color(s);
         List<PlacedCushion> cushions = new ArrayList<>();
         for (int k = 0; k < depth; k++)
             for (Cushion c : PaintBlocks.cushions2D(r, k, painted)) {
                 int[] w = at.cell(c.i() - m, c.y() / 16 - m, k, size);
                 Direction side = c.side() == 0 ? null : c.side() > 0 ? right : right.getOpposite();
-                DyeColor color = PaintBlocks.cushionColor(r, c, k, painted, paint, BlockChoices.CHOICE);
+                DyeColor color = PaintBlocks.cushionColor(r, c, k, painted, paint, BlockChoices.CHOICE, chosen);
                 cushions.add(new PlacedCushion(new BlockPos(w[0], w[1], w[2]), c.y() % 16, side, color));
             }
         return new Content(blocks, cushions, carve, floor, null);

@@ -115,6 +115,8 @@ public final class ShapeSettings {
 
     public boolean cushions = false;
     public CushionLevel cushionLevel = CushionLevel.TEMPORARY;
+    public static final String MATCH_BLOCKS = "match";
+    public String cushionColor = MATCH_BLOCKS;
 
     public boolean usesCushions() {
         return cushions && (is3d() || !floor);
@@ -236,6 +238,7 @@ public final class ShapeSettings {
         rod = o.rod;
         cushions = o.cushions;
         cushionLevel = o.cushionLevel;
+        cushionColor = o.cushionColor;
         fullConnects = o.fullConnects;
         depth = o.depth;
         overwrite = o.overwrite;
@@ -327,6 +330,7 @@ public final class ShapeSettings {
                 && rod == o.rod
                 && cushions == o.cushions
                 && cushionLevel == o.cushionLevel
+                && cushionColor.equals(o.cushionColor)
                 && fullConnects == o.fullConnects
                 && depth == o.depth
                 && overwrite == o.overwrite

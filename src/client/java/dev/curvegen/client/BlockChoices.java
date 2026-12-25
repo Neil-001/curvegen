@@ -125,6 +125,7 @@ public final class BlockChoices {
 
     public static void autoSelect(int rgb) {
         pickedColor = rgb;
+        CurveGenClient.SETTINGS.cushionColor = ShapeSettings.MATCH_BLOCKS;
         for (Family f : FAMILIES) {
             Block best = closest(f, rgb);
             if (best != null) CHOICE.put(f, best);

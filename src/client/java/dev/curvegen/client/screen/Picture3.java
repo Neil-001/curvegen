@@ -1,6 +1,7 @@
 package dev.curvegen.client.screen;
 
 import dev.curvegen.client.BlockChoices;
+import dev.curvegen.client.CushionOptions;
 import dev.curvegen.core.Message;
 import dev.curvegen.core.ShapeSettings;
 import dev.curvegen.core.paint.Paint;
@@ -52,8 +53,8 @@ final class Picture3 implements AutoCloseable {
             preview.mesh(
                     v != null && v.mesh() != null ? v.mesh() : solved.mesh(),
                     solved.result().shape().pad());
-        if (v != null) preview.palette(v);
-        else preview.palette(PreviewTexture.Colors.BLOCKS, BlockChoices.CHOICE, s.topColours);
+        if (v != null) preview.palette(v, CushionOptions.color(s));
+        else preview.palette(PreviewTexture.Colors.BLOCKS, BlockChoices.CHOICE, s.topColours, CushionOptions.color(s));
     }
 
     private static boolean sameShape(ShapeSettings s, ShapeSettings solved) {

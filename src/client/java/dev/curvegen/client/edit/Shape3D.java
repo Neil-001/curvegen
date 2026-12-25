@@ -1,6 +1,7 @@
 package dev.curvegen.client.edit;
 
 import dev.curvegen.PlacedCushion;
+import dev.curvegen.client.CushionOptions;
 import dev.curvegen.client.PaintBlocks;
 import dev.curvegen.core.Message;
 import dev.curvegen.core.Pieces3;
@@ -206,9 +207,10 @@ final class Shape3D implements EditShape {
                         carve.add(new BlockPos(x - pad, y - pad, z - pad));
                 }
         BlockPos padding = new BlockPos(-pad, -pad, -pad);
-        List<PlacedCushion> cushions = PaintBlocks.cushions3D(settled, painted, states).stream()
-                .map(c -> c.offset(padding))
-                .toList();
+        List<PlacedCushion> cushions =
+                PaintBlocks.cushions3D(settled, painted, states, CushionOptions.color(s)).stream()
+                        .map(c -> c.offset(padding))
+                        .toList();
         return new Content(blocks, cushions, carve, v.topColours, null);
     }
 }

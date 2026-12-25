@@ -227,6 +227,7 @@ public final class PresetData {
         }
         d.put("cushionsUsed", String.valueOf(s.cushions));
         d.put("cushionLevel", s.cushionLevel.name());
+        d.put("cushionColor", s.cushionColor);
         return d;
     }
 
@@ -237,6 +238,7 @@ public final class PresetData {
         if (d.containsKey("wallUsed")) s.cushions = "true".equals(d.get("cushionsUsed"));
         for (ShapeSettings.CushionLevel level : ShapeSettings.CushionLevel.values())
             if (level.name().equals(d.get("cushionLevel"))) s.cushionLevel = level;
+        s.cushionColor = d.getOrDefault("cushionColor", s.cushionColor);
         for (Pieces.Family f : Pieces.Family.values()) {
             if (f == Pieces.Family.AIR) continue;
             String used = d.get(key(f) + "Used");

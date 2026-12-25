@@ -27,6 +27,7 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.LongArrayTag;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.NbtUtils;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -35,7 +36,8 @@ public final class LitematicExporter {
 
     private static final int SCHEMATIC_VERSION = 6, SUB_VERSION = 1;
 
-    public static Path export(Solver.Result r, int depth, Painted painted, String baseName, String author)
+    public static Path export(
+            Solver.Result r, int depth, Painted painted, DyeColor cushion, String baseName, String author)
             throws IOException {
         Layout layout = Layout.of(r);
         int d = Math.max(1, depth);
@@ -52,7 +54,7 @@ public final class LitematicExporter {
                         new BlockPos(c.i() - layout.left(), c.y() / 16 - layout.bottom(), k),
                         c.y() % 16,
                         c.side() == 0 ? null : c.side() > 0 ? Direction.EAST : Direction.WEST,
-                        PaintBlocks.cushionColor(r, c, k, painted, paint, BlockChoices.CHOICE)));
+                        PaintBlocks.cushionColor(r, c, k, painted, paint, BlockChoices.CHOICE, cushion)));
         Region region = new Region(BlockPos.ZERO, new BlockPos(sx - 1, sy - 1, sz - 1), cushions);
         for (Layout.Cell c : layout.cells())
             for (int k = 0; k < d; k++) {

@@ -3,6 +3,7 @@ package dev.curvegen.client.screen;
 import static dev.curvegen.client.Lang.tr;
 
 import dev.curvegen.client.BlockChoices;
+import dev.curvegen.client.CushionOptions;
 import dev.curvegen.client.Lang;
 import dev.curvegen.client.PaintBlocks;
 import dev.curvegen.client.chroma.Chroma;
@@ -109,7 +110,14 @@ public final class PaintPicture {
         if (paintedResult != null && texture.id() == null) dirty = true;
         if (dirty && paintedResult != null && paintedResult.target().error == null) {
             dirty = false;
-            texture.update(paintedResult, PreviewTexture.Colors.BLOCKS, false, true, BlockChoices.CHOICE, painted);
+            texture.update(
+                    paintedResult,
+                    PreviewTexture.Colors.BLOCKS,
+                    false,
+                    true,
+                    BlockChoices.CHOICE,
+                    painted,
+                    CushionOptions.color(want));
         }
     }
 
