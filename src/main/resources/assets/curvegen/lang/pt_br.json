@@ -43,7 +43,6 @@
   "curvegen.cushions.in_use": "Almofadas: ativado. Preenchem vãos de 4 pixels de altura, cada uma na cor mais próxima do bloco que a segura.",
   "curvegen.cushions.not_in_use": "Almofadas: desativado. A forma não vai usá-las.",
   "curvegen.cushions.level_off": "Ative as almofadas para escolher como elas podem ser colocadas.",
-  "curvegen.cushions.not_3d": "Almofadas só funcionam com formas 2D verticais.",
   "curvegen.cushions.not_flat": "Vista de cima, uma almofada cobre um bloco inteiro, por isso não é usada em construções horizontais.",
   "curvegen.export.description": "Feito com Curve Generator",
   "curvegen.placement.undo_permission": "Desfazer uma colocação exige permissões de operador.",

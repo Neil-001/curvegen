@@ -43,7 +43,6 @@
   "curvegen.cushions.in_use": "クッション：オン。高さ4ピクセルのすき間を、支えるブロックに最も近い色で埋めます。",
   "curvegen.cushions.not_in_use": "クッション：オフ。使いません。",
   "curvegen.cushions.level_off": "クッションをオンにすると、設置方法を選べます。",
-  "curvegen.cushions.not_3d": "クッションは垂直の2D図形でのみ使えます。",
   "curvegen.cushions.not_flat": "上から見るとクッションはブロック全体を覆うため、水平の建築には使いません。",
   "curvegen.export.description": "Curve Generatorで作成",
   "curvegen.placement.undo_permission": "設置を元に戻すには管理者権限が必要です。",

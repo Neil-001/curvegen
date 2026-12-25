@@ -3,6 +3,7 @@ package dev.curvegen.client.screen;
 import static dev.curvegen.client.Lang.tr;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import dev.curvegen.PlacedCushion;
 import dev.curvegen.client.BlockChoices;
 import dev.curvegen.client.CurveGenClient;
 import dev.curvegen.client.CushionOptions;
@@ -1505,15 +1506,17 @@ public class CurveScreen extends ControlScreen {
 
     private void cushionRows(List<CountRow> rows, Painted painted, PaintBlocks.Resolved resolved) {
         if (!S.usesCushions() && result.cushions().isEmpty()) return;
-        int[] counts = new int[DyeColor.VALUES.size()];
-        int total = 0;
+        List<DyeColor> colors = new ArrayList<>();
         for (int k = 0; k < Math.max(1, S.depth); k++)
-            for (Cushion c : PaintBlocks.cushions2D(result, k, painted)) {
-                counts[
-                        PaintBlocks.cushionColor(result, c, k, painted, resolved, BlockChoices.CHOICE)
-                                .ordinal()]++;
-                total++;
-            }
+            for (Cushion c : PaintBlocks.cushions2D(result, k, painted))
+                colors.add(PaintBlocks.cushionColor(result, c, k, painted, resolved, BlockChoices.CHOICE));
+        cushionRows(rows, colors);
+    }
+
+    private void cushionRows(List<CountRow> rows, List<DyeColor> colors) {
+        int[] counts = new int[DyeColor.VALUES.size()];
+        for (DyeColor color : colors) counts[color.ordinal()]++;
+        int total = colors.size();
         String n = String.valueOf(total), many = tr("curvegen.editor.many_cushions", total);
         String name = tr("curvegen.cushions");
         rows.add(header(name, n, tw(n), total == 0, total > Editor.MANY_CUSHIONS ? many : name, false));
@@ -1576,7 +1579,8 @@ public class CurveScreen extends ControlScreen {
     private void countRows3(List<CountRow> rows) {
         if (solved3 == null || solved3.error != null) return;
         Repaint3.View view = painted3();
-        int[] counts = (view == null ? solved3.result : view.done().result()).counts();
+        Solver3.Result built = view == null ? solved3.result : view.done().result();
+        int[] counts = built.counts();
         Painted painted = view == null ? null : view.done().painted();
         PaintBlocks.Resolved resolved =
                 painted == null ? null : PaintBlocks.resolve(painted, PaintBlocks.viewer3(view.done()));
@@ -1616,13 +1620,19 @@ public class CurveScreen extends ControlScreen {
                         true));
             }
         }
+        if (S.usesCushions() || !built.cushions().isEmpty())
+            cushionRows(
+                    rows,
+                    PaintBlocks.cushions3D(built, painted, new PaintBlocks.States3(resolved)).stream()
+                            .map(PlacedCushion::color)
+                            .toList());
     }
 
     private void drawIcon3(GuiGraphicsExtractor ctx, int s, int x, int y, boolean dim) {
         ctx.fill(x - 1, y - 1, x + ICON + 1, y + ICON + 1, 0x40FFFFFF);
         ctx.fill(x, y, x + ICON, y + ICON, PreviewTexture.BG);
         int fill =
-                0xFF000000 | Preview3.palette(colors, BlockChoices.CHOICE, S.topColours)[Pieces3.FAMILY[s].ordinal()];
+                0xFF000000 | Preview3.families(colors, BlockChoices.CHOICE, S.topColours)[Pieces3.FAMILY[s].ordinal()];
         if (dim) fill = (fill & 0xFFFFFF) | 0x58000000;
         for (int[] b : Pieces3.BOXES[s]) {
             int x0 = Math.round(b[0] * ICON / 16f), x1 = Math.max(x0 + 1, Math.round(b[3] * ICON / 16f));
@@ -2378,8 +2388,8 @@ public class CurveScreen extends ControlScreen {
             preview3.mesh(
                     view != null && view.mesh() != null ? view.mesh() : solved3.mesh,
                     solved3.result.shape().pad());
-        if (view != null && colors == PreviewTexture.Colors.BLOCKS) preview3.palette(view.palette(), view.perBlock());
-        else preview3.palette(Preview3.palette(colors, BlockChoices.CHOICE, S.topColours));
+        if (view != null && colors == PreviewTexture.Colors.BLOCKS) preview3.palette(view);
+        else preview3.palette(colors, BlockChoices.CHOICE, S.topColours);
         preview3.showWires(showCurve);
         int pad = shape.pad();
         int[] size = {shape.nx() - 2 * pad, shape.ny() - 2 * pad, shape.nz() - 2 * pad},

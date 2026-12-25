@@ -43,7 +43,6 @@
   "curvegen.cushions.in_use": "방석: 켜짐. 높이 4픽셀의 틈을 받쳐 주는 블록과 가장 비슷한 색으로 채웁니다.",
   "curvegen.cushions.not_in_use": "방석: 꺼짐. 사용하지 않습니다.",
   "curvegen.cushions.level_off": "방석을 켜면 설치 방식을 선택할 수 있습니다.",
-  "curvegen.cushions.not_3d": "방석은 세운 2D 도형에서만 사용할 수 있습니다.",
   "curvegen.cushions.not_flat": "위에서 보면 방석이 블록 전체를 덮으므로 눕힌 도형에는 사용하지 않습니다.",
   "curvegen.export.description": "Curve Generator로 제작",
   "curvegen.placement.undo_permission": "배치를 실행 취소하려면 관리자 권한이 필요합니다.",

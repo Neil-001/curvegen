@@ -33,7 +33,7 @@ public final class ColorIndex {
 
     private static final Map<Block, Integer> SIDE = new HashMap<>(), TOP = new HashMap<>();
     private static final Map<Identifier, int[]> TEXTURES = new HashMap<>();
-    private static final Map<Block, DyeColor> CUSHIONS = new HashMap<>();
+    private static final Map<Integer, DyeColor> CUSHIONS = new HashMap<>();
 
     public static int of(Block block) {
         ShapeSettings s = CurveGenClient.SETTINGS;
@@ -61,10 +61,12 @@ public final class ColorIndex {
     }
 
     public static DyeColor cushion(Block holder) {
-        return CUSHIONS.computeIfAbsent(holder, b -> {
-            int rgb = of(b, false);
-            return Collections.min(DyeColor.VALUES, Comparator.comparingDouble(c -> distance(of(c), rgb)));
-        });
+        return cushion(of(holder));
+    }
+
+    public static DyeColor cushion(int holder) {
+        return CUSHIONS.computeIfAbsent(
+                holder, rgb -> Collections.min(DyeColor.VALUES, Comparator.comparingDouble(c -> distance(of(c), rgb))));
     }
 
     private static int compute(Block block, boolean top) {

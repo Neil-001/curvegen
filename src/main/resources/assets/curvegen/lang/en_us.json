@@ -43,7 +43,6 @@
   "curvegen.cushions.in_use": "Cushions: on. They fill gaps 4 pixels tall, each in the dye colour closest to the block that holds it.",
   "curvegen.cushions.not_in_use": "Cushions: off. The shape won't use them.",
   "curvegen.cushions.level_off": "Turn cushions on to choose how they can be placed.",
-  "curvegen.cushions.not_3d": "Cushions only work with upright 2D shapes.",
   "curvegen.cushions.not_flat": "From above, a cushion covers a whole block, so flat builds don't use them.",
   "curvegen.export.description": "Made with Curve Generator",
   "curvegen.placement.undo_permission": "Undoing a placement needs operator permissions.",

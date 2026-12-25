@@ -303,7 +303,7 @@ public class PresetsScreen extends ControlScreen {
             Paint paint = withBlocks(p) && s.paint.on() ? s.paint.copy() : null;
             Map<Family, Block> choice = choiceFor(p);
             Catalog catalog = paint == null ? null : PaintBlocks.catalog(s, choice);
-            int[] byFamily = Preview3.palette(PreviewTexture.Colors.BLOCKS, choice, s.topColours);
+            int[] byFamily = Preview3.families(PreviewTexture.Colors.BLOCKS, choice, s.topColours);
             jobs3.put(
                     k,
                     new Job3(
@@ -342,11 +342,8 @@ public class PresetsScreen extends ControlScreen {
             Repaint3.View painted = shown.painted();
             picture.mesh(painted != null && painted.mesh() != null ? painted.mesh() : r.mesh(), shape.pad());
             picture.wires(List.of(), 0);
-            if (painted != null && CurveScreen.colors == PreviewTexture.Colors.BLOCKS)
-                picture.palette(painted.palette(), painted.perBlock());
-            else
-                picture.palette(
-                        Preview3.palette(CurveScreen.colors, choiceFor(target), CurveGenClient.SETTINGS.topColours));
+            if (painted != null && CurveScreen.colors == PreviewTexture.Colors.BLOCKS) picture.palette(painted);
+            else picture.palette(CurveScreen.colors, choiceFor(target), CurveGenClient.SETTINGS.topColours);
             picture.fit(shape.nx(), shape.ny(), shape.nz(), shape.pad(), x0, y0, x1, y1);
         }
         ctx.enableScissor(x0, y0, x1, y1);

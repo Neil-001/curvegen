@@ -52,8 +52,8 @@ final class Picture3 implements AutoCloseable {
             preview.mesh(
                     v != null && v.mesh() != null ? v.mesh() : solved.mesh(),
                     solved.result().shape().pad());
-        if (v != null) preview.palette(v.palette(), v.perBlock());
-        else preview.palette(Preview3.palette(PreviewTexture.Colors.BLOCKS, BlockChoices.CHOICE, s.topColours));
+        if (v != null) preview.palette(v);
+        else preview.palette(PreviewTexture.Colors.BLOCKS, BlockChoices.CHOICE, s.topColours);
     }
 
     private static boolean sameShape(ShapeSettings s, ShapeSettings solved) {

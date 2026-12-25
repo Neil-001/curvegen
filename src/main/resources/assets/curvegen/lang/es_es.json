@@ -43,7 +43,6 @@
   "curvegen.cushions.in_use": "Cojines: activado. Rellenan huecos de 4 píxeles de alto, cada uno del color más parecido al bloque que lo sostiene.",
   "curvegen.cushions.not_in_use": "Cojines: desactivado. La forma no los usará.",
   "curvegen.cushions.level_off": "Activa los cojines para elegir cómo se pueden colocar.",
-  "curvegen.cushions.not_3d": "Los cojines solo funcionan con formas 2D verticales.",
   "curvegen.cushions.not_flat": "Desde arriba, un cojín cubre un bloque entero, por lo que las construcciones horizontales no los usan.",
   "curvegen.export.description": "Creado con Curve Generator",
   "curvegen.placement.undo_permission": "Necesitas permisos de operador para deshacer una colocación.",

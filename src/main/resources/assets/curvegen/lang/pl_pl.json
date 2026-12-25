@@ -43,7 +43,6 @@
   "curvegen.cushions.in_use": "Poduszki: wł. Wypełniają luki o wysokości 4 pikseli, każda w kolorze najbliższym blokowi, który ją trzyma.",
   "curvegen.cushions.not_in_use": "Poduszki: wył. Kształt nie będzie ich używać.",
   "curvegen.cushions.level_off": "Włącz poduszki, aby wybrać sposób ich umieszczania.",
-  "curvegen.cushions.not_3d": "Poduszki działają tylko z pionowymi kształtami 2D.",
   "curvegen.cushions.not_flat": "Z góry poduszka zakrywa cały blok, więc nie jest używana w płaskich budowlach.",
   "curvegen.export.description": "Utworzono za pomocą Curve Generator",
   "curvegen.placement.undo_permission": "Cofanie umieszczenia wymaga uprawnień operatora.",
