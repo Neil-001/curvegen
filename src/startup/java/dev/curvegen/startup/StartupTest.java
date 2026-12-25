@@ -71,6 +71,7 @@ public final class StartupTest {
     private final Deque<Step> steps = new ArrayDeque<>();
     private final List<Path> pictures = new ArrayList<>();
     private int waited, expected;
+    private EditShape.Content overlapping, apart;
 
     public StartupTest() {
         step("the title screen", () -> mc.gui.screen() != null && mc.gui.overlay() == null, this::createWorld);
@@ -194,12 +195,12 @@ public final class StartupTest {
 
     private void replaceCushions() {
         ClientPlatform loader = CurveGenClient.platform;
-        EditShape.Content overlapping = CushionBuilder.shape(Gen.ELLIPSE, CushionLevel.COMMANDS);
-        EditShape.Content apart = CushionBuilder.shape(Gen.ELLIPSE, CushionLevel.TEMPORARY);
         BooleanSupplier all =
                 () -> waited > SETTLE && allCushions() == overlapping.cushions().size() && standing(overlapping);
         step("the last cushions", () -> true, () -> {
             CurveGenClient.platform = loader;
+            overlapping = CushionBuilder.shape(Gen.ELLIPSE, CushionLevel.COMMANDS);
+            apart = CushionBuilder.shape(Gen.ELLIPSE, CushionLevel.TEMPORARY);
             clear();
         });
         step("a cleared world", () -> !blocksAbove() && allCushions() == 0, () -> place(overlapping, true));

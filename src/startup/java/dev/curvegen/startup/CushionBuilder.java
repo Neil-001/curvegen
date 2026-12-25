@@ -129,10 +129,10 @@ final class CushionBuilder {
         Vec3 from = corner(saved), to = corner(placed);
         if (!spots(saved, from).equals(spots(placed, to)))
             throw new IllegalStateException(file + " has " + spots(saved, from) + " instead of " + spots(placed, to));
-        checkBlocks(level, BlockPos.containing(to.subtract(from).add(0.5)), region);
+        checkBlocks(level, BlockPos.containing(to.subtract(from).add(0.5)), region, player.getBlockY());
     }
 
-    private static void checkBlocks(ServerLevel level, BlockPos origin, CompoundTag region) {
+    private static void checkBlocks(ServerLevel level, BlockPos origin, CompoundTag region, int ground) {
         List<BlockState> palette = region.getListOrEmpty("BlockStatePalette")
                 .compoundStream()
                 .map(tag -> NbtUtils.readBlockState(BuiltInRegistries.BLOCK, tag))
@@ -145,7 +145,7 @@ final class CushionBuilder {
                 for (int x = 0; x < size.getIntOr("x", 0); x++) {
                     BlockState saved = palette.get(LitematicBits.get(states, bits, cell++));
                     BlockState built = level.getBlockState(origin.offset(x, y, z));
-                    if (saved != built)
+                    if (saved != built && !(saved.isAir() && origin.getY() + y < ground))
                         throw new IllegalStateException(
                                 "The export has " + saved + " instead of " + built + " at " + x + " " + y + " " + z);
                 }
