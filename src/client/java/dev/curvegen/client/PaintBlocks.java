@@ -241,7 +241,14 @@ public final class PaintBlocks {
     }
 
     public static DyeColor cushionColor(
-            Solver.Result r, Cushion c, int k, Painted painted, Resolved paint, Map<Family, Block> choice) {
+            Solver.Result r,
+            Cushion c,
+            int k,
+            Painted painted,
+            Resolved paint,
+            Map<Family, Block> choice,
+            DyeColor chosen) {
+        if (chosen != null) return chosen;
         int i = c.holderI(), j = c.holderJ();
         Block block = paint == null ? null : paint.block(entry2D(r, i, j, k, painted));
         return ColorIndex.cushion(block != null ? block : choice.get(Pieces.FAMILY[r.at(i, j)]));
@@ -301,7 +308,7 @@ public final class PaintBlocks {
         }
     }
 
-    public static List<PlacedCushion> cushions3D(Solver3.Result r, Painted painted, States3 states) {
+    public static List<PlacedCushion> cushions3D(Solver3.Result r, Painted painted, States3 states, DyeColor chosen) {
         int[] holders = r.holders();
         List<PlacedCushion> out = new ArrayList<>(holders.length);
         for (Cushions3D.Cushion c : r.cushions()) {
@@ -311,7 +318,7 @@ public final class PaintBlocks {
                     new BlockPos(c.x(), c.y() / 16, c.z()),
                     c.y() % 16,
                     c.side() == Cushions3D.OWN ? null : SIDES[c.side()],
-                    ColorIndex.cushion(holder.getBlock())));
+                    chosen != null ? chosen : ColorIndex.cushion(holder.getBlock())));
         }
         return out;
     }

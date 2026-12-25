@@ -1,6 +1,7 @@
 package dev.curvegen.startup;
 
 import dev.curvegen.PlacedCushion;
+import dev.curvegen.client.CushionOptions;
 import dev.curvegen.client.LitematicExporter;
 import dev.curvegen.client.edit.EditShape;
 import dev.curvegen.core.LitematicBits;
@@ -58,6 +59,7 @@ final class CushionBuilder {
         s.depth = 2;
         s.cushions = true;
         s.cushionLevel = level;
+        s.cushionColor = ShapeSettings.MATCH_BLOCKS;
     }
 
     static EditShape.Content shape(Gen gen, CushionLevel level) {
@@ -102,7 +104,7 @@ final class CushionBuilder {
         ShapeSettings s = new ShapeSettings();
         choose(s, gen, level);
         try {
-            return LitematicExporter.export(Solver.run(s), s.depth, null, "menu", "startup");
+            return LitematicExporter.export(Solver.run(s), s.depth, null, CushionOptions.color(s), "menu", "startup");
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }

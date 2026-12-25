@@ -1233,7 +1233,7 @@ public class CurveScreen extends ControlScreen {
     }
 
     private void initBlocks() {
-        int rows = BlockChoices.FAMILIES.length + 2,
+        int rows = BlockChoices.FAMILIES.length + 3,
                 pitch = Math.min(ROW, (height - 30 - top()) / rows),
                 h = Math.min(20, pitch - 1);
         int
@@ -1288,7 +1288,7 @@ public class CurveScreen extends ControlScreen {
             addRenderableWidget(pick);
             icons.add(new Icon(M + useW + 3, y + (h - 16) / 2, new ItemStack(block)));
         }
-        cushionRow(top() + (rows - 2) * pitch, h, useW, pickX, pickW);
+        cushionRows(top() + (rows - 3) * pitch, pitch, h, useW, pickX, pickW);
         int ry = top() + (rows - 1) * pitch, room = paintInStrip ? panelW + 6 : panelW - 4, paintText = 0;
         if (!paintInStrip)
             for (Paint.Source s : Paint.Source.values())
@@ -1329,8 +1329,8 @@ public class CurveScreen extends ControlScreen {
         hintY = top() + rows * pitch + 2;
     }
 
-    private void cushionRow(int y, int h, int useW, int pickX, int pickW) {
-        String off = CushionOptions.off(S);
+    private void cushionRows(int y, int pitch, int h, int useW, int pickX, int pickW) {
+        String off = CushionOptions.off(S), levelOff = CushionOptions.levelOff(S);
         TabButton use = new TabButton(M, y, useW, h, Lang.optionStatus(S.cushions), false, S.cushions, () -> {
             S.cushions = !S.cushions;
             dirty = true;
@@ -1340,22 +1340,35 @@ public class CurveScreen extends ControlScreen {
         use.setTooltip(Tooltip.create(Component.translatable(
                 off != null ? off : S.cushions ? "curvegen.cushions.in_use" : "curvegen.cushions.not_in_use")));
         addRenderableWidget(use);
+        DyeColor color = CushionOptions.color(S);
+        String full = CushionOptions.colorName(color).getString();
+        Component name = Component.literal(TwoLines.clip(font, full, pickW - 8));
+        Button pick = Button.builder(
+                        levelOff == null ? name : name.copy().withColor(0xB0B8C2),
+                        _ -> minecraft.gui.setScreen(new CushionPickerScreen(this, chosen -> {
+                            S.cushionColor = chosen;
+                            textureDirty = true;
+                            rebuildWidgets();
+                        })))
+                .bounds(pickX, y, pickW, h)
+                .build();
+        pick.setTooltip(Tooltip.create(
+                color == null
+                        ? Component.translatable("curvegen.cushions.match.tip")
+                        : Component.literal(tr("curvegen.cushions") + ": " + full)));
+        addRenderableWidget(pick);
+        icons.add(new Icon(M + useW + 3, y + (h - 16) / 2, CushionOptions.icon(color)));
         CycleButton<CushionLevel> level = CycleButton.<CushionLevel>builder(
                         v -> Component.translatable(CushionOptions.name(v)), S.cushionLevel)
                 .withValues(CushionLevel.values())
-                .displayOnlyValue()
-                .withTooltip(v -> Tooltip.create(Component.translatable(
-                        off != null
-                                ? off
-                                : S.cushions ? CushionOptions.name(v) + ".tip" : "curvegen.cushions.level_off")))
-                .create(pickX, y, pickW, h, Component.translatable("curvegen.cushions"), (_, v) -> {
+                .withTooltip(v -> Tooltip.create(
+                        Component.translatable(levelOff != null ? levelOff : CushionOptions.name(v) + ".tip")))
+                .create(M, y + pitch, panelW, h, Component.translatable("curvegen.cushions.placement"), (_, v) -> {
                     S.cushionLevel = v;
                     dirty = true;
                 });
-        level.active = off == null && S.cushions;
-        if (!S.cushions) level.setMessage(Component.translatable("curvegen.cushions"));
+        level.active = levelOff == null;
         addRenderableWidget(level);
-        icons.add(new Icon(M + useW + 3, y + (h - 16) / 2, CushionOptions.icon(DyeColor.RED)));
     }
 
     private int countScroll, countContentH;
@@ -1509,7 +1522,8 @@ public class CurveScreen extends ControlScreen {
         List<DyeColor> colors = new ArrayList<>();
         for (int k = 0; k < Math.max(1, S.depth); k++)
             for (Cushion c : PaintBlocks.cushions2D(result, k, painted))
-                colors.add(PaintBlocks.cushionColor(result, c, k, painted, resolved, BlockChoices.CHOICE));
+                colors.add(PaintBlocks.cushionColor(
+                        result, c, k, painted, resolved, BlockChoices.CHOICE, CushionOptions.color(S)));
         cushionRows(rows, colors);
     }
 
@@ -1623,7 +1637,8 @@ public class CurveScreen extends ControlScreen {
         if (S.usesCushions() || !built.cushions().isEmpty())
             cushionRows(
                     rows,
-                    PaintBlocks.cushions3D(built, painted, new PaintBlocks.States3(resolved)).stream()
+                    PaintBlocks.cushions3D(built, painted, new PaintBlocks.States3(resolved), CushionOptions.color(S))
+                            .stream()
                             .map(PlacedCushion::color)
                             .toList());
     }
@@ -2388,8 +2403,8 @@ public class CurveScreen extends ControlScreen {
             preview3.mesh(
                     view != null && view.mesh() != null ? view.mesh() : solved3.mesh,
                     solved3.result.shape().pad());
-        if (view != null && colors == PreviewTexture.Colors.BLOCKS) preview3.palette(view);
-        else preview3.palette(colors, BlockChoices.CHOICE, S.topColours);
+        if (view != null && colors == PreviewTexture.Colors.BLOCKS) preview3.palette(view, CushionOptions.color(S));
+        else preview3.palette(colors, BlockChoices.CHOICE, S.topColours, CushionOptions.color(S));
         preview3.showWires(showCurve);
         int pad = shape.pad();
         int[] size = {shape.nx() - 2 * pad, shape.ny() - 2 * pad, shape.nz() - 2 * pad},
@@ -2570,7 +2585,7 @@ public class CurveScreen extends ControlScreen {
                     : tr("key.category.curvegen.main");
             Path file = LitematicExporter.export(
                     blocks,
-                    PaintBlocks.cushions3D(r, painted, states),
+                    PaintBlocks.cushions3D(r, painted, states, CushionOptions.color(S)),
                     LitematicExporter.defaultName(S.gen.name().toLowerCase(java.util.Locale.ROOT)),
                     author);
             flash(tr(
@@ -2849,7 +2864,7 @@ public class CurveScreen extends ControlScreen {
         if (result != null && preview.id() == null) textureDirty = true;
         if (textureDirty && result != null) {
             textureDirty = false;
-            preview.update(result, colors, showCurve, true, BlockChoices.CHOICE, painted());
+            preview.update(result, colors, showCurve, true, BlockChoices.CHOICE, painted(), CushionOptions.color(S));
             if (autoFit || result.nx() != lastNx || result.ny() != lastNy) fitView();
             lastNx = result.nx();
             lastNy = result.ny();
@@ -3329,6 +3344,7 @@ public class CurveScreen extends ControlScreen {
                     result,
                     S.depth,
                     painted(),
+                    CushionOptions.color(S),
                     LitematicExporter.defaultName(kind) + (S.floor ? "_floor" : ""),
                     author);
             flash(tr(

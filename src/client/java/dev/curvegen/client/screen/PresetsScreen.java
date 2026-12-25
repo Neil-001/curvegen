@@ -5,6 +5,7 @@ import static dev.curvegen.client.Lang.tr;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.curvegen.client.BlockChoices;
 import dev.curvegen.client.CurveGenClient;
+import dev.curvegen.client.CushionOptions;
 import dev.curvegen.client.Lang;
 import dev.curvegen.client.PaintBlocks;
 import dev.curvegen.client.PresetStore;
@@ -36,6 +37,7 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.block.Block;
 
 public class PresetsScreen extends ControlScreen {
@@ -251,6 +253,10 @@ public class PresetsScreen extends ControlScreen {
         return s;
     }
 
+    private DyeColor cushionFor(Preset p) {
+        return CushionOptions.color(settingsFor(p));
+    }
+
     private boolean is3d() {
         return ShapeSettings.is3d(gen);
     }
@@ -342,8 +348,11 @@ public class PresetsScreen extends ControlScreen {
             Repaint3.View painted = shown.painted();
             picture.mesh(painted != null && painted.mesh() != null ? painted.mesh() : r.mesh(), shape.pad());
             picture.wires(List.of(), 0);
-            if (painted != null && CurveScreen.colors == PreviewTexture.Colors.BLOCKS) picture.palette(painted);
-            else picture.palette(CurveScreen.colors, choiceFor(target), CurveGenClient.SETTINGS.topColours);
+            if (painted != null && CurveScreen.colors == PreviewTexture.Colors.BLOCKS)
+                picture.palette(painted, cushionFor(target));
+            else
+                picture.palette(
+                        CurveScreen.colors, choiceFor(target), CurveGenClient.SETTINGS.topColours, cushionFor(target));
             picture.fit(shape.nx(), shape.ny(), shape.nz(), shape.pad(), x0, y0, x1, y1);
         }
         ctx.enableScissor(x0, y0, x1, y1);
@@ -500,7 +509,8 @@ public class PresetsScreen extends ControlScreen {
                         false);
             else {
                 if (textureFor != target || texture.id() == null) {
-                    texture.update(r, CurveScreen.colors, true, true, choiceFor(target), shown.painted());
+                    texture.update(
+                            r, CurveScreen.colors, true, true, choiceFor(target), shown.painted(), cushionFor(target));
                     textureFor = target;
                 }
                 float aw = px1 - px0 - 12, ah = py1 - py0 - 12 - infoH;

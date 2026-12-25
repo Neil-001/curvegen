@@ -11,6 +11,7 @@ import dev.curvegen.client.edit.EditShape;
 import dev.curvegen.client.edit.Editor;
 import dev.curvegen.client.edit.Hologram;
 import dev.curvegen.client.screen.CurveScreen;
+import dev.curvegen.client.screen.CushionPickerScreen;
 import dev.curvegen.client.screen.PaintScreen;
 import dev.curvegen.client.screen.PresetsScreen;
 import dev.curvegen.client.screen.RadialScreen;
@@ -88,6 +89,7 @@ public final class StartupTest {
             CurveGenClient.SETTINGS.paint.source = Paint.Source.MIX;
             return new PaintScreen(null);
         });
+        window("cushion_colours", CushionPickerScreen.class, () -> new CushionPickerScreen(null, _ -> {}));
         window("settings", SettingsScreen.class, () -> new SettingsScreen(null));
         window("radial", RadialScreen.class, () -> {
             ModSettings.radialToggle = true;
@@ -111,10 +113,10 @@ public final class StartupTest {
         step("the undo", () -> !blocksAbove(), () -> {});
         restoreCushion("buried", List.of(), Blocks.STONE);
         restoreCushion("dropped", List.of(Blocks.STONE, Blocks.SAND, Blocks.SAND, Blocks.SAND), Blocks.AIR);
-        placeCushions("cushions", Gen.ELLIPSE, CurveGenClient.platform);
+        placeCushions("cushions", Gen.ELLIPSE, DyeColor.RED, CurveGenClient.platform);
         replaceCushions();
-        placeCushions("cushion_commands", Gen.ELLIPSE, withoutChannels());
-        placeCushions("cushions_3d", Gen.ELLIPSOID, CurveGenClient.platform);
+        placeCushions("cushion_commands", Gen.ELLIPSE, null, withoutChannels());
+        placeCushions("cushions_3d", Gen.ELLIPSOID, DyeColor.LIME, CurveGenClient.platform);
         step("no command replies", () -> true, StartupTest::checkChat);
         buildCushions(CushionLevel.HAND);
         buildCushions(CushionLevel.TEMPORARY);
@@ -153,12 +155,13 @@ public final class StartupTest {
                 .anyMatch(p -> !mc.level.getBlockState(p).isAir());
     }
 
-    private void placeCushions(String name, Gen gen, ClientPlatform platform) {
+    private void placeCushions(String name, Gen gen, DyeColor color, ClientPlatform platform) {
         CushionLevel level = CushionLevel.COMMANDS;
         step("the last cushions", () -> true, () -> {
             clear();
             CurveGenClient.SETTINGS.paint.source = Paint.Source.OFF;
             CushionBuilder.choose(CurveGenClient.SETTINGS, gen, level);
+            if (color != null) CurveGenClient.SETTINGS.cushionColor = color.getSerializedName();
             expected = CushionBuilder.shape(gen, level).cushions().size();
         });
         step("a cleared world", () -> !blocksAbove() && allCushions() == 0, () -> {
@@ -172,6 +175,8 @@ public final class StartupTest {
         });
         step("the " + name, () -> waited > CHECKED && allCushions() == expected, () -> {
             capture(name);
+            if (color != null && !cushions().allMatch(c -> c.getColor() == color))
+                throw new IllegalStateException("Not every cushion is " + color);
             checkExport(newestExport());
             Placement.undo();
         });
@@ -303,9 +308,11 @@ public final class StartupTest {
     }
 
     private int allCushions() {
-        return mc.level
-                .getEntitiesOfClass(Cushion.class, new AABB(mc.player.blockPosition()).inflate(REACH))
-                .size();
+        return (int) cushions().count();
+    }
+
+    private Stream<Cushion> cushions() {
+        return mc.level.getEntitiesOfClass(Cushion.class, new AABB(mc.player.blockPosition()).inflate(REACH)).stream();
     }
 
     private void restoreCushion(String name, List<Block> under, Block placed) {

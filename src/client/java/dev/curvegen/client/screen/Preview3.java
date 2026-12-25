@@ -14,6 +14,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.block.Block;
 
 final class Preview3 implements AutoCloseable {
@@ -57,12 +58,12 @@ final class Preview3 implements AutoCloseable {
         }
     }
 
-    void palette(PreviewTexture.Colors colors, Map<Family, Block> choice, boolean top) {
-        palette(withCushions(families(colors, choice, top), colors), null);
+    void palette(PreviewTexture.Colors colors, Map<Family, Block> choice, boolean top, DyeColor cushion) {
+        palette(withCushions(families(colors, choice, top), colors, cushion), null);
     }
 
-    void palette(Repaint3.View view) {
-        palette(withCushions(view.palette(), PreviewTexture.Colors.BLOCKS), view.perBlock());
+    void palette(Repaint3.View view, DyeColor cushion) {
+        palette(withCushions(view.palette(), PreviewTexture.Colors.BLOCKS, cushion), view.perBlock());
     }
 
     private void palette(int[] rgb, int[] perBlock) {
@@ -88,13 +89,13 @@ final class Preview3 implements AutoCloseable {
         return out;
     }
 
-    private static int[] withCushions(int[] palette, PreviewTexture.Colors colors) {
+    private static int[] withCushions(int[] palette, PreviewTexture.Colors colors, DyeColor cushion) {
         int[] out = Arrays.copyOf(palette, 2 * palette.length);
         for (int k = 0; k < palette.length; k++)
             out[palette.length + k] = switch (colors) {
                 case STONE -> palette[k];
                 case PIECES -> PreviewTexture.CUSHION & 0xFFFFFF;
-                case BLOCKS -> ColorIndex.of(ColorIndex.cushion(palette[k]));
+                case BLOCKS -> ColorIndex.of(cushion != null ? cushion : ColorIndex.cushion(palette[k]));
             };
         return out;
     }

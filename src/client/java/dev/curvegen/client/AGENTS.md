@@ -12,6 +12,7 @@
 - Use the solver's resolved joins and upright wall posts. In a flat stack, an identical wall above makes the lower wall's sides tall. For 2D holes use the settled joins from `Painted`.
 - Index colours from the active resource packs. Weight overlays by alpha so fringe contributes less than its opaque base. Use particle and map colours when face textures are unavailable. Match the same face in the picker and painter.
 - Capture the catalog and fallback choices on the client thread. Its matcher must be safe on a worker. Preserve eligible captured full states and use the material's full block for shaped states.
+- Cushions match the block that holds them unless the player picks one colour, because painted and mixed shapes would clash with a single dye. Matching every block to a colour returns cushions to that default so they follow it.
 - Use the world-independent rotation for full states. NeoForge's replacement requires a world and position, which a pattern may lack.
 
 ## Saved files and export

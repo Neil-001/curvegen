@@ -32,6 +32,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 
@@ -147,7 +148,8 @@ public class RadialScreen extends Screen {
             }
             case BLOCKS -> {
                 for (Family f : BlockChoices.FAMILIES) out.add(blocks(f));
-                out.add(option(CushionOptions.option(S)));
+                out.add(cushions());
+                out.add(option(CushionOptions.level(S)));
             }
             case PAINT -> {
                 for (Option o : PaintOptions.of(S.paint, Chroma.available(), S.gen != Gen.EQUATION3))
@@ -359,6 +361,22 @@ public class RadialScreen extends Screen {
                     S.fullConnects = BlockChoices.fullConnects(S);
                 })),
                 on ? PLACE : OFF);
+    }
+
+    private Wedge cushions() {
+        String name = tr("curvegen.cushions"), off = CushionOptions.off(S);
+        DyeColor color = CushionOptions.color(S);
+        return new Wedge(
+                name,
+                Lang.optionStatus(S.cushions).getString(),
+                off == null ? null : tr(off),
+                tr("curvegen.cushions.radial_tip", CushionOptions.colorName(color)),
+                CushionOptions.icon(color),
+                _ -> Editor.edit(new Group(this, name), () -> S.cushions = !S.cushions),
+                Stay.NEVER,
+                () -> minecraft.gui.setScreen(
+                        new CushionPickerScreen(null, chosen -> Editor.edit(null, () -> S.cushionColor = chosen))),
+                S.cushions ? PLACE : OFF);
     }
 
     private Radial.Layout layout;

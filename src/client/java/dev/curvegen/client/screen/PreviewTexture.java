@@ -13,6 +13,7 @@ import dev.curvegen.core.Target;
 import dev.curvegen.core.paint.Painted;
 import java.util.Map;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.block.Block;
 
 public final class PreviewTexture implements AutoCloseable {
@@ -40,7 +41,7 @@ public final class PreviewTexture implements AutoCloseable {
     }
 
     public void update(Solver.Result r, Colors colors, boolean curve, boolean grid) {
-        update(r, colors, curve, grid, BlockChoices.CHOICE, null);
+        update(r, colors, curve, grid, BlockChoices.CHOICE, null, null);
     }
 
     public void update(
@@ -49,7 +50,8 @@ public final class PreviewTexture implements AutoCloseable {
             boolean curve,
             boolean grid,
             Map<Pieces.Family, Block> choice,
-            Painted painted) {
+            Painted painted,
+            DyeColor cushion) {
         if (painted != null && painted.settled() != null) r = painted.settled().layer(0);
         int[] paintColour = null;
         PaintBlocks.Resolved blocks = null;
@@ -76,7 +78,8 @@ public final class PreviewTexture implements AutoCloseable {
             int rgb = switch (colors) {
                 case STONE -> STONE;
                 case PIECES -> CUSHION;
-                case BLOCKS -> 0xFF000000 | ColorIndex.of(PaintBlocks.cushionColor(r, c, 0, painted, blocks, choice));
+                case BLOCKS ->
+                    0xFF000000 | ColorIndex.of(PaintBlocks.cushionColor(r, c, 0, painted, blocks, choice, cushion));
             };
             int x = c.i() * sub, y = h - (c.y() + CushionColumn.HEIGHT) * sub / 16;
             int bottom = Math.max(y + 1, h - c.y() * sub / 16);
