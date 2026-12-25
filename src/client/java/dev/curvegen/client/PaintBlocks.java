@@ -1,6 +1,7 @@
 package dev.curvegen.client;
 
 import dev.curvegen.client.chroma.Chroma;
+import dev.curvegen.core.Cushions2D.Cushion;
 import dev.curvegen.core.Pieces;
 import dev.curvegen.core.Pieces.Family;
 import dev.curvegen.core.Pieces3;
@@ -28,6 +29,7 @@ import net.minecraft.data.BlockFamilies;
 import net.minecraft.data.BlockFamily;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
@@ -228,6 +230,23 @@ public final class PaintBlocks {
         return new Resolved(blocks, full);
     }
 
+    public static List<Cushion> cushions2D(Solver.Result r, int k, Painted painted) {
+        return r.cushions().isEmpty() || painted == null || painted.settled() == null
+                ? r.cushions()
+                : painted.settled().layer(k).cushions();
+    }
+
+    public static DyeColor cushionColor(
+            Solver.Result r, Cushion c, int k, Painted painted, Resolved paint, Map<Family, Block> choice) {
+        int i = c.holderI(), j = c.holderJ();
+        Block block = paint == null ? null : paint.block(entry2D(r, i, j, k, painted));
+        return ColorIndex.cushion(block != null ? block : choice.get(Pieces.FAMILY[r.at(i, j)]));
+    }
+
+    private static int entry2D(Solver.Result r, int i, int j, int k, Painted painted) {
+        return painted == null ? -1 : painted.at((painted.layers() == 1 ? 0 : k) * r.nx() * r.ny() + j * r.nx() + i);
+    }
+
     public static BlockState state2D(
             Solver.Result r,
             int i,
@@ -240,8 +259,7 @@ public final class PaintBlocks {
             Resolved paint) {
         int p = r.at(i, j);
         if (p == Pieces.EMPTY) return null;
-        int entry =
-                painted == null ? -1 : painted.at((painted.layers() == 1 ? 0 : k) * r.nx() * r.ny() + j * r.nx() + i);
+        int entry = entry2D(r, i, j, k, painted);
         if (entry == Painted.OPEN) return null;
         if (entry >= 0 && p == Pieces.FULL && paint.full()[entry] != null) return paint.full()[entry];
         Block block = paint == null ? null : paint.block(entry);

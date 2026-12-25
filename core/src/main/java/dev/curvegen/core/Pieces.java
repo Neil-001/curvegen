@@ -68,6 +68,7 @@ public final class Pieces {
     public static final int[][][] RECTS = new int[COUNT][][];
     public static final int[] MX = new int[COUNT], MY = new int[COUNT];
     public static final byte[][] MASK = new byte[COUNT][256];
+    public static final int[][] ROWS = new int[COUNT][16];
     public static final int[] PIXELS = new int[COUNT];
     public static final int[] BOTTOM = new int[COUNT];
     public static final boolean[][] EDGE = new boolean[COUNT][4];
@@ -291,6 +292,7 @@ public final class Pieces {
         for (int s = 0; s < COUNT; s++) {
             for (int[] r : RECTS[s])
                 for (int y = r[1]; y < r[3]; y++) for (int x = r[0]; x < r[2]; x++) MASK[s][y * 16 + x] = 1;
+            for (int k = 0; k < 256; k++) ROWS[s][k / 16] |= MASK[s][k] << k % 16;
             int n = 0;
             for (byte b : MASK[s]) n += b;
             PIXELS[s] = n;

@@ -9,7 +9,6 @@ import dev.curvegen.client.edit.Capture;
 import dev.curvegen.client.edit.Editor;
 import dev.curvegen.client.edit.StepHold;
 import dev.curvegen.client.screen.SettingsScreen;
-import dev.curvegen.net.PlaceBlocksPayload;
 import java.nio.file.Path;
 import java.util.List;
 import net.minecraft.client.KeyMapping;
@@ -20,6 +19,7 @@ import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
 import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.minecraft.util.RandomSource;
@@ -100,13 +100,13 @@ public final class CurveGenNeoForgeClient implements ClientPlatform {
     }
 
     @Override
-    public boolean canSendToServer() {
+    public boolean canSendToServer(CustomPacketPayload.Type<?> type) {
         ClientPacketListener connection = Minecraft.getInstance().getConnection();
-        return connection != null && connection.hasChannel(PlaceBlocksPayload.ID);
+        return connection != null && connection.hasChannel(type);
     }
 
     @Override
-    public void sendToServer(PlaceBlocksPayload payload) {
+    public void sendToServer(CustomPacketPayload payload) {
         ClientPacketDistributor.sendToServer(payload);
     }
 

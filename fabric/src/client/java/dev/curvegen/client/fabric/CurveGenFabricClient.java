@@ -6,7 +6,6 @@ import dev.curvegen.client.CurveGenClient;
 import dev.curvegen.client.Placement;
 import dev.curvegen.client.edit.Capture;
 import dev.curvegen.client.edit.Editor;
-import dev.curvegen.net.PlaceBlocksPayload;
 import java.nio.file.Path;
 import java.util.List;
 import net.fabricmc.api.ClientModInitializer;
@@ -22,6 +21,7 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
 import net.minecraft.client.resources.model.sprite.Material;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
@@ -54,12 +54,12 @@ public class CurveGenFabricClient implements ClientModInitializer, ClientPlatfor
     }
 
     @Override
-    public boolean canSendToServer() {
-        return ClientPlayNetworking.canSend(PlaceBlocksPayload.ID);
+    public boolean canSendToServer(CustomPacketPayload.Type<?> type) {
+        return ClientPlayNetworking.canSend(type);
     }
 
     @Override
-    public void sendToServer(PlaceBlocksPayload payload) {
+    public void sendToServer(CustomPacketPayload payload) {
         ClientPlayNetworking.send(payload);
     }
 

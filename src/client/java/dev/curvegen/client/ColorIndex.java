@@ -5,6 +5,8 @@ import dev.curvegen.core.ShapeSettings;
 import dev.curvegen.core.paint.Lab;
 import java.io.InputStream;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -20,8 +22,10 @@ import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
 public final class ColorIndex {
@@ -29,6 +33,7 @@ public final class ColorIndex {
 
     private static final Map<Block, Integer> SIDE = new HashMap<>(), TOP = new HashMap<>();
     private static final Map<Identifier, int[]> TEXTURES = new HashMap<>();
+    private static final Map<Block, DyeColor> CUSHIONS = new HashMap<>();
 
     public static int of(Block block) {
         ShapeSettings s = CurveGenClient.SETTINGS;
@@ -43,6 +48,23 @@ public final class ColorIndex {
         SIDE.clear();
         TOP.clear();
         TEXTURES.clear();
+        CUSHIONS.clear();
+    }
+
+    public static int of(DyeColor cushion) {
+        int[] v = TEXTURES.computeIfAbsent(
+                Identifier.withDefaultNamespace("entity/cushion/" + cushion.getSerializedName() + "_cushion"),
+                ColorIndex::readTexture);
+        return v.length == 4
+                ? v[0] << 16 | v[1] << 8 | v[2]
+                : Blocks.WOOL.pick(cushion).defaultMapColor().col;
+    }
+
+    public static DyeColor cushion(Block holder) {
+        return CUSHIONS.computeIfAbsent(holder, b -> {
+            int rgb = of(b, false);
+            return Collections.min(DyeColor.VALUES, Comparator.comparingDouble(c -> distance(of(c), rgb)));
+        });
     }
 
     private static int compute(Block block, boolean top) {

@@ -187,6 +187,7 @@ public final class Settle2D {
                 grid[j * nx + i] = (byte) p;
                 counts[p]++;
             }
-        return new Solver.Result(grid, nx, ny, r.err(), r.area(), counts, r.target(), r.floor());
+        Solver.Result layer = new Solver.Result(grid, nx, ny, r.err(), r.area(), counts, r.target(), r.floor());
+        return layer.with(Cushions2D.held(layer, r.cushions()), r.err());
     }
 }

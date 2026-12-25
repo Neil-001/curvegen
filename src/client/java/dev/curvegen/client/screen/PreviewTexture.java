@@ -4,6 +4,8 @@ import com.mojang.blaze3d.platform.NativeImage;
 import dev.curvegen.client.BlockChoices;
 import dev.curvegen.client.ColorIndex;
 import dev.curvegen.client.PaintBlocks;
+import dev.curvegen.core.Cushions2D;
+import dev.curvegen.core.Cushions2D.Cushion;
 import dev.curvegen.core.Pieces;
 import dev.curvegen.core.Silhouette;
 import dev.curvegen.core.Solver;
@@ -22,6 +24,7 @@ public final class PreviewTexture implements AutoCloseable {
 
     static final int BG = 0xFF1B1F25,
             STONE = 0xFFA9AAA6,
+            CUSHION = 0xFFB8F03C,
             GRID = 0x22FFFFFF,
             GRID_MAJOR = 0x55FFFFFF,
             AXIS = 0xAA6EA0FF,
@@ -49,8 +52,9 @@ public final class PreviewTexture implements AutoCloseable {
             Painted painted) {
         if (painted != null && painted.settled() != null) r = painted.settled().layer(0);
         int[] paintColour = null;
+        PaintBlocks.Resolved blocks = null;
         if (painted != null && colors == Colors.BLOCKS) {
-            PaintBlocks.Resolved blocks = PaintBlocks.resolve(painted, net.minecraft.core.Direction.UP);
+            blocks = PaintBlocks.resolve(painted, net.minecraft.core.Direction.UP);
             paintColour = new int[painted.blocks().size()];
             for (int k = 0; k < paintColour.length; k++)
                 paintColour[k] = blocks.block(k) == null ? -1 : 0xFF000000 | ColorIndex.of(blocks.block(k));
@@ -68,6 +72,17 @@ public final class PreviewTexture implements AutoCloseable {
         NativeImage img = tex.pixels();
         img.fillRect(0, 0, w, h, BG);
 
+        for (Cushion c : r.cushions()) {
+            int rgb = switch (colors) {
+                case STONE -> STONE;
+                case PIECES -> CUSHION;
+                case BLOCKS -> 0xFF000000 | ColorIndex.of(PaintBlocks.cushionColor(r, c, 0, painted, blocks, choice));
+            };
+            int x = c.i() * sub, y = h - (c.y() + Cushions2D.HEIGHT) * sub / 16;
+            int bottom = Math.max(y + 1, h - c.y() * sub / 16);
+            img.fillRect(x, y, sub, bottom - y, sub >= 8 ? darken(rgb, 0.55f) : rgb);
+            if (sub >= 8 && bottom - y > 2) img.fillRect(x + 1, y + 1, sub - 2, bottom - y - 2, rgb);
+        }
         for (int j = 0; j < r.ny(); j++)
             for (int i = 0; i < r.nx(); i++) {
                 int p = r.at(i, j);

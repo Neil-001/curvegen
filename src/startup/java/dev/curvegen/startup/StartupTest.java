@@ -1,17 +1,24 @@
 package dev.curvegen.startup;
 
+import dev.curvegen.PlacedCushion;
+import dev.curvegen.client.ClientPlatform;
 import dev.curvegen.client.CurveGenClient;
 import dev.curvegen.client.ModSettings;
 import dev.curvegen.client.Placement;
+import dev.curvegen.client.edit.EditShape;
 import dev.curvegen.client.edit.Editor;
+import dev.curvegen.client.edit.Hologram;
 import dev.curvegen.client.screen.CurveScreen;
 import dev.curvegen.client.screen.PaintScreen;
 import dev.curvegen.client.screen.RadialScreen;
 import dev.curvegen.client.screen.SettingsScreen;
+import dev.curvegen.core.ShapeSettings.CushionLevel;
 import dev.curvegen.core.ShapeSettings.Gen;
 import dev.curvegen.core.paint.Paint;
+import dev.curvegen.net.PlaceCushionsPayload;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.lang.reflect.Proxy;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayDeque;
@@ -20,14 +27,19 @@ import java.util.Deque;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.client.tutorial.TutorialSteps;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.decoration.Cushion;
 import net.minecraft.world.item.DyeColor;
@@ -36,6 +48,7 @@ import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.phys.AABB;
@@ -44,6 +57,7 @@ import org.spongepowered.asm.mixin.MixinEnvironment;
 public final class StartupTest {
     private static final int LIMIT = 2400;
     private static final int SETTLE = 40;
+    private static final int CHECKED = 120;
     private static final int REACH = 48;
 
     private record Step(String waitingFor, BooleanSupplier ready, Runnable then) {}
@@ -51,7 +65,7 @@ public final class StartupTest {
     private final Minecraft mc = Minecraft.getInstance();
     private final Deque<Step> steps = new ArrayDeque<>();
     private final List<Path> pictures = new ArrayList<>();
-    private int waited;
+    private int waited, expected;
 
     public StartupTest() {
         step("the title screen", () -> mc.gui.screen() != null && mc.gui.overlay() == null, this::createWorld);
@@ -79,7 +93,7 @@ public final class StartupTest {
             mc.player.setXRot(5);
             Editor.start();
         });
-        step("the server's channel", () -> CurveGenClient.platform.canSendToServer(), () -> {});
+        step("the server's channel", () -> CurveGenClient.platform.canSendToServer(PlaceCushionsPayload.ID), () -> {});
         step("the hologram", () -> waited > SETTLE && Editor.notReady() == null, () -> {
             capture("hologram");
             Editor.confirm();
@@ -91,6 +105,12 @@ public final class StartupTest {
         step("the undo", () -> !blocksAbove(), () -> {});
         restoreCushion("buried", List.of(), Blocks.STONE);
         restoreCushion("dropped", List.of(Blocks.STONE, Blocks.SAND, Blocks.SAND, Blocks.SAND), Blocks.AIR);
+        placeCushions("cushions", CurveGenClient.platform);
+        replaceCushions();
+        placeCushions("cushion_commands", withoutChannels());
+        step("no command replies", () -> true, StartupTest::checkChat);
+        buildCushions(CushionLevel.HAND);
+        buildCushions(CushionLevel.TEMPORARY);
         step("the pictures", () -> waited > SETTLE && pictures.stream().allMatch(Files::exists), this::pass);
     }
 
@@ -120,6 +140,130 @@ public final class StartupTest {
                 .anyMatch(p -> !mc.level.getBlockState(p).isAir());
     }
 
+    private void placeCushions(String name, ClientPlatform platform) {
+        CushionLevel level = CushionLevel.COMMANDS;
+        step("the last cushions", () -> true, () -> {
+            clear();
+            CurveGenClient.SETTINGS.paint.source = Paint.Source.OFF;
+            CushionBuilder.choose(CurveGenClient.SETTINGS, level);
+            expected = CushionBuilder.shape(level).cushions().size();
+        });
+        step("a cleared world", () -> !blocksAbove() && allCushions() == 0, () -> {
+            CurveGenClient.platform = platform;
+            Editor.start();
+        });
+        step("the " + name + " hologram", () -> waited > SETTLE && Editor.notReady() == null, () -> {
+            capture(name + "_hologram");
+            Editor.confirm();
+        });
+        step("the " + name, () -> waited > CHECKED && allCushions() == expected, () -> {
+            capture(name);
+            Placement.undo();
+        });
+        step("their undo", () -> !blocksAbove() && allCushions() == 0, Placement::redo);
+        step("their redo", () -> waited > SETTLE && allCushions() == expected, Placement::undo);
+        step("their second undo", () -> !blocksAbove() && allCushions() == 0, () -> {});
+    }
+
+    private void replaceCushions() {
+        ClientPlatform loader = CurveGenClient.platform;
+        EditShape.Content overlapping = CushionBuilder.shape(CushionLevel.COMMANDS);
+        EditShape.Content apart = CushionBuilder.shape(CushionLevel.TEMPORARY);
+        BooleanSupplier all =
+                () -> waited > SETTLE && allCushions() == overlapping.cushions().size() && standing(overlapping);
+        step("the last cushions", () -> true, () -> {
+            CurveGenClient.platform = loader;
+            clear();
+        });
+        step("a cleared world", () -> !blocksAbove() && allCushions() == 0, () -> place(overlapping, true));
+        step("the overlapping cushions", all, () -> place(apart, true));
+        step("the cushions that replace them", () -> standing(apart), Placement::undo);
+        step("the replaced cushions to return", all, this::clearCushions);
+        step("a finished build", () -> allCushions() == 0, () -> place(overlapping, false));
+        step("the cushions added to it", all, () -> {
+            clearCushions();
+            onServer(player -> CushionBuilder.bury(player.level(), buildAt(), overlapping));
+        });
+        step("a buried build", () -> waited > SETTLE && allCushions() == 0, () -> {
+            expected = place(overlapping, false);
+            if (expected == overlapping.cushions().size())
+                throw new IllegalStateException("The hologram offers cushions inside solid ground");
+        });
+        step("the cushions that fit", () -> waited > CHECKED && allCushions() == expected, () -> {});
+    }
+
+    private BlockPos buildAt() {
+        return mc.player.blockPosition().offset(-15, 2, 20);
+    }
+
+    private int place(EditShape.Content shape, boolean replace) {
+        Hologram hologram = new Hologram(shape, 0);
+        List<BlockPos> pos = new ArrayList<>();
+        List<BlockState> states = new ArrayList<>(), old = new ArrayList<>();
+        hologram.collect(mc, buildAt(), replace, false, pos, states, old);
+        List<PlacedCushion> cushions = hologram.cushions(mc, buildAt(), replace, false);
+        Placement.place(mc, pos, states, old, cushions, replace);
+        return cushions.size();
+    }
+
+    private boolean standing(EditShape.Content shape) {
+        return shape.cushions().stream()
+                .map(c -> c.offset(buildAt()))
+                .allMatch(c -> mc.level.getEntitiesOfClass(Cushion.class, c.box()).stream()
+                        .anyMatch(there -> there.getColor() == c.color()
+                                && there.position().closerThan(c.position(), 0.00001)));
+    }
+
+    private void buildCushions(CushionLevel level) {
+        step("the last cushions", () -> true, () -> {
+            clear();
+            EditShape.Content shape = CushionBuilder.shape(level);
+            expected = shape.cushions().size();
+            onServer(player -> CushionBuilder.build(player, buildAt(), shape, level == CushionLevel.TEMPORARY));
+        });
+        step(
+                "the cushions placed with " + level,
+                () -> waited > CHECKED && allCushions() == expected,
+                () -> capture("cushions_" + level.name().toLowerCase(Locale.ROOT)));
+    }
+
+    private ClientPlatform withoutChannels() {
+        ClientPlatform loader = CurveGenClient.platform;
+        return (ClientPlatform) Proxy.newProxyInstance(
+                getClass().getClassLoader(),
+                new Class<?>[] {ClientPlatform.class},
+                (_, method, args) -> method.getName().equals("canSendToServer") ? false : method.invoke(loader, args));
+    }
+
+    private static void checkChat() {
+        try (Stream<String> log = Files.lines(Path.of("logs", "latest.log"))) {
+            List<String> replies = log.filter(l -> l.contains("[CHAT]")).toList();
+            if (!replies.isEmpty()) throw new IllegalStateException("The chat shows " + replies);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    private void clear() {
+        onServer(player -> CushionBuilder.clear(player.level(), player.blockPosition(), REACH));
+    }
+
+    private void clearCushions() {
+        onServer(player -> CushionBuilder.clearCushions(player.level(), player.blockPosition(), REACH));
+    }
+
+    private void onServer(Consumer<ServerPlayer> task) {
+        IntegratedServer server = mc.getSingleplayerServer();
+        server.submit(() -> task.accept(server.getPlayerList().getPlayer(mc.player.getUUID())))
+                .join();
+    }
+
+    private int allCushions() {
+        return mc.level
+                .getEntitiesOfClass(Cushion.class, new AABB(mc.player.blockPosition()).inflate(REACH))
+                .size();
+    }
+
     private void restoreCushion(String name, List<Block> under, Block placed) {
         step("the last cushion", () -> true, () -> {
             for (int y = 0; y < under.size(); y++)
@@ -135,7 +279,12 @@ public final class StartupTest {
         step("the cushion to be " + name, standing, () -> {
             BlockPos base = column(0);
             Placement.place(
-                    mc, List.of(base), List.of(placed.defaultBlockState()), List.of(mc.level.getBlockState(base)));
+                    mc,
+                    List.of(base),
+                    List.of(placed.defaultBlockState()),
+                    List.of(mc.level.getBlockState(base)),
+                    List.of(),
+                    true);
         });
         step("the " + name + " cushion to break", () -> !hasCushion(under.size()), Placement::undo);
         step("the " + name + " cushion to return", standing, () -> {});
@@ -147,7 +296,10 @@ public final class StartupTest {
 
     private void command(String name, int y, String what) {
         BlockPos at = column(y);
-        mc.getConnection().sendCommand(name + " " + at.getX() + " " + at.getY() + " " + at.getZ() + " " + what);
+        String line = name + " " + at.getX() + " " + at.getY() + " " + at.getZ() + " " + what;
+        MinecraftServer server = mc.getSingleplayerServer();
+        onServer(_ -> server.getCommands()
+                .performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(), line));
     }
 
     private boolean hasCushion(int y) {

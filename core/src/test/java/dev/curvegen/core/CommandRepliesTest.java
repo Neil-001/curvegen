@@ -39,6 +39,45 @@ class CommandRepliesTest {
     }
 
     @Test
+    void cushionRepliesAreHiddenInTurn() {
+        String summoned = "commands.summon.success", killed = "commands.kill.success.multiple";
+        CommandReplies r = new CommandReplies();
+        assertFalse(r.hidesSuccess(summoned));
+        r.sent("summon minecraft:cushion 1.5 2.0 3.5");
+        r.other("summon pig");
+        r.sent("summon minecraft:cushion 2.5 2.0 3.5");
+        r.sent("kill @e[tag=a]");
+        assertFalse(r.hidesSuccess("commands.give.success.single"));
+        assertTrue(r.hidesSuccess(summoned));
+        assertFalse(r.hidesSuccess(summoned), "the player's own pig");
+        assertTrue(r.hidesSuccess(summoned));
+        assertTrue(r.hidesSuccess(killed));
+        assertEquals(0, r.awaiting());
+        assertFalse(r.hidesSuccess(killed));
+
+        r.sent("kill @e[tag=a]");
+        assertTrue(r.hidesFailure(CommandReplies.NOTHING_TO_KILL), "the cushions were already gone");
+        r.sent(1, 2, 3);
+        assertFalse(r.hidesFailure(CommandReplies.NOTHING_TO_KILL), "the player's own command");
+        assertTrue(r.hidesSuccess(CommandReplies.SUCCESS, 1, 2, 3));
+        r.sent("summon minecraft:cushion 1.5 2.0 3.5");
+        r.sent("summon minecraft:cushion 1.5 2.0 3.5");
+        assertFalse(r.hidesFailure("argument.resource.not_found"), "the first reason shows");
+        assertTrue(r.hidesFailure("argument.resource.not_found"));
+        assertEquals(0, r.awaiting());
+    }
+
+    @Test
+    void anUnclearSummonShowsWhatFollows() {
+        CommandReplies r = new CommandReplies();
+        r.sent("summon minecraft:cushion 1.5 2.0 3.5");
+        r.other("execute as @a run summon pig");
+        assertTrue(r.hidesSuccess("commands.summon.success"));
+        assertFalse(r.hidesSuccess("commands.summon.success"));
+        assertFalse(r.hidesSuccess("commands.summon.success"));
+    }
+
+    @Test
     void theSamePositionTwiceHidesTwoReplies() {
         CommandReplies r = new CommandReplies();
         r.sent(1, 2, 3);

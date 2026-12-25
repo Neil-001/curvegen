@@ -5,6 +5,7 @@ import static dev.curvegen.client.Lang.tr;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.curvegen.client.BlockChoices;
 import dev.curvegen.client.CurveGenClient;
+import dev.curvegen.client.CushionOptions;
 import dev.curvegen.client.Lang;
 import dev.curvegen.client.ModSettings;
 import dev.curvegen.client.PatternStore;
@@ -146,6 +147,7 @@ public class RadialScreen extends Screen {
             }
             case BLOCKS -> {
                 for (Family f : BlockChoices.FAMILIES) out.add(blocks(f));
+                out.add(option(CushionOptions.option(S)));
             }
             case PAINT -> {
                 for (Option o : PaintOptions.of(S.paint, Chroma.available(), S.gen != Gen.EQUATION3))

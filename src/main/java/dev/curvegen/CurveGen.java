@@ -1,6 +1,7 @@
 package dev.curvegen;
 
 import dev.curvegen.net.PlaceBlocksPayload;
+import dev.curvegen.net.PlaceCushionsPayload;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -27,6 +28,16 @@ public final class CurveGen {
 
     private static final Map<UUID, List<BlockPos>> RESTORED = new HashMap<>();
 
+    static boolean reaches(ServerPlayer player, BlockPos pos) {
+        return player.level().isInWorldBounds(pos)
+                && player.level().isLoaded(pos)
+                && pos.closerThan(player.blockPosition(), MAX_DISTANCE);
+    }
+
+    public static void place(ServerPlayer player, PlaceCushionsPayload payload) {
+        Cushions.place(player, payload);
+    }
+
     public static void place(ServerPlayer player, PlaceBlocksPayload payload) {
         if (!player.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER)) {
             if (payload.last())
@@ -44,16 +55,17 @@ public final class CurveGen {
         for (int i = 0; i < payload.states().length; i++) {
             BlockPos pos = payload.origin()
                     .offset(payload.offsets()[3 * i], payload.offsets()[3 * i + 1], payload.offsets()[3 * i + 2]);
-            if (!world.isInWorldBounds(pos)
-                    || !world.isLoaded(pos)
-                    || !pos.closerThan(player.blockPosition(), MAX_DISTANCE)) {
+            if (!reaches(player, pos)) {
                 skipped++;
                 continue;
             }
             changing.put(pos, Block.stateById(payload.states()[i]));
         }
         if (restored == null) Cushions.remember(player, changing.keySet(), payload.last());
-        else restored.addAll(changing.keySet());
+        else {
+            Cushions.remove(player);
+            restored.addAll(changing.keySet());
+        }
         changing.forEach((pos, state) -> world.setBlock(pos, state, flags));
         if (payload.last() && restored != null) {
             RESTORED.remove(player.getUUID());
