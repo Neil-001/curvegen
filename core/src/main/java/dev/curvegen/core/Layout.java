@@ -3,7 +3,7 @@ package dev.curvegen.core;
 import java.util.ArrayList;
 import java.util.List;
 
-public record Layout(List<Cell> cells, List<Cell> carve, int width, int height) {
+public record Layout(List<Cell> cells, List<Cell> carve, int left, int bottom, int width, int height) {
     public record Cell(int x, int y, int piece, int above, int cell) {}
 
     public static Layout of(Solver.Result r) {
@@ -17,7 +17,7 @@ public record Layout(List<Cell> cells, List<Cell> carve, int width, int height) 
                     j1 = Math.max(j1, j);
                 }
         List<Cell> cells = new ArrayList<>(), carve = new ArrayList<>();
-        if (i1 < 0) return new Layout(cells, carve, 0, 0);
+        if (i1 < 0) return new Layout(cells, carve, 0, 0, 0, 0);
         boolean[] cv = r.target().carve;
         for (int j = 0; j < r.ny(); j++)
             for (int i = 0; i < r.nx(); i++) {
@@ -28,7 +28,7 @@ public record Layout(List<Cell> cells, List<Cell> carve, int width, int height) 
                 else if (cv != null && cv[j * r.nx() + i])
                     carve.add(new Cell(i - i0, j - j0, Pieces.EMPTY, Pieces.EMPTY, j * r.nx() + i));
             }
-        return new Layout(cells, carve, i1 - i0 + 1, j1 - j0 + 1);
+        return new Layout(cells, carve, i0, j0, i1 - i0 + 1, j1 - j0 + 1);
     }
 
     public boolean isEmpty() {

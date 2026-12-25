@@ -2,7 +2,9 @@ package dev.curvegen.client;
 
 import static dev.curvegen.client.Lang.tr;
 
+import dev.curvegen.PlacedCushion;
 import dev.curvegen.client.edit.EditShape;
+import dev.curvegen.core.Cushions2D.Cushion;
 import dev.curvegen.core.Layout;
 import dev.curvegen.core.LitematicBits;
 import dev.curvegen.core.Solver;
@@ -18,6 +20,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.SharedConstants;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -38,11 +41,19 @@ public final class LitematicExporter {
         int d = Math.max(1, depth);
         boolean floor = r.floor();
         int sx = layout.width(), sy = floor ? d : layout.height(), sz = floor ? layout.height() : d;
-        Region region = new Region(sx, sy, sz);
+        List<PlacedCushion> cushions = new ArrayList<>();
         Direction forward = floor ? Direction.NORTH : Direction.SOUTH;
         PaintBlocks.Resolved paint = painted == null
                 ? null
                 : PaintBlocks.resolve(painted, PaintBlocks.viewer(Direction.EAST, floor ? forward : Direction.UP));
+        for (int k = 0; k < d; k++)
+            for (Cushion c : PaintBlocks.cushions2D(r, k, painted))
+                cushions.add(new PlacedCushion(
+                        new BlockPos(c.i() - layout.left(), c.y() / 16 - layout.bottom(), k),
+                        c.y() % 16,
+                        c.side() == 0 ? null : c.side() > 0 ? Direction.EAST : Direction.WEST,
+                        PaintBlocks.cushionColor(r, c, k, painted, paint, BlockChoices.CHOICE)));
+        Region region = new Region(BlockPos.ZERO, new BlockPos(sx - 1, sy - 1, sz - 1), cushions);
         for (Layout.Cell c : layout.cells())
             for (int k = 0; k < d; k++) {
                 BlockState st = PaintBlocks.state2D(
@@ -52,33 +63,41 @@ public final class LitematicExporter {
         return region.write(baseName, author);
     }
 
-    public static Path export(List<EditShape.Placed> blocks, String baseName, String author) throws IOException {
-        int[] lo = {Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE},
-                hi = {Integer.MIN_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE};
+    public static Path export(
+            List<EditShape.Placed> blocks, List<PlacedCushion> cushions, String baseName, String author)
+            throws IOException {
+        BlockPos lo = new BlockPos(Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE),
+                hi = new BlockPos(Integer.MIN_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE);
         for (EditShape.Placed p : blocks) {
-            lo[0] = Math.min(lo[0], p.dx());
-            lo[1] = Math.min(lo[1], p.dy());
-            lo[2] = Math.min(lo[2], p.dz());
-            hi[0] = Math.max(hi[0], p.dx());
-            hi[1] = Math.max(hi[1], p.dy());
-            hi[2] = Math.max(hi[2], p.dz());
+            BlockPos at = new BlockPos(p.dx(), p.dy(), p.dz());
+            lo = BlockPos.min(lo, at);
+            hi = BlockPos.max(hi, at);
         }
-        Region region = new Region(hi[0] - lo[0] + 1, hi[1] - lo[1] + 1, hi[2] - lo[2] + 1);
-        for (EditShape.Placed p : blocks) region.set(p.dx() - lo[0], p.dy() - lo[1], p.dz() - lo[2], p.state());
+        Region region = new Region(lo, hi, cushions);
+        for (EditShape.Placed p : blocks) region.set(p.dx(), p.dy(), p.dz(), p.state());
         return region.write(baseName, author);
     }
 
     private static final class Region {
+        final BlockPos lo;
         final int sx, sy, sz;
         final int[] values;
+        final ListTag entities = new ListTag();
         final List<BlockState> palette = new ArrayList<>();
         final Map<BlockState, Integer> index = new HashMap<>();
         int total;
 
-        Region(int sx, int sy, int sz) {
-            this.sx = sx;
-            this.sy = sy;
-            this.sz = sz;
+        Region(BlockPos lo, BlockPos hi, List<PlacedCushion> cushions) {
+            for (PlacedCushion c : cushions) {
+                lo = BlockPos.min(lo, c.cell());
+                hi = BlockPos.max(hi, c.cell());
+            }
+            this.lo = lo;
+            sx = hi.getX() - lo.getX() + 1;
+            sy = hi.getY() - lo.getY() + 1;
+            sz = hi.getZ() - lo.getZ() + 1;
+            for (PlacedCushion c : cushions)
+                entities.add(c.offset(lo.multiply(-1)).save());
             values = new int[Math.multiplyExact(Math.multiplyExact(sx, sy), sz)];
             BlockState air = Blocks.AIR.defaultBlockState();
             palette.add(air);
@@ -86,7 +105,8 @@ public final class LitematicExporter {
         }
 
         void set(int x, int y, int z, BlockState st) {
-            values[(y * sz + z) * sx + x] = index.computeIfAbsent(st, s -> {
+            int cell = ((y - lo.getY()) * sz + z - lo.getZ()) * sx + x - lo.getX();
+            values[cell] = index.computeIfAbsent(st, s -> {
                 palette.add(s);
                 return palette.size() - 1;
             });
@@ -106,7 +126,7 @@ public final class LitematicExporter {
             region.put("BlockStatePalette", paletteNbt);
             region.put("BlockStates", new LongArrayTag(LitematicBits.pack(values, bits)));
             region.put("TileEntities", new ListTag());
-            region.put("Entities", new ListTag());
+            region.put("Entities", entities);
             region.put("PendingBlockTicks", new ListTag());
             region.put("PendingFluidTicks", new ListTag());
 

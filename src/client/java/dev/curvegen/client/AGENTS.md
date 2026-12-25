@@ -21,6 +21,7 @@
 - Leave unreadable or future files alone and reserve their filenames. Replace files atomically where supported. Replacing a library entry keeps its pin. Bundled names stay as translation keys until renamed. Pattern files without pin and save time load unpinned with time zero.
 - Close `ImageFile` on success and cancellation because it owns the native pixel buffer.
 - Export a single Litematica region with schema 6.1 for compatibility. Palette indices advance along x, z, then y. Use the hologram's world orientation when present. Otherwise drawing x points east and drawing y points up for a wall or north for a floor.
+- Grow the exported region to include every cushion's cell, because Litematica leaves out entities outside the region. Store cushion positions and `block_pos` relative to the region's corner, as Litematica does. It pastes entities after blocks, so cushions find their support. Export every cushion the shape has, whatever the world around the hologram holds.
 
 ## Placement fallback
 

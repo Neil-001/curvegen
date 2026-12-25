@@ -1,20 +1,36 @@
 package dev.curvegen.startup;
 
 import dev.curvegen.PlacedCushion;
+import dev.curvegen.client.LitematicExporter;
 import dev.curvegen.client.edit.EditShape;
+import dev.curvegen.core.LitematicBits;
 import dev.curvegen.core.ShapeSettings;
 import dev.curvegen.core.ShapeSettings.CushionLevel;
 import dev.curvegen.core.ShapeSettings.EllipseMode;
 import dev.curvegen.core.ShapeSettings.Gen;
+import dev.curvegen.core.Solver;
 import dev.curvegen.core.edit.Orient;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Path;
 import java.util.List;
+import java.util.Locale;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtAccounter;
+import net.minecraft.nbt.NbtIo;
+import net.minecraft.nbt.NbtUtils;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityProcessor;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.decoration.Cushion;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -24,6 +40,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -79,6 +96,76 @@ final class CushionBuilder {
             for (BlockPos cell : BlockPos.betweenClosed(c.offset(origin).box()))
                 if (level.getBlockState(cell).isAir())
                     level.setBlock(cell, Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
+    }
+
+    static Path export(Gen gen, CushionLevel level) {
+        ShapeSettings s = new ShapeSettings();
+        choose(s, gen, level);
+        try {
+            return LitematicExporter.export(Solver.run(s), s.depth, null, "menu", "startup");
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    static void checkExport(ServerPlayer player, Path file, int reach) {
+        ServerLevel level = player.level();
+        CompoundTag root;
+        try {
+            root = NbtIo.readCompressed(file, NbtAccounter.unlimitedHeap());
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        CompoundTag regions = root.getCompoundOrEmpty("Regions");
+        CompoundTag region =
+                regions.getCompoundOrEmpty(regions.keySet().iterator().next());
+        List<Cushion> saved = region.getListOrEmpty("Entities")
+                .compoundStream()
+                .map(tag -> TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), tag))
+                .map(tag -> EntityType.loadEntityRecursive(tag, level, EntitySpawnReason.LOAD, EntityProcessor.NOP))
+                .map(Cushion.class::cast)
+                .toList();
+        List<Cushion> placed = level.getEntitiesOfClass(Cushion.class, new AABB(player.blockPosition()).inflate(reach));
+        Vec3 from = corner(saved), to = corner(placed);
+        if (!spots(saved, from).equals(spots(placed, to)))
+            throw new IllegalStateException(file + " has " + spots(saved, from) + " instead of " + spots(placed, to));
+        checkBlocks(level, BlockPos.containing(to.subtract(from).add(0.5)), region, player.getBlockY());
+    }
+
+    private static void checkBlocks(ServerLevel level, BlockPos origin, CompoundTag region, int ground) {
+        List<BlockState> palette = region.getListOrEmpty("BlockStatePalette")
+                .compoundStream()
+                .map(tag -> NbtUtils.readBlockState(BuiltInRegistries.BLOCK, tag))
+                .toList();
+        long[] states = region.getLongArray("BlockStates").orElseThrow();
+        CompoundTag size = region.getCompoundOrEmpty("Size");
+        int bits = LitematicBits.bitsFor(palette.size()), cell = 0;
+        for (int y = 0; y < size.getIntOr("y", 0); y++)
+            for (int z = 0; z < size.getIntOr("z", 0); z++)
+                for (int x = 0; x < size.getIntOr("x", 0); x++) {
+                    BlockState saved = palette.get(LitematicBits.get(states, bits, cell++));
+                    BlockState built = level.getBlockState(origin.offset(x, y, z));
+                    if (saved != built && !(saved.isAir() && origin.getY() + y < ground))
+                        throw new IllegalStateException(
+                                "The export has " + saved + " instead of " + built + " at " + x + " " + y + " " + z);
+                }
+    }
+
+    private static Vec3 corner(List<Cushion> cushions) {
+        return new Vec3(
+                cushions.stream().mapToDouble(Cushion::getX).min().orElseThrow(),
+                cushions.stream().mapToDouble(Cushion::getY).min().orElseThrow(),
+                cushions.stream().mapToDouble(Cushion::getZ).min().orElseThrow());
+    }
+
+    private static List<String> spots(List<Cushion> cushions, Vec3 corner) {
+        return cushions.stream()
+                .map(c -> {
+                    Vec3 at = c.position().subtract(corner);
+                    return String.format(Locale.ROOT, "%.3f %.3f %.3f %s", at.x, at.y, at.z, c.getColor());
+                })
+                .sorted()
+                .toList();
     }
 
     private static void placeBlocks(ServerLevel level, BlockPos origin, EditShape.Content shape) {
