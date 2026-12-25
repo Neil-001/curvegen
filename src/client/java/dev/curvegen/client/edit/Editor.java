@@ -292,7 +292,7 @@ public final class Editor {
             String name = LitematicExporter.defaultName(S.gen.name().toLowerCase(java.util.Locale.ROOT));
             return Lang.tr(
                     "curvegen.editor.exported",
-                    LitematicExporter.export(hologram.blocks(), name, author)
+                    LitematicExporter.export(hologram.blocks(), hologram.cushions(), name, author)
                             .getFileName()
                             .toString());
         } catch (Exception e) {

@@ -175,6 +175,10 @@ public final class Hologram {
         return cushionsToPlace;
     }
 
+    public List<PlacedCushion> cushions() {
+        return cushions.stream().map(Held::cushion).toList();
+    }
+
     public List<PlacedCushion> cushions(Minecraft mc, BlockPos origin, boolean overwrite, boolean carving) {
         return placeable(mc, origin, overwrite, carving).stream()
                 .map(h -> h.cushion.offset(origin))

@@ -26,6 +26,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.Deque;
 import java.util.List;
 import java.util.Locale;
@@ -165,15 +166,30 @@ public final class StartupTest {
         });
         step("the " + name + " hologram", () -> waited > SETTLE && Editor.notReady() == null, () -> {
             capture(name + "_hologram");
+            Editor.export();
             Editor.confirm();
         });
         step("the " + name, () -> waited > CHECKED && allCushions() == expected, () -> {
             capture(name);
+            checkExport(newestExport());
             Placement.undo();
         });
         step("their undo", () -> !blocksAbove() && allCushions() == 0, Placement::redo);
         step("their redo", () -> waited > SETTLE && allCushions() == expected, Placement::undo);
         step("their second undo", () -> !blocksAbove() && allCushions() == 0, () -> {});
+    }
+
+    private void checkExport(Path file) {
+        onServer(player -> CushionBuilder.checkExport(player, file, REACH));
+    }
+
+    private static Path newestExport() {
+        try (Stream<Path> files = Files.list(Path.of("schematics"))) {
+            return files.max(Comparator.comparingLong(f -> f.toFile().lastModified()))
+                    .orElseThrow();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     private void replaceCushions() {
@@ -187,7 +203,10 @@ public final class StartupTest {
             clear();
         });
         step("a cleared world", () -> !blocksAbove() && allCushions() == 0, () -> place(overlapping, true));
-        step("the overlapping cushions", all, () -> place(apart, true));
+        step("the overlapping cushions", all, () -> {
+            checkExport(CushionBuilder.export(Gen.ELLIPSE, CushionLevel.COMMANDS));
+            place(apart, true);
+        });
         step("the cushions that replace them", () -> standing(apart), Placement::undo);
         step("the replaced cushions to return", all, this::clearCushions);
         step("a finished build", () -> allCushions() == 0, () -> place(overlapping, false));

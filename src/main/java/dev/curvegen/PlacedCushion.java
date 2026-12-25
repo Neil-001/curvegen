@@ -3,9 +3,13 @@ package dev.curvegen;
 import java.util.Locale;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
 
 public record PlacedCushion(BlockPos cell, int height, Direction side, DyeColor color) {
@@ -27,6 +31,17 @@ public record PlacedCushion(BlockPos cell, int height, Direction side, DyeColor 
 
     public AABB box() {
         return EntityTypes.CUSHION.getSpawnAABB(position());
+    }
+
+    public CompoundTag save() {
+        Vec3 at = position();
+        CompoundTag tag = new CompoundTag();
+        tag.store("id", Identifier.CODEC, EntityType.getKey(EntityTypes.CUSHION));
+        tag.store("Pos", Vec3.CODEC, at);
+        tag.store("Rotation", Vec2.CODEC, Vec2.ZERO);
+        tag.store("block_pos", BlockPos.CODEC, cell);
+        tag.store("color", DyeColor.CODEC, color);
+        return tag;
     }
 
     public String summon(String tag) {

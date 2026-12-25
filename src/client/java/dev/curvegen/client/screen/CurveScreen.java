@@ -2569,7 +2569,10 @@ public class CurveScreen extends ControlScreen {
                     ? minecraft.player.getName().getString()
                     : tr("key.category.curvegen.main");
             Path file = LitematicExporter.export(
-                    blocks, LitematicExporter.defaultName(S.gen.name().toLowerCase(java.util.Locale.ROOT)), author);
+                    blocks,
+                    PaintBlocks.cushions3D(r, painted, states),
+                    LitematicExporter.defaultName(S.gen.name().toLowerCase(java.util.Locale.ROOT)),
+                    author);
             flash(tr(
                     "curvegen.screen.exported_to_schematics_s",
                     file.getFileName().toString()));
