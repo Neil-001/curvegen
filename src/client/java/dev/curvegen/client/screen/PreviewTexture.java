@@ -40,10 +40,6 @@ public final class PreviewTexture implements AutoCloseable {
         return id;
     }
 
-    public void update(Solver.Result r, Colors colors, boolean curve, boolean grid) {
-        update(r, colors, curve, grid, BlockChoices.CHOICE, null, null);
-    }
-
     public void update(
             Solver.Result r,
             Colors colors,

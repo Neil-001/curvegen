@@ -1288,7 +1288,7 @@ public class CurveScreen extends ControlScreen {
             addRenderableWidget(pick);
             icons.add(new Icon(M + useW + 3, y + (h - 16) / 2, new ItemStack(block)));
         }
-        cushionRows(top() + (rows - 3) * pitch, pitch, h, useW, pickX, pickW);
+        cushionControls(top() + (rows - 3) * pitch, pitch, h, useW, pickX, pickW);
         int ry = top() + (rows - 1) * pitch, room = paintInStrip ? panelW + 6 : panelW - 4, paintText = 0;
         if (!paintInStrip)
             for (Paint.Source s : Paint.Source.values())
@@ -1329,7 +1329,7 @@ public class CurveScreen extends ControlScreen {
         hintY = top() + rows * pitch + 2;
     }
 
-    private void cushionRows(int y, int pitch, int h, int useW, int pickX, int pickW) {
+    private void cushionControls(int y, int pitch, int h, int useW, int pickX, int pickW) {
         String off = CushionOptions.off(S), levelOff = CushionOptions.levelOff(S);
         TabButton use = new TabButton(M, y, useW, h, Lang.optionStatus(S.cushions), false, S.cushions, () -> {
             S.cushions = !S.cushions;
