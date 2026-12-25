@@ -1,9 +1,11 @@
 package dev.curvegen.client;
 
 import dev.curvegen.CurveGen;
+import dev.curvegen.PlacedCushion;
 import dev.curvegen.core.CommandReplies;
 import dev.curvegen.core.LastPlacement;
 import dev.curvegen.net.PlaceBlocksPayload;
+import dev.curvegen.net.PlaceCushionsPayload;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -40,12 +42,23 @@ public final class Placement {
     private static final int COMMANDS_PER_TICK = 40;
 
     private record Placed(
-            List<BlockPos> pos, List<BlockState> states, List<BlockState> old, Map<BlockPos, BlockState> nearby) {}
+            List<BlockPos> pos,
+            List<BlockState> states,
+            List<BlockState> old,
+            Map<BlockPos, BlockState> nearby,
+            List<PlacedCushion> cushions,
+            boolean replace,
+            String tag) {}
 
     private static final LastPlacement<Placed> LAST = new LastPlacement<>();
     private static final int NEARBY_LIMIT = 20000;
 
-    private record Command(BlockPos pos, String text) {}
+    private record Command(BlockPos pos, String text) {
+        void expectReply() {
+            if (pos == null) REPLIES.sent(text);
+            else REPLIES.sent(pos.getX(), pos.getY(), pos.getZ());
+        }
+    }
 
     private static final ArrayDeque<Command> commandQueue = new ArrayDeque<>();
     private static final CommandReplies REPLIES = new CommandReplies();
@@ -63,7 +76,7 @@ public final class Placement {
         if (mc.player != null && mc.getConnection() != null)
             for (int i = 0; i < COMMANDS_PER_TICK && !commandQueue.isEmpty(); i++) {
                 Command c = commandQueue.poll();
-                REPLIES.sent(c.pos.getX(), c.pos.getY(), c.pos.getZ());
+                c.expectReply();
                 sending = true;
                 try {
                     mc.getConnection().sendCommand(c.text);
@@ -90,8 +103,9 @@ public final class Placement {
         if (message.getContents() instanceof TranslatableContents t) {
             int[] at = position(t);
             return message.getSiblings().isEmpty()
-                    && at != null
-                    && replies.hidesSuccess(t.getKey(), at[0], at[1], at[2]);
+                    && (at == null
+                            ? replies.hidesSuccess(t.getKey())
+                            : replies.hidesSuccess(t.getKey(), at[0], at[1], at[2]));
         }
         if (!empty(message) || message.getSiblings().size() != 1) return false;
         Component error = message.getSiblings().get(0);
@@ -103,7 +117,7 @@ public final class Placement {
                 && parts.get(parts.size() - 1).getContents() instanceof TranslatableContents t
                 && t.getKey().equals(CommandReplies.HERE)
                 && error.getStyle().getClickEvent() instanceof ClickEvent.SuggestCommand(String command)
-                && command.startsWith("/setblock ")
+                && (command.startsWith("/setblock ") || command.startsWith("/summon ") || command.startsWith("/kill "))
                 && replies.hidesFailure(CommandReplies.HERE);
     }
 
@@ -127,13 +141,42 @@ public final class Placement {
         return at;
     }
 
-    public static void place(Minecraft mc, List<BlockPos> pos, List<BlockState> states, List<BlockState> old) {
-        place(new Placed(pos, states, old, dependents(mc, pos)), "place");
+    public static void place(
+            Minecraft mc,
+            List<BlockPos> pos,
+            List<BlockState> states,
+            List<BlockState> old,
+            List<PlacedCushion> cushions,
+            boolean replace) {
+        place(new Placed(pos, states, old, dependents(mc, pos), cushions, replace, newTag()), "place");
+    }
+
+    private static String newTag() {
+        return "curvegen_" + Long.toString(System.nanoTime(), 36);
     }
 
     private static void place(Placed p, String doing) {
         LAST.placed(p);
         send(p.pos, p.states, false, doing);
+        sendCushions(p);
+    }
+
+    private static void sendCushions(Placed p) {
+        if (p.cushions.isEmpty()) return;
+        if (!CurveGenClient.platform.canSendToServer(PlaceCushionsPayload.ID)) {
+            for (PlacedCushion c : p.cushions) commandQueue.add(new Command(null, c.summon(p.tag)));
+            return;
+        }
+        BlockPos origin = p.pos.getFirst(), back = BlockPos.ZERO.subtract(origin);
+        for (int start = 0; start < p.cushions.size(); start += PlaceCushionsPayload.MAX_PER_BATCH) {
+            int end = Math.min(p.cushions.size(), start + PlaceCushionsPayload.MAX_PER_BATCH);
+            CurveGenClient.platform.sendToServer(new PlaceCushionsPayload(
+                    origin,
+                    p.cushions.subList(start, end).stream()
+                            .map(c -> c.offset(back))
+                            .toList(),
+                    p.replace));
+        }
     }
 
     private static boolean needsSupport(Minecraft mc, BlockPos p, BlockState state) {
@@ -189,6 +232,8 @@ public final class Placement {
                 states.add(state);
             }
         });
+        if (!last.cushions.isEmpty() && !CurveGenClient.platform.canSendToServer(PlaceCushionsPayload.ID))
+            commandQueue.add(new Command(null, "kill @e[type=minecraft:cushion,tag=" + last.tag + "]"));
         send(pos, states, true, "undo");
     }
 
@@ -202,12 +247,12 @@ public final class Placement {
         }
         Map<BlockPos, BlockState> nearby = new LinkedHashMap<>(last.nearby);
         dependents(mc, last.pos).forEach(nearby::putIfAbsent);
-        place(new Placed(last.pos, last.states, last.old, nearby), "redo");
+        place(new Placed(last.pos, last.states, last.old, nearby, last.cushions, last.replace, newTag()), "redo");
     }
 
     private static void send(List<BlockPos> pos, List<BlockState> states, boolean undo, String doing) {
         if (pos.isEmpty()) return;
-        if (CurveGenClient.platform.canSendToServer()) {
+        if (CurveGenClient.platform.canSendToServer(PlaceBlocksPayload.ID)) {
             BlockPos origin = pos.get(0);
             int n = pos.size();
             for (int start = 0; start < n; start += PlaceBlocksPayload.MAX_PER_BATCH) {

@@ -5,6 +5,7 @@ import static dev.curvegen.client.Lang.tr;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.curvegen.client.BlockChoices;
 import dev.curvegen.client.CurveGenClient;
+import dev.curvegen.client.CushionOptions;
 import dev.curvegen.client.Lang;
 import dev.curvegen.client.LitematicExporter;
 import dev.curvegen.client.PaintBlocks;
@@ -15,6 +16,7 @@ import dev.curvegen.client.edit.EditShape;
 import dev.curvegen.client.edit.Editor;
 import dev.curvegen.core.Bezier3;
 import dev.curvegen.core.Count3;
+import dev.curvegen.core.Cushions2D.Cushion;
 import dev.curvegen.core.Layout;
 import dev.curvegen.core.Mesh3;
 import dev.curvegen.core.Message;
@@ -26,6 +28,7 @@ import dev.curvegen.core.Settle2D;
 import dev.curvegen.core.Shape3;
 import dev.curvegen.core.ShapeSettings;
 import dev.curvegen.core.ShapeSettings.BzMode;
+import dev.curvegen.core.ShapeSettings.CushionLevel;
 import dev.curvegen.core.ShapeSettings.EllipseMode;
 import dev.curvegen.core.ShapeSettings.Eq3Mode;
 import dev.curvegen.core.ShapeSettings.EqMode;
@@ -72,6 +75,7 @@ import net.minecraft.client.input.InputWithModifiers;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 
@@ -1228,7 +1232,7 @@ public class CurveScreen extends ControlScreen {
     }
 
     private void initBlocks() {
-        int rows = BlockChoices.FAMILIES.length + 1,
+        int rows = BlockChoices.FAMILIES.length + 2,
                 pitch = Math.min(ROW, (height - 30 - top()) / rows),
                 h = Math.min(20, pitch - 1);
         int
@@ -1283,6 +1287,7 @@ public class CurveScreen extends ControlScreen {
             addRenderableWidget(pick);
             icons.add(new Icon(M + useW + 3, y + (h - 16) / 2, new ItemStack(block)));
         }
+        cushionRow(top() + (rows - 2) * pitch, h, useW, pickX, pickW);
         int ry = top() + (rows - 1) * pitch, room = paintInStrip ? panelW + 6 : panelW - 4, paintText = 0;
         if (!paintInStrip)
             for (Paint.Source s : Paint.Source.values())
@@ -1321,6 +1326,35 @@ public class CurveScreen extends ControlScreen {
         addRenderableWidget(paintButton);
         hint = tr("curvegen.screen.choose_a_block_per_piece_type_or_match_them");
         hintY = top() + rows * pitch + 2;
+    }
+
+    private void cushionRow(int y, int h, int useW, int pickX, int pickW) {
+        String off = CushionOptions.off(S);
+        TabButton use = new TabButton(M, y, useW, h, Lang.optionStatus(S.cushions), false, S.cushions, () -> {
+            S.cushions = !S.cushions;
+            dirty = true;
+            rebuildWidgets();
+        });
+        use.active = off == null;
+        use.setTooltip(Tooltip.create(Component.translatable(
+                off != null ? off : S.cushions ? "curvegen.cushions.in_use" : "curvegen.cushions.not_in_use")));
+        addRenderableWidget(use);
+        CycleButton<CushionLevel> level = CycleButton.<CushionLevel>builder(
+                        v -> Component.translatable(CushionOptions.name(v)), S.cushionLevel)
+                .withValues(CushionLevel.values())
+                .displayOnlyValue()
+                .withTooltip(v -> Tooltip.create(Component.translatable(
+                        off != null
+                                ? off
+                                : S.cushions ? CushionOptions.name(v) + ".tip" : "curvegen.cushions.level_off")))
+                .create(pickX, y, pickW, h, Component.translatable("curvegen.cushions"), (_, v) -> {
+                    S.cushionLevel = v;
+                    dirty = true;
+                });
+        level.active = off == null && S.cushions;
+        if (!S.cushions) level.setMessage(Component.translatable("curvegen.cushions"));
+        addRenderableWidget(level);
+        icons.add(new Icon(M + useW + 3, y + (h - 16) / 2, CushionOptions.icon(DyeColor.RED)));
     }
 
     private int countScroll, countContentH;
@@ -1465,7 +1499,36 @@ public class CurveScreen extends ControlScreen {
                         false));
             }
         }
+        cushionRows(rows, painted, resolved);
         return rows;
+    }
+
+    private void cushionRows(List<CountRow> rows, Painted painted, PaintBlocks.Resolved resolved) {
+        if (!S.usesCushions() && result.cushions().isEmpty()) return;
+        int[] counts = new int[DyeColor.VALUES.size()];
+        int total = 0;
+        for (int k = 0; k < Math.max(1, S.depth); k++)
+            for (Cushion c : PaintBlocks.cushions2D(result, k, painted)) {
+                counts[
+                        PaintBlocks.cushionColor(result, c, k, painted, resolved, BlockChoices.CHOICE)
+                                .ordinal()]++;
+                total++;
+            }
+        String n = String.valueOf(total), many = tr("curvegen.editor.many_cushions", total);
+        String name = tr("curvegen.cushions");
+        rows.add(header(name, n, tw(n), total == 0, total > Editor.MANY_CUSHIONS ? many : name, false));
+        for (DyeColor color : DyeColor.VALUES) {
+            int count = counts[color.ordinal()];
+            if (count > 0) rows.add(itemRow(CushionOptions.icon(color), name, count));
+        }
+    }
+
+    private CountRow itemRow(ItemStack item, String kind, long count) {
+        String full = item.getHoverName().getString(), n = String.valueOf(count), name = full;
+        int nw = tw(n), room = panelW - 20 - nw - 6;
+        if (tw(name) > room) name = font.plainSubstrByWidth(name, room - tw("…")) + "…";
+        return new CountRow(
+                false, name, n, nw, -1, false, tr("curvegen.screen.piece_count", kind, full, count), false, item);
     }
 
     private int openPieces() {
@@ -1507,21 +1570,7 @@ public class CurveScreen extends ControlScreen {
         }
         List<java.util.Map.Entry<Block, Long>> sorted = new ArrayList<>(byBlock.entrySet());
         sorted.sort(java.util.Map.Entry.<Block, Long>comparingByValue().reversed());
-        for (var e : sorted) {
-            String full = e.getKey().getName().getString(), n = String.valueOf(e.getValue()), name = full;
-            int nw = tw(n), room = panelW - 20 - nw - 6;
-            if (tw(name) > room) name = font.plainSubstrByWidth(name, room - tw("…")) + "…";
-            rows.add(new CountRow(
-                    false,
-                    name,
-                    n,
-                    nw,
-                    -1,
-                    false,
-                    tr("curvegen.screen.piece_count", BlockChoices.familyName(f), full, e.getValue()),
-                    false,
-                    new ItemStack(e.getKey())));
-        }
+        for (var e : sorted) rows.add(itemRow(new ItemStack(e.getKey()), BlockChoices.familyName(f), e.getValue()));
     }
 
     private void countRows3(List<CountRow> rows) {

@@ -148,6 +148,25 @@ class PresetDataTest {
     }
 
     @Test
+    void cushionsTravelWithTheBlocks() {
+        ShapeSettings s = new ShapeSettings(), t = new ShapeSettings();
+        s.cushions = true;
+        s.cushionLevel = ShapeSettings.CushionLevel.COMMANDS;
+        Map<String, String> saved = PresetData.captureBlocks(s, Pieces.Family::name);
+        PresetData.applyBlocks(saved, t, (_, _) -> {});
+        assertTrue(t.cushions);
+        assertEquals(ShapeSettings.CushionLevel.COMMANDS, t.cushionLevel);
+        saved.remove("cushionsUsed");
+        saved.put("cushionLevel", "LATER");
+        PresetData.applyBlocks(saved, t, (_, _) -> {});
+        assertFalse(t.cushions, "an older preset turns them off");
+        assertEquals(ShapeSettings.CushionLevel.COMMANDS, t.cushionLevel, "an unknown level is left alone");
+        t.cushions = true;
+        PresetData.applyBlocks(Map.of(), t, (_, _) -> {});
+        assertTrue(t.cushions, "a preset without blocks changes nothing");
+    }
+
+    @Test
     void examplesMatchTheOldExampleButton() {
         assertEquals(7, PresetData.examples().size());
         String[] names = {

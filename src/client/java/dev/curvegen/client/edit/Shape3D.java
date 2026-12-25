@@ -184,7 +184,7 @@ final class Shape3D implements EditShape {
         Solved v = (Solved) solved;
         Solver3.Result r = v.result;
         Message error = r.shape().error();
-        if (error != null) return new Content(List.of(), List.of(), v.topColours, error);
+        if (error != null) return new Content(List.of(), List.of(), List.of(), v.topColours, error);
         Painted painted = v.painted == null ? null : v.painted.painted();
         PaintBlocks.States3 states = new PaintBlocks.States3(
                 painted == null ? null : PaintBlocks.resolve(painted, PaintBlocks.viewer3(v.painted)));
@@ -203,6 +203,6 @@ final class Shape3D implements EditShape {
                     else if (v.carve != null && v.carve.get(c) && r.grid()[c] == Pieces3.AIR)
                         carve.add(new BlockPos(x - pad, y - pad, z - pad));
                 }
-        return new Content(blocks, carve, v.topColours, null);
+        return new Content(blocks, List.of(), carve, v.topColours, null);
     }
 }

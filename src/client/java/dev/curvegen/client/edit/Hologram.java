@@ -2,8 +2,10 @@ package dev.curvegen.client.edit;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import dev.curvegen.PlacedCushion;
 import dev.curvegen.client.ColorIndex;
 import dev.curvegen.core.Message;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
@@ -18,6 +20,7 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
+import net.minecraft.world.entity.decoration.Cushion;
 import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -32,7 +35,12 @@ public final class Hologram {
     private static final float[] NO_QUADS = new float[0];
     private static final byte[] NO_SIDES = new byte[0];
 
+    private record Held(PlacedCushion cushion, Entry holder, Entry box) {}
+
     private final List<Entry> entries;
+    private final List<Held> cushions;
+    private final Long2ObjectOpenHashMap<Entry> at = new Long2ObjectOpenHashMap<>();
+    private final LongOpenHashSet cleared = new LongOpenHashSet();
     private final List<BlockPos> carve;
     private final boolean drawn;
     private final int blockLimit;
@@ -40,6 +48,7 @@ public final class Hologram {
 
     private List<Entry> toPlace = List.of();
     private List<BlockPos> toBreak = List.of();
+    private int cushionsToPlace;
     private List<Entry> placeWet = List.of(), placeDry = List.of();
     private List<BlockPos> breakWet = List.of(), breakDry = List.of();
 
@@ -72,51 +81,72 @@ public final class Hologram {
                     cubes.contains(BlockPos.asLong(x - 1, y, z)),
                     cubes.contains(BlockPos.asLong(x + 1, y, z))
                 };
-                for (AABB b : shapes.get(p.state()).toAabbs()) {
-                    float a = (float) (x + b.minX), c = (float) (y + b.minY), d = (float) (z + b.minZ);
-                    float e = (float) (x + b.maxX), f = (float) (y + b.maxY), g = (float) (z + b.maxZ);
-                    if (!(hidden[0] && b.minY <= 0)) {
-                        quads.add(new float[] {a, c, d, e, c, d, e, c, g, a, c, g});
-                        sides.add((byte) 0);
-                    }
-                    if (!(hidden[1] && b.maxY >= 1)) {
-                        quads.add(new float[] {a, f, d, a, f, g, e, f, g, e, f, d});
-                        sides.add((byte) 1);
-                    }
-                    if (!(hidden[2] && b.minZ <= 0)) {
-                        quads.add(new float[] {a, c, d, a, f, d, e, f, d, e, c, d});
-                        sides.add((byte) 2);
-                    }
-                    if (!(hidden[3] && b.maxZ >= 1)) {
-                        quads.add(new float[] {a, c, g, e, c, g, e, f, g, a, f, g});
-                        sides.add((byte) 3);
-                    }
-                    if (!(hidden[4] && b.minX <= 0)) {
-                        quads.add(new float[] {a, c, d, a, c, g, a, f, g, a, f, d});
-                        sides.add((byte) 4);
-                    }
-                    if (!(hidden[5] && b.maxX >= 1)) {
-                        quads.add(new float[] {e, c, d, e, f, d, e, f, g, e, c, g});
-                        sides.add((byte) 5);
-                    }
-                }
+                for (AABB b : shapes.get(p.state()).toAabbs()) addBox(quads, sides, b, x, y, z, hidden);
             }
-            float[] flat = quads.isEmpty() ? NO_QUADS : new float[quads.size() * 12];
-            byte[] side = quads.isEmpty() ? NO_SIDES : new byte[quads.size()];
-            for (int q = 0; q < side.length; q++) {
-                System.arraycopy(quads.get(q), 0, flat, q * 12, 12);
-                side[q] = sides.get(q);
-            }
-            out.add(new Entry(
+            out.add(entry(
                     p.dx(),
                     p.dy(),
                     p.dz(),
                     p.state(),
-                    flat,
-                    side,
+                    quads,
+                    sides,
                     ColorIndex.of(p.state().getBlock(), content.topColours())));
         }
         entries = out;
+        if (!content.cushions().isEmpty()) {
+            for (Entry e : entries) at.put(BlockPos.asLong(e.dx, e.dy, e.dz), e);
+            for (BlockPos p : carve) cleared.add(p.asLong());
+        }
+        cushions = new ArrayList<>(content.cushions().size());
+        for (PlacedCushion c : content.cushions()) {
+            quads.clear();
+            sides.clear();
+            BlockPos cell = c.cell();
+            if (drawn) addBox(quads, sides, c.box(), 0, 0, 0, new boolean[6]);
+            cushions.add(new Held(
+                    c,
+                    at.get(c.holder().asLong()),
+                    entry(cell.getX(), cell.getY(), cell.getZ(), null, quads, sides, ColorIndex.of(c.color()))));
+        }
+    }
+
+    private static void addBox(List<float[]> quads, List<Byte> sides, AABB b, int x, int y, int z, boolean[] hidden) {
+        float a = (float) (x + b.minX), c = (float) (y + b.minY), d = (float) (z + b.minZ);
+        float e = (float) (x + b.maxX), f = (float) (y + b.maxY), g = (float) (z + b.maxZ);
+        if (!(hidden[0] && b.minY <= 0)) {
+            quads.add(new float[] {a, c, d, e, c, d, e, c, g, a, c, g});
+            sides.add((byte) 0);
+        }
+        if (!(hidden[1] && b.maxY >= 1)) {
+            quads.add(new float[] {a, f, d, a, f, g, e, f, g, e, f, d});
+            sides.add((byte) 1);
+        }
+        if (!(hidden[2] && b.minZ <= 0)) {
+            quads.add(new float[] {a, c, d, a, f, d, e, f, d, e, c, d});
+            sides.add((byte) 2);
+        }
+        if (!(hidden[3] && b.maxZ >= 1)) {
+            quads.add(new float[] {a, c, g, e, c, g, e, f, g, a, f, g});
+            sides.add((byte) 3);
+        }
+        if (!(hidden[4] && b.minX <= 0)) {
+            quads.add(new float[] {a, c, d, a, c, g, a, f, g, a, f, d});
+            sides.add((byte) 4);
+        }
+        if (!(hidden[5] && b.maxX >= 1)) {
+            quads.add(new float[] {e, c, d, e, f, d, e, f, g, e, c, g});
+            sides.add((byte) 5);
+        }
+    }
+
+    private static Entry entry(int x, int y, int z, BlockState state, List<float[]> quads, List<Byte> sides, int rgb) {
+        float[] flat = quads.isEmpty() ? NO_QUADS : new float[quads.size() * 12];
+        byte[] side = quads.isEmpty() ? NO_SIDES : new byte[quads.size()];
+        for (int q = 0; q < side.length; q++) {
+            System.arraycopy(quads.get(q), 0, flat, q * 12, 12);
+            side[q] = sides.get(q);
+        }
+        return new Entry(x, y, z, state, flat, side, rgb);
     }
 
     public int size() {
@@ -141,6 +171,43 @@ public final class Hologram {
         return toBreak.size();
     }
 
+    public int placingCushions() {
+        return cushionsToPlace;
+    }
+
+    public List<PlacedCushion> cushions(Minecraft mc, BlockPos origin, boolean overwrite, boolean carving) {
+        return placeable(mc, origin, overwrite, carving).stream()
+                .map(h -> h.cushion.offset(origin))
+                .toList();
+    }
+
+    private List<Held> placeable(Minecraft mc, BlockPos origin, boolean overwrite, boolean carving) {
+        return cushions.stream()
+                .filter(h -> (overwrite || fits(mc, origin, h)) && !covered(mc, origin, h, overwrite, carving))
+                .toList();
+    }
+
+    private static boolean fits(Minecraft mc, BlockPos origin, Held h) {
+        BlockState now = mc.level.getBlockState(origin.offset(h.holder.dx, h.holder.dy, h.holder.dz));
+        return (free(now) || now == h.holder.state)
+                && mc.level
+                        .getEntitiesOfClass(
+                                Cushion.class, h.cushion.box().move(origin).deflate(0.01))
+                        .isEmpty();
+    }
+
+    private boolean covered(Minecraft mc, BlockPos origin, Held h, boolean overwrite, boolean carving) {
+        for (BlockPos cell : BlockPos.betweenClosed(h.cushion.box().nextDeflated())) {
+            BlockPos p = origin.offset(cell);
+            BlockState now = mc.level.getBlockState(p);
+            Entry ours = at.get(cell.asLong());
+            if (ours != null && (overwrite || free(now))) now = ours.state;
+            else if (carving && cleared.contains(cell.asLong())) return false;
+            if (!now.isSuffocating(mc.level, p)) return false;
+        }
+        return true;
+    }
+
     public static boolean free(BlockState current) {
         return current.isAir() || current.canBeReplaced();
     }
@@ -157,6 +224,9 @@ public final class Hologram {
             place.add(e);
             if (drawn && e.sides.length > 0) (underWater(mc, p) ? wet : dry).add(e);
         }
+        List<Held> held = placeable(mc, origin, overwrite, carving);
+        cushionsToPlace = held.size();
+        if (drawn) for (Held h : held) (underWater(mc, origin.offset(h.cushion.cell())) ? wet : dry).add(h.box);
         List<BlockPos> brk = new ArrayList<>(), brkWet = new ArrayList<>(), brkDry = new ArrayList<>();
         if (carving)
             for (BlockPos o : carve) {
@@ -199,6 +269,15 @@ public final class Hologram {
             states.add(e.state);
             old.add(cur);
         }
+        if (pos.isEmpty())
+            placeable(mc, origin, overwrite, carving).stream()
+                    .map(Held::holder)
+                    .distinct()
+                    .forEach(e -> {
+                        pos.add(origin.offset(e.dx, e.dy, e.dz));
+                        states.add(e.state);
+                        old.add(e.state);
+                    });
     }
 
     public void submit(

@@ -1,6 +1,9 @@
 package dev.curvegen.client.edit;
 
+import dev.curvegen.PlacedCushion;
+import dev.curvegen.client.BlockChoices;
 import dev.curvegen.client.PaintBlocks;
+import dev.curvegen.core.Cushions2D.Cushion;
 import dev.curvegen.core.Pieces;
 import dev.curvegen.core.ShapeSettings;
 import dev.curvegen.core.Solver;
@@ -16,6 +19,7 @@ import java.util.List;
 import java.util.function.BooleanSupplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.block.state.BlockState;
 
 final class Shape2D implements EditShape {
@@ -126,7 +130,7 @@ final class Shape2D implements EditShape {
     public Content build(Object solved, Orient o) {
         Solved v = (Solved) solved;
         Solver.Result r = v.result;
-        if (r.target().error != null) return new Content(List.of(), List.of(), r.floor(), r.target().error);
+        if (r.target().error != null) return new Content(List.of(), List.of(), List.of(), r.floor(), r.target().error);
         boolean floor = r.floor();
         Orient at = floor == (Orient.worldAxis(o.z()) == 1)
                 ? o
@@ -156,7 +160,15 @@ final class Shape2D implements EditShape {
                     if (state != null) blocks.add(new Placed(w[0], w[1], w[2], state));
                 }
             }
-        return new Content(blocks, carve, floor, null);
+        List<PlacedCushion> cushions = new ArrayList<>();
+        for (int k = 0; k < depth; k++)
+            for (Cushion c : PaintBlocks.cushions2D(r, k, painted)) {
+                int[] w = at.cell(c.i() - m, c.y() / 16 - m, k, size);
+                Direction side = c.side() == 0 ? null : c.side() > 0 ? right : right.getOpposite();
+                DyeColor color = PaintBlocks.cushionColor(r, c, k, painted, paint, BlockChoices.CHOICE);
+                cushions.add(new PlacedCushion(new BlockPos(w[0], w[1], w[2]), c.y() % 16, side, color));
+            }
+        return new Content(blocks, cushions, carve, floor, null);
     }
 
     @Override

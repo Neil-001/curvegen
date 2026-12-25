@@ -41,6 +41,12 @@ public final class ShapeSettings {
         ABOVE
     }
 
+    public enum CushionLevel {
+        HAND,
+        TEMPORARY,
+        COMMANDS
+    }
+
     public Gen gen = Gen.ELLIPSE;
 
     public int eW = 31, eH = 19;
@@ -106,6 +112,13 @@ public final class ShapeSettings {
 
     public boolean slab = true, stair = true, trap = true, shelf = true, fence = true, pane = true, wall = true;
     public boolean chain = false, rod = false;
+
+    public boolean cushions = false;
+    public CushionLevel cushionLevel = CushionLevel.TEMPORARY;
+
+    public boolean usesCushions() {
+        return cushions && !floor && !is3d();
+    }
 
     public boolean allows(Pieces.Family f) {
         return switch (f) {
@@ -221,6 +234,8 @@ public final class ShapeSettings {
         wall = o.wall;
         chain = o.chain;
         rod = o.rod;
+        cushions = o.cushions;
+        cushionLevel = o.cushionLevel;
         fullConnects = o.fullConnects;
         depth = o.depth;
         overwrite = o.overwrite;
@@ -310,6 +325,8 @@ public final class ShapeSettings {
                 && wall == o.wall
                 && chain == o.chain
                 && rod == o.rod
+                && cushions == o.cushions
+                && cushionLevel == o.cushionLevel
                 && fullConnects == o.fullConnects
                 && depth == o.depth
                 && overwrite == o.overwrite

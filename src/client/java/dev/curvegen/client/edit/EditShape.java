@@ -1,5 +1,6 @@
 package dev.curvegen.client.edit;
 
+import dev.curvegen.PlacedCushion;
 import dev.curvegen.client.Lang;
 import dev.curvegen.core.Message;
 import dev.curvegen.core.ShapeSettings;
@@ -16,7 +17,12 @@ import net.minecraft.world.level.block.state.BlockState;
 public interface EditShape {
     record Placed(int dx, int dy, int dz, BlockState state) {}
 
-    record Content(List<Placed> blocks, List<BlockPos> carve, boolean topColours, Message error) {}
+    record Content(
+            List<Placed> blocks,
+            List<PlacedCushion> cushions,
+            List<BlockPos> carve,
+            boolean topColours,
+            Message error) {}
 
     static EditShape of(ShapeSettings s) {
         return s.is3d() ? new Shape3D(s) : new Shape2D(s);

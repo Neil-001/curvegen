@@ -9,7 +9,24 @@ public final class Solver {
     private Solver() {}
 
     public record Result(
-            byte[] grid, int nx, int ny, double err, double area, int[] counts, Target target, boolean floor) {
+            byte[] grid,
+            int nx,
+            int ny,
+            double err,
+            double area,
+            int[] counts,
+            Target target,
+            boolean floor,
+            List<Cushions2D.Cushion> cushions) {
+        public Result(
+                byte[] grid, int nx, int ny, double err, double area, int[] counts, Target target, boolean floor) {
+            this(grid, nx, ny, err, area, counts, target, floor, List.of());
+        }
+
+        Result with(List<Cushions2D.Cushion> cushions, double err) {
+            return new Result(grid, nx, ny, err, area, counts, target, floor, cushions);
+        }
+
         public int at(int i, int j) {
             return grid[j * nx + i];
         }
@@ -25,6 +42,13 @@ public final class Solver {
     }
 
     public static Result solve(Target t, ShapeSettings s) {
+        Result plain = solve(t, s, t.errTab);
+        if (!s.usesCushions()) return plain;
+        Result eased = solve(t, s, Cushions2D.eased(t, s.cushionLevel));
+        return eased.err() < plain.err() ? eased : plain;
+    }
+
+    private static Result solve(Target t, ShapeSettings s, short[][] errors) {
         final int nx = t.nx, ny = t.ny, N = nx * ny;
         final boolean floor = s.floor, deep = s.depth > 1, fullConnects = s.fullConnects;
         List<Integer> ids = new ArrayList<>(List.of(Pieces.EMPTY, Pieces.FULL));
@@ -114,7 +138,7 @@ public final class Solver {
 
             int err(int idx, int st) {
                 int k = t.kind[idx];
-                return k == 0 ? Pieces.PIXELS[st] : k == 1 ? 256 - Pieces.PIXELS[st] : t.errTab[idx][st];
+                return k == 0 ? Pieces.PIXELS[st] : k == 1 ? 256 - Pieces.PIXELS[st] : errors[idx][st];
             }
 
             int cost(int idx) {
@@ -160,7 +184,10 @@ public final class Solver {
                     int st = cand == Pieces.WALL
                             ? wallGuess
                             : !Pieces.isType(cand) ? cand : cand >= Pieces.F_FENCE ? cand + four : cand + side;
-                    int e = t.errTab[idx][st];
+                    int e = errors[idx][st];
+                    if (errors != t.errTab)
+                        for (int k = 1; k < cells.length; k++)
+                            e += errors[cells[k][1] * nx + cells[k][0]][mirrored(st, cells[k][2])];
                     if (e < bestE || (e == bestE && beatsAir(cand, best))) {
                         bestE = e;
                         best = cand;
@@ -227,11 +254,11 @@ public final class Solver {
                     out[q] = (byte) Pieces.wall(Pieces.wallLeft(v), Pieces.wallRight(v), Pieces.wallCovered(v), true);
             }
         double err = 0;
-        for (int q = 0; q < N; q++) err += c.err(q, out[q]);
+        for (int q = 0; q < N; q++) err += t.kind[q] == 2 ? t.errTab[q][out[q]] : c.err(q, out[q]);
         err /= 256;
 
+        byte[] solid = out.clone();
         if (t.hollow) {
-            byte[] solid = out.clone();
             for (int j = 0; j < ny; j++)
                 for (int i = 0; i < nx; i++) {
                     if (solid[j * nx + i] != Pieces.FULL) continue;
@@ -250,7 +277,8 @@ public final class Solver {
         }
         int[] counts = new int[Pieces.COUNT];
         for (byte b : out) counts[b & 0xFF]++;
-        return new Result(out, nx, ny, err, t.area, counts, t, floor);
+        Result r = new Result(out, nx, ny, err, t.area, counts, t, floor);
+        return s.usesCushions() ? Cushions2D.add(r, solid, s.cushionLevel) : r;
     }
 
     private static boolean beatsAir(int cand, int best) {
@@ -262,14 +290,16 @@ public final class Solver {
     }
 
     private static void setOrbit(byte[] grid, int nx, int[][] cells, int p) {
-        for (int[] c : cells)
-            grid[c[1] * nx + c[0]] = (byte)
-                    switch (c[2]) {
-                        case 0 -> p;
-                        case 1 -> Pieces.MX[p];
-                        case 2 -> Pieces.MY[p];
-                        default -> Pieces.MX[Pieces.MY[p]];
-                    };
+        for (int[] c : cells) grid[c[1] * nx + c[0]] = (byte) mirrored(p, c[2]);
+    }
+
+    private static int mirrored(int p, int turn) {
+        return switch (turn) {
+            case 0 -> p;
+            case 1 -> Pieces.MX[p];
+            case 2 -> Pieces.MY[p];
+            default -> Pieces.MX[Pieces.MY[p]];
+        };
     }
 
     public static Result run(ShapeSettings s) {

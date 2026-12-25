@@ -225,6 +225,8 @@ public final class PresetData {
             d.put(key(f), blockId.apply(f));
             if (f != Pieces.Family.FULL) d.put(key(f) + "Used", String.valueOf(s.allows(f)));
         }
+        d.put("cushionsUsed", String.valueOf(s.cushions));
+        d.put("cushionLevel", s.cushionLevel.name());
         return d;
     }
 
@@ -232,6 +234,9 @@ public final class PresetData {
         if (d.containsKey("wallUsed") && !d.containsKey("shelfUsed")) s.shelf = false;
         if (d.containsKey("wallUsed") && !d.containsKey("chainUsed")) s.chain = false;
         if (d.containsKey("wallUsed") && !d.containsKey("rodUsed")) s.rod = false;
+        if (d.containsKey("wallUsed")) s.cushions = "true".equals(d.get("cushionsUsed"));
+        for (ShapeSettings.CushionLevel level : ShapeSettings.CushionLevel.values())
+            if (level.name().equals(d.get("cushionLevel"))) s.cushionLevel = level;
         for (Pieces.Family f : Pieces.Family.values()) {
             if (f == Pieces.Family.AIR) continue;
             String used = d.get(key(f) + "Used");

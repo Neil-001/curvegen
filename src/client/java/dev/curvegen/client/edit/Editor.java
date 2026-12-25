@@ -63,6 +63,7 @@ public final class Editor {
     private static final double REACH = 256;
     private static final int UNDO_LIMIT = 100;
     private static final int VERY_LARGE = 1_000_000;
+    public static final int MANY_CUSHIONS = 500;
 
     private record Snapshot(ShapeSettings settings, Box box, Orient orient, int[] follow, int[] pivot) {}
 
@@ -276,7 +277,7 @@ public final class Editor {
             Placement.say(Lang.component("curvegen.editor.occupied"));
             return;
         }
-        Placement.place(mc, pos, states, old);
+        Placement.place(mc, pos, states, old, hologram.cushions(mc, origin(), S.overwrite, S.carve), S.overwrite);
         end();
     }
 
@@ -1256,6 +1257,10 @@ public final class Editor {
             else if (updating) what = Lang.tr("curvegen.editor.counts_updating", what);
             panel.aside(what, info ? idle : busy, busy);
             if (!hologram.isDrawn()) panel.note(Lang.tr("curvegen.editor.outline_only"), HudPanel.NOTICE);
+            int cushions = hologram.placingCushions();
+            if (cushions > MANY_CUSHIONS)
+                panel.note(Lang.tr("curvegen.editor.many_cushions", cushions), HudPanel.NOTICE);
+            else if (info && cushions > 0) panel.note(Lang.tr("curvegen.editor.cushions", cushions), HudPanel.MUTED);
             if (hologram.size() > VERY_LARGE)
                 panel.note(
                         Lang.tr(

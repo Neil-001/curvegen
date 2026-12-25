@@ -11,6 +11,7 @@ public final class Target {
     public final int nx, ny;
     public final byte[] kind;
     public final short[][] errTab;
+    private final int[][] rows;
     public double area;
     public boolean symX, symY, hollow;
     public final List<double[]> overlay = new ArrayList<>(), dashed = new ArrayList<>();
@@ -31,6 +32,11 @@ public final class Target {
         this.ny = ny;
         kind = new byte[nx * ny];
         errTab = new short[nx * ny][];
+        rows = new int[nx * ny][];
+    }
+
+    int row(int idx, int y) {
+        return kind[idx] == 2 ? rows[idx][y] : kind[idx] == 1 ? 0xFFFF : 0;
     }
 
     interface Inside {
@@ -65,7 +71,10 @@ public final class Target {
             for (int k = 0; k < 256; k++) e += mk[k] ^ tg[k];
             tab[s] = (short) e;
         }
+        int[] want = new int[16];
+        for (int k = 0; k < 256; k++) want[k / 16] |= tg[k] << k % 16;
         kind[idx] = 2;
+        rows[idx] = want;
         errTab[idx] = tab;
         area += cnt / 256.0;
     }

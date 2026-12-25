@@ -3,6 +3,7 @@ package dev.curvegen.core;
 import java.util.ArrayDeque;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.function.Predicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
@@ -10,21 +11,41 @@ import org.jspecify.annotations.Nullable;
 public final class CommandReplies {
     public static final String SUCCESS = "commands.setblock.success",
             FAILED = "commands.setblock.failed",
-            HERE = "command.context.here";
-    private static final String[] ERRORS = {"command.unknown.", "argument.pos.", "argument.block.", "argument.id."};
+            HERE = "command.context.here",
+            NOTHING_TO_KILL = "argument.entity.notfound.entity";
+    private static final String SUMMONED = "commands.summon.success", KILLED = "commands.kill.success";
+    private static final String[] ERRORS = {
+        "command.unknown.",
+        "argument.pos.",
+        "argument.block.",
+        "argument.id.",
+        "argument.resource.",
+        "commands.summon.failed",
+        "commands.summon.invalidPosition"
+    };
     private static final Pattern SETBLOCK = Pattern.compile("setblock (-?\\d+) (-?\\d+) (-?\\d+)( .*)?");
     private static final Pattern NESTED_COMMAND = Pattern.compile("^(?:execute|return)\\s+(?:run|.*?\\s+run)\\s+");
     static final int TIMEOUT = 200, GRACE = 40;
 
     private record Pos(int x, int y, int z) {}
 
-    private record Sent(@Nullable Pos pos, boolean own, boolean anywhere) {
+    private record Sent(
+            @Nullable Pos pos,
+            boolean own,
+            boolean anywhere,
+            @Nullable String success) {
         boolean sets(Pos p) {
             return anywhere || p.equals(pos);
         }
+
+        boolean reports(String key) {
+            return this == MULTIPLE_REPLIES
+                    ? key.startsWith(SUMMONED) || key.startsWith(KILLED)
+                    : success != null && key.startsWith(success);
+        }
     }
 
-    private static final Sent MULTIPLE_REPLIES = new Sent(null, false, true);
+    private static final Sent MULTIPLE_REPLIES = new Sent(null, false, true, null);
     private final ArrayDeque<Sent> sent = new ArrayDeque<>();
     private final Set<String> shown = new HashSet<>();
     private int own;
@@ -33,11 +54,23 @@ public final class CommandReplies {
     private int idle, grace;
 
     public void sent(int x, int y, int z) {
+        sent(new Sent(new Pos(x, y, z), true, false, null));
+    }
+
+    public void sent(String command) {
+        sent(new Sent(null, true, false, successOf(command)));
+    }
+
+    private void sent(Sent command) {
         idle = 0;
         if (sent.peekLast() == MULTIPLE_REPLIES) return;
         if (own == 0 && grace == 0) shown.clear();
-        sent.add(new Sent(new Pos(x, y, z), true, false));
+        sent.add(command);
         own++;
+    }
+
+    private static @Nullable String successOf(String command) {
+        return command.startsWith("summon ") ? SUMMONED : command.startsWith("kill ") ? KILLED : null;
     }
 
     public void other(String command) {
@@ -50,12 +83,12 @@ public final class CommandReplies {
             nested.reset(executable);
         }
         boolean setblock = executable.equals("setblock") || executable.startsWith("setblock ");
-        if (setblock && !executable.equals(command)) {
+        if ((setblock || successOf(executable) != null) && !executable.equals(command)) {
             sent.add(MULTIPLE_REPLIES);
             return;
         }
         Pos pos = setblockAt(command);
-        sent.add(new Sent(pos, false, pos == null && setblock));
+        sent.add(new Sent(pos, false, pos == null && setblock, successOf(command)));
     }
 
     private static @Nullable Pos setblockAt(String command) {
@@ -83,9 +116,17 @@ public final class CommandReplies {
 
     public boolean hidesSuccess(String key, int x, int y, int z) {
         Pos p = new Pos(x, y, z);
-        if (!SUCCESS.equals(key) || sent.stream().noneMatch(c -> c.sets(p))) return false;
+        return SUCCESS.equals(key) && answers(c -> c.sets(p));
+    }
+
+    public boolean hidesSuccess(String key) {
+        return answers(c -> c.reports(key));
+    }
+
+    private boolean answers(Predicate<Sent> reply) {
+        if (sent.stream().noneMatch(reply)) return false;
         ownError = false;
-        while (!sent.peek().sets(p)) remove();
+        while (!reply.test(sent.peek())) remove();
         if (sent.peek() == MULTIPLE_REPLIES) {
             idle = 0;
             return false;
@@ -109,14 +150,15 @@ public final class CommandReplies {
             unsure = !sent.isEmpty();
             return false;
         }
-        if (!key.equals(FAILED) && !isError(key)) return false;
+        boolean harmless = key.equals(FAILED) || key.equals(NOTHING_TO_KILL) && KILLED.equals(sent.peek().success);
+        if (!harmless && !isError(key)) return false;
         remove();
         if (unsure) {
             unsure = !sent.isEmpty();
             return false;
         }
         ownError = true;
-        return key.equals(FAILED) || !shown.add(key);
+        return harmless || !shown.add(key);
     }
 
     private static boolean isError(String key) {

@@ -51,6 +51,23 @@ class PlacementFeedbackTest {
     }
 
     @Test
+    void cushionCommandsAreHiddenToo() {
+        Component summoned = Component.translatable("commands.summon.success", "Cushion"),
+                killed = Component.translatable("commands.kill.success.multiple", 2);
+        CommandReplies r = sent(1);
+        r.sent("summon minecraft:cushion 0.5 65.0 0.5");
+        r.sent("summon minecraft:cushion 1.5 65.0 0.5");
+        r.sent("kill @e[type=minecraft:cushion]");
+        r.sent("kill @e[type=minecraft:cushion]");
+        assertTrue(Placement.hides(r, success(0, 64, 0)));
+        assertTrue(Placement.hides(r, summoned));
+        assertTrue(Placement.hides(r, summoned));
+        assertTrue(Placement.hides(r, killed));
+        assertTrue(Placement.hides(r, failure("argument.entity.notfound.entity")));
+        assertFalse(Placement.hides(r, summoned), "every command has been answered");
+    }
+
+    @Test
     void thePlayersOwnCommandsStillPrint() {
         CommandReplies r = sent(3);
         assertFalse(Placement.hides(r, success(7, 64, 7)));
