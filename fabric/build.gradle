@@ -83,6 +83,7 @@ dependencies {
 	}
 
 	implementation project(':core')
+	testImplementation "com.github.Moulberry:AxiomClientAPI:${project.axiom_api_version}"
 	testImplementation rootProject.project(':core').sourceSets.test.output
 
 	components.withModule('dev.chromastudio:chromastudio-fabric') {

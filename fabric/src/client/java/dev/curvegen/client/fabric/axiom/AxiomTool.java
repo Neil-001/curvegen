@@ -36,6 +36,8 @@ final class AxiomTool implements CustomTool {
     private final AxiomBridge bridge;
     private final ToolService tools;
     private final RegionProvider regions;
+    private final AxiomClipboard clipboard = new AxiomClipboard();
+    private String copyMessage;
     private AxiomPose pose;
     private Orient lastOrient;
     private AxiomShape shape;
@@ -94,6 +96,7 @@ final class AxiomTool implements CustomTool {
     }
 
     private void discardPlan() {
+        copyMessage = null;
         plan = null;
         if (blocks != null) blocks.clear();
         blocks = null;
@@ -380,6 +383,13 @@ final class AxiomTool implements CustomTool {
         if (plan != null) text(reason == null ? tr("curvegen.axiom.confirm") : reason);
         if (button("curvegen.screen.apply", reason)) apply();
         if (button("curvegen.axiom.clear", pose == null ? tr("curvegen.axiom.preview") : null)) reset();
+        String copyReason = plan == null
+                ? blocked()
+                : !bridge.active() || stale() ? tr("curvegen.axiom.changed") : clipboard.blocked(shape.content());
+        if (button("curvegen.axiom.copy", copyReason))
+            copyMessage = clipboard.copy(shape.content(), regions::createBlock);
+        if (copyReason == null) tip(tr("curvegen.axiom.copy_tip"));
+        if (copyMessage != null) text(copyMessage);
     }
 
     private static boolean button(String key, String reason) {
