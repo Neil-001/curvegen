@@ -6,6 +6,7 @@ import dev.curvegen.client.CurveGenClient;
 import dev.curvegen.client.Placement;
 import dev.curvegen.client.edit.Capture;
 import dev.curvegen.client.edit.Editor;
+import dev.curvegen.client.fabric.axiom.AxiomBridge;
 import java.nio.file.Path;
 import java.util.List;
 import net.fabricmc.api.ClientModInitializer;
@@ -33,7 +34,11 @@ public class CurveGenFabricClient implements ClientModInitializer, ClientPlatfor
     public void onInitializeClient() {
         KeyMapping.Category.register(CurveGenClient.CATEGORY.id());
         CurveGenClient.init(this).forEach(KeyMappingHelper::registerKeyMapping);
-        ClientTickEvents.END_CLIENT_TICK.register(CurveGenClient::tick);
+        if (isModLoaded("axiom")) AxiomBridge.register();
+        ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+            if (AxiomBridge.tick(mc)) CurveGenClient.discardInput();
+            CurveGenClient.tick(mc);
+        });
         LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
             Editor.render(ctx.submitNodeCollector(), ctx.poseStack(), ctx.levelState().cameraRenderState.pos);
             Capture.render(ctx.submitNodeCollector(), ctx.poseStack(), ctx.levelState().cameraRenderState.pos);

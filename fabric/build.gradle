@@ -9,6 +9,19 @@ plugins {
 evaluationDependsOn ':core'
 
 repositories {
+	exclusiveContent {
+		forRepository {
+			maven {
+				name = 'Axiom client API'
+				url = 'https://jitpack.io'
+				metadataSources { artifact() }
+			}
+		}
+		filter {
+			includeModule 'com.github.Moulberry', 'AxiomClientAPI'
+			includeModule 'com.github.moulberry.imgui-java', 'imgui-java-binding'
+		}
+	}
 	mavenCentral()
 	maven {
 		name = 'TerraformersMC'
@@ -62,6 +75,13 @@ sourceSets {
 }
 
 dependencies {
+	clientCompileOnly "com.github.Moulberry:AxiomClientAPI:${project.axiom_api_version}"
+	clientCompileOnly "com.github.moulberry.imgui-java:imgui-java-binding:${project.axiom_imgui_version}"
+	if (project.hasProperty('axiomJar')) {
+		localRuntime files(project.axiomJar)
+		productionRuntimeMods files(project.axiomJar)
+	}
+
 	implementation project(':core')
 	testImplementation rootProject.project(':core').sourceSets.test.output
 

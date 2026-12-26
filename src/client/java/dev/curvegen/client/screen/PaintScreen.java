@@ -255,6 +255,10 @@ public class PaintScreen extends ControlScreen {
         if (rebuild) rebuildWidgets();
     }
 
+    private PaintScreen afterCapture() {
+        return new PaintScreen(parent instanceof CurveScreen curve ? curve.reopened() : new CurveScreen());
+    }
+
     private int patternRows(boolean on) {
         Paint p = S.paint;
         String offTip = tr("curvegen.paint.off_tip");
@@ -266,7 +270,7 @@ public class PaintScreen extends ControlScreen {
                 PatternStore.shownName(p.pattern),
                 chooseTip,
                 () -> new PatternLibraryScreen(
-                        this, chosen -> PatternLibraryScreen.use(S, chosen), () -> new PaintScreen(new CurveScreen())));
+                        this, chosen -> PatternLibraryScreen.use(S, chosen), this::afterCapture));
         String lock = on ? null : offTip;
         oneMaterialRow(lock);
 

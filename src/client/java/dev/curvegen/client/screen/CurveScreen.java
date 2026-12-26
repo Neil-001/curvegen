@@ -190,10 +190,21 @@ public class CurveScreen extends ControlScreen {
     private int dragPoint = -1;
     private boolean panning;
 
+    private final Runnable returnToAxiom;
+
     public CurveScreen() {
+        this(null);
+    }
+
+    public CurveScreen(Runnable returnToAxiom) {
         super(Component.translatable("curvegen.screen.title"));
+        this.returnToAxiom = returnToAxiom;
         followShape();
         S.fullConnects = BlockChoices.fullConnects(S);
+    }
+
+    CurveScreen reopened() {
+        return new CurveScreen(returnToAxiom);
     }
 
     private static final int M = 6,
@@ -509,8 +520,11 @@ public class CurveScreen extends ControlScreen {
         int orientText = namedOrient,
                 labelW = Math.max(tw(tr("curvegen.screen.depth")), tw(tr("curvegen.screen.height"))) + 2;
         int replaceText = toggleWidth("curvegen.screen.replace"), carveText = toggleWidth("curvegen.screen.carve");
-        boolean back = Editor.isActive();
-        Component placeName = Component.translatable(back ? "curvegen.screen.back_to_shape" : "curvegen.screen.place");
+        boolean back = returnToAxiom != null || Editor.isActive();
+        Component placeName = Component.translatable(
+                returnToAxiom != null
+                        ? "curvegen.axiom.back"
+                        : back ? "curvegen.screen.back_to_shape" : "curvegen.screen.place");
         Component placeLabel = placeName;
         int[] actionTexts = {font.width(placeName), tw(tr("curvegen.screen.export")), tw(tr("curvegen.screen.done"))};
         int actionText = Math.max(actionTexts[1], actionTexts[2]), primaryText = Math.max(actionTexts[0], actionText);
@@ -637,15 +651,25 @@ public class CurveScreen extends ControlScreen {
         Component tip = Component.translatable(
                 !place.active
                         ? "curvegen.screen.this_shape_can_t_be_put_in_the_world"
-                        : back
-                                ? "curvegen.screen.back_to_the_shape_in_the_world_with_the"
-                                : "curvegen.screen.puts_the_shape_in_the_world_as_a_hologram");
+                        : returnToAxiom != null
+                                ? "curvegen.axiom.back_tip"
+                                : back
+                                        ? "curvegen.screen.back_to_the_shape_in_the_world_with_the"
+                                        : "curvegen.screen.puts_the_shape_in_the_world_as_a_hologram");
         place.setTooltip(Tooltip.create(placeLabel == placeName ? tip : CommonComponents.joinLines(placeName, tip)));
         addRenderableWidget(place);
         Button export = Button.builder(Component.translatable("curvegen.screen.export"), _ -> export())
                 .bounds(bx + aw[0] + bgap, by, aw[1], 20)
                 .build();
-        export.setTooltip(Tooltip.create(Component.translatable("curvegen.screen.export_litematica")));
+        Component exportTip = Component.translatable("curvegen.screen.export_litematica");
+        if (CurveGenClient.platform.isModLoaded("axiom"))
+            exportTip = CommonComponents.joinLines(
+                    exportTip,
+                    Component.translatable(
+                            "curvegen.axiom.export",
+                            Component.translatable("axiom.editorui.mainmenu.file"),
+                            Component.translatable("axiom.editorui.mainmenu.file.import_schematic")));
+        export.setTooltip(Tooltip.create(exportTip));
         addRenderableWidget(export);
         addRenderableWidget(Button.builder(Component.translatable("curvegen.screen.done"), _ -> onClose())
                 .bounds(bx + aw[0] + aw[1] + 2 * bgap, by, aw[2], 20)
@@ -3282,8 +3306,14 @@ public class CurveScreen extends ControlScreen {
         return true;
     }
 
+    @Override
+    public void onClose() {
+        super.onClose();
+        if (returnToAxiom != null) returnToAxiom.run();
+    }
+
     private void place() {
-        if (Editor.isActive()) {
+        if (returnToAxiom != null || Editor.isActive()) {
             onClose();
             return;
         }

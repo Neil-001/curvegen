@@ -1,0 +1,101 @@
+package dev.curvegen.client.fabric.axiom;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import dev.curvegen.client.CurveGenClient;
+import dev.curvegen.client.edit.EditShape;
+import dev.curvegen.core.ShapeSettings;
+import dev.curvegen.core.edit.Orient;
+import java.util.List;
+import java.util.Map;
+import net.minecraft.SharedConstants;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.Bootstrap;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+class AxiomPlanTest {
+    @BeforeAll
+    static void loadBlocks() {
+        SharedConstants.tryDetectVersion();
+        Bootstrap.bootStrap();
+    }
+
+    @Test
+    void filterBothCarveAndPlacementAtWorldCoordinates() {
+        BlockPos at = new BlockPos(-9, 75, 32);
+        BlockState stone = Blocks.STONE.defaultBlockState();
+        BlockState air = Blocks.AIR.defaultBlockState();
+        BlockState stair = Blocks.OAK_STAIRS.defaultBlockState();
+        EditShape.Content content = new EditShape.Content(
+                List.of(
+                        new EditShape.Placed(-1, 0, 0, stair), new EditShape.Placed(1, 0, 0, stair),
+                        new EditShape.Placed(2, 0, 0, stair), new EditShape.Placed(3, 0, 0, stair)),
+                List.of(),
+                List.of(BlockPos.ZERO, BlockPos.ZERO.above(), BlockPos.ZERO.below()),
+                false,
+                null);
+        Map<BlockPos, BlockState> world = Map.of(at, stone, at.above(), stone, at.east(), stone, at.east(3), stair);
+        AxiomPlan plan = AxiomPlan.make(
+                content,
+                at,
+                false,
+                true,
+                p -> world.getOrDefault(p, air),
+                p -> !p.equals(at.above()) && !p.equals(at.east(2)));
+        assertEquals(1, plan.cleared());
+        assertEquals(2, plan.masked());
+        assertEquals(
+                List.of(new AxiomPlan.Change(at, stone, air), new AxiomPlan.Change(at.west(), air, stair)),
+                plan.changes());
+        AxiomPlan replace = AxiomPlan.make(content, at, true, false, p -> world.getOrDefault(p, air), _ -> true);
+        assertEquals(0, replace.cleared());
+        assertEquals(3, replace.changes().size());
+        assertTrue(replace.changes().contains(new AxiomPlan.Change(at.east(), stone, stair)));
+    }
+
+    @Test
+    void changedBlockOrMaskInvalidatesThePreviewEvenIfTheCountIsTheSame() {
+        BlockState stone = Blocks.STONE.defaultBlockState();
+        BlockState dirt = Blocks.DIRT.defaultBlockState();
+        EditShape.Content content = new EditShape.Content(
+                List.of(new EditShape.Placed(0, 0, 0, stone), new EditShape.Placed(1, 0, 0, stone)),
+                List.of(),
+                List.of(),
+                false,
+                null);
+        AxiomPlan preview = AxiomPlan.make(content, BlockPos.ZERO, true, false, _ -> dirt, p -> p.getX() == 0);
+        assertEquals(preview, AxiomPlan.make(content, BlockPos.ZERO, true, false, _ -> dirt, p -> p.getX() == 0));
+        assertNotEquals(
+                preview,
+                AxiomPlan.make(
+                        content, BlockPos.ZERO, true, false, _ -> Blocks.AIR.defaultBlockState(), p -> p.getX() == 0));
+        assertNotEquals(preview, AxiomPlan.make(content, BlockPos.ZERO, true, false, _ -> dirt, p -> p.getX() == 1));
+    }
+
+    @Test
+    void solvedShapesKeepTheirOrientationAndRejectStaleSettings() {
+        ShapeSettings live = CurveGenClient.SETTINGS;
+        ShapeSettings before = live.copy();
+        try {
+            for (ShapeSettings.Gen gen : List.of(ShapeSettings.Gen.ELLIPSE, ShapeSettings.Gen.ELLIPSOID)) {
+                live.gen = gen;
+                AxiomShape shape = new AxiomShape(Orient.EAST, Runnable::run);
+                assertTrue(shape.ready());
+                assertTrue(shape.current());
+                assertFalse(shape.content().blocks().isEmpty());
+                BlockPos origin = shape.origin(BlockPos.ZERO);
+                assertEquals(0, origin.getY());
+                assertEquals(gen == ShapeSettings.Gen.ELLIPSE ? -live.eW / 2 : -live.e3W / 2, origin.getZ());
+                live.overwrite = !live.overwrite;
+                assertTrue(shape.current());
+                live.carve = !live.carve;
+                assertFalse(shape.current());
+            }
+        } finally {
+            live.set(before);
+        }
+    }
+}
