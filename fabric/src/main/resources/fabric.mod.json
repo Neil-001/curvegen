@@ -31,6 +31,7 @@
     "fabric-api": ">=0.169.3"
   },
   "suggests": {
+    "axiom": ">=6.2.1",
     "chromastudio": ">=1.2.0"
   }
 }

@@ -88,6 +88,10 @@ public final class CurveGenClient {
         return KEYS;
     }
 
+    public static void discardInput() {
+        for (KeyMapping key : KEYS) while (key.consumeClick()) {}
+    }
+
     public static void tick(Minecraft mc) {
         while (OPEN.consumeClick()) mc.gui.setScreen(new CurveScreen());
         while (UNDO.consumeClick()) {
