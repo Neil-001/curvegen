@@ -14,23 +14,13 @@ import java.util.List;
 import java.util.function.Supplier;
 
 final class AxiomClipboard {
-    record Access(List<MethodHandle> checks, MethodHandle set) {
+    record Access(AxiomAccess access, MethodHandle set) {
         static Access load() throws ReflectiveOperationException {
             MethodHandles.Lookup lookup = MethodHandles.publicLookup();
-            Class<?> client = Class.forName("com.moulberry.axiom.AxiomClient");
-            Class<?> permission = Class.forName("com.moulberry.axiom.restrictions.AxiomPermission");
             Class<?> clipboard = Class.forName("com.moulberry.axiom.clipboard.Clipboard");
             Class<?> region = Class.forName("com.moulberry.axiom.render.regions.ChunkedBlockRegion");
-            MethodHandle allowed =
-                    lookup.findStatic(client, "hasPermission", MethodType.methodType(boolean.class, permission));
             return new Access(
-                    List.of(
-                            lookup.findStatic(client, "isAxiomActive", MethodType.methodType(boolean.class)),
-                            allowed.bindTo(permission.getField("USE").get(null)),
-                            allowed.bindTo(permission.getField("EDITOR_USE").get(null)),
-                            allowed.bindTo(permission.getField("TOOL").get(null)),
-                            allowed.bindTo(
-                                    permission.getField("CAN_IMPORT_BLOCKS").get(null))),
+                    AxiomAccess.load("CAN_IMPORT_BLOCKS"),
                     lookup.findVirtual(
                                     clipboard,
                                     "setClipboard",
@@ -63,10 +53,7 @@ final class AxiomClipboard {
         if (!content.cushions().isEmpty()) return tr("curvegen.axiom.cushions");
         try {
             if (access == null) access = Access.load();
-            for (MethodHandle check : access.checks()) {
-                if (!(boolean) check.invokeExact()) return tr("curvegen.axiom.copy_denied");
-            }
-            return null;
+            return access.access().allowed() ? null : tr("curvegen.axiom.copy_denied");
         } catch (Throwable e) {
             return failure(e);
         }

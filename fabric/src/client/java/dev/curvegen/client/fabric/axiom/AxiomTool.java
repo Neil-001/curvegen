@@ -29,6 +29,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -40,6 +41,10 @@ final class AxiomTool implements CustomTool {
     private final RegionProvider regions;
     private final AxiomClipboard clipboard = new AxiomClipboard();
     private final AxiomPanel panel = new AxiomPanel(S);
+    private final AxiomStamps stamps = new AxiomStamps();
+    private AxiomStamps.Preview shown;
+    private AxiomPlan shownActive;
+    private String stampProblem;
     private String copyMessage;
     private AxiomPose pose;
     private AxiomHandles handles;
@@ -88,6 +93,7 @@ final class AxiomTool implements CustomTool {
     @Override
     public void reset() {
         guard(() -> {
+            stamps.clear();
             bridge.forget();
             panel.reset();
             lastOrient = null;
@@ -130,6 +136,12 @@ final class AxiomTool implements CustomTool {
     private void discardPlan() {
         copyMessage = null;
         plan = null;
+        discardRegions();
+    }
+
+    private void discardRegions() {
+        shown = null;
+        shownActive = null;
         if (blocks != null) blocks.clear();
         blocks = null;
         if (clears != null) clears.close();
@@ -258,7 +270,7 @@ final class AxiomTool implements CustomTool {
         });
     }
 
-    private AxiomPlan changes() {
+    private AxiomPlan changes(boolean validateStamps) {
         if (selection != null && !selection.equals(AxiomSelection.read())) {
             refuse(tr("curvegen.axiom.changed"));
             return null;
@@ -281,41 +293,55 @@ final class AxiomTool implements CustomTool {
         try {
             ClientLevel level = bridge.level();
             AxiomMask mask = AxiomMask.read(level);
-            return AxiomPlan.make(
-                    content,
-                    pose.origin(),
-                    S.overwrite,
-                    S.carve,
-                    pos -> {
-                        if (!level.isInWorldBounds(pos) || !level.isLoaded(pos)) throw new IndexOutOfBoundsException();
-                        return level.getBlockState(pos);
-                    },
-                    mask::allows);
-        } catch (IndexOutOfBoundsException _) {
-            refuse(tr("curvegen.axiom.bounds"));
-        } catch (IllegalStateException _) {
-            refuse(tr("curvegen.axiom.masked"));
+            if (validateStamps && !stamps.valid(AxiomSelection.read(), this::block, mask::allows)) {
+                message = tr("curvegen.axiom.stamp_changed");
+                return null;
+            }
+            return AxiomPlan.make(content, pose.origin(), S.overwrite, S.carve, this::block, mask::allows);
+        } catch (IndexOutOfBoundsException | IllegalStateException e) {
+            String problem =
+                    tr(e instanceof IndexOutOfBoundsException ? "curvegen.axiom.bounds" : "curvegen.axiom.masked");
+            if (validateStamps && stamps.count() > 0) message = problem;
+            else refuse(problem);
         }
         return null;
     }
 
+    private BlockState block(BlockPos pos) {
+        ClientLevel level = bridge.level();
+        if (!level.isInWorldBounds(pos) || !level.isLoaded(pos)) throw new IndexOutOfBoundsException();
+        return level.getBlockState(pos);
+    }
+
     private void preview() {
-        plan = changes();
+        plan = changes(false);
         if (plan == null) return;
+        if (stamps.count() > 0 && plan.size() > AxiomPlan.MAX_SNAPSHOT) {
+            refuse(tr("curvegen.axiom.stamp_limit"));
+            return;
+        }
         if (plan.changes().isEmpty()) {
             refuse(tr("curvegen.axiom.empty"));
             return;
         }
+        if (shape.fitting()) panel.reset();
+        shape.acceptFit();
+        lastOrient = pose.orient();
+    }
+
+    private void show(AxiomPlan active) {
+        if (shown != null && shownActive == active) return;
+        discardRegions();
+        shownActive = active;
+        shown = stamps.preview(active);
+        if (active != null) stampProblem = stamps.blocked(active);
         blocks = regions.createBlock();
-        if (plan.cleared() > 0) clears = regions.createBoolean();
-        for (AxiomPlan.Change c : plan.changes()) {
+        if (shown.cleared() > 0) clears = regions.createBoolean();
+        for (AxiomPlan.Change c : shown.changes()) {
             BlockPos pos = c.pos();
             if (c.after().isAir()) clears.add(pos.getX(), pos.getY(), pos.getZ());
             else blocks.addBlock(pos.getX(), pos.getY(), pos.getZ(), c.after());
         }
-        if (shape.fitting()) panel.reset();
-        shape.acceptFit();
-        lastOrient = pose.orient();
     }
 
     private boolean stale() {
@@ -342,23 +368,28 @@ final class AxiomTool implements CustomTool {
 
     @Override
     public void render(IAxiomWorldRenderContext rc) {
-        if (shape == null) return;
+        if (shape == null && stamps.count() == 0) return;
         guard(() -> {
             if (!bridge.active()) {
                 clearHandles();
                 return;
             }
-            if (busy() || stale()) {
-                refuse(tr("curvegen.axiom.changed"));
+            if (bridge.level() != Minecraft.getInstance().level) {
+                reset();
                 return;
             }
+            if (shape != null && (busy() || stale())) refuse(tr("curvegen.axiom.changed"));
             if (plan != null) updateHandles(rc);
-            if (shape == null || !shape.ready()) return;
-            if (plan == null) preview();
-            if (plan == null) return;
-            if (drag != null && !drag.handle().move() && !drag.pose().equals(pose)) return;
-            Vec3 offset =
-                    drag == null ? Vec3.ZERO : new Vec3(drag.pose().origin().subtract(pose.origin()));
+            if (shape != null && shape.ready() && plan == null) preview();
+            boolean stamped = stamps.count() > 0;
+            if (plan == null && !stamped) return;
+            boolean moved = drag != null && !drag.pose().equals(pose);
+            show(moved && stamped ? null : plan);
+            Vec3 offset = Vec3.ZERO;
+            if (moved && !stamped) {
+                if (!drag.handle().move()) return;
+                offset = new Vec3(drag.pose().origin().subtract(pose.origin()));
+            }
             if (!blocks.isEmpty()) blocks.render(rc, offset, 0.8f, 0.35f);
             if (clears != null) clears.render(rc, offset, Effects.RED);
         });
@@ -370,44 +401,50 @@ final class AxiomTool implements CustomTool {
         if (input != null) return input;
         if (shape == null) return pose != null && message != null ? message : tr("curvegen.axiom.preview");
         if (drag != null) return tr("curvegen.axiom.release");
-        if (plan == null) return tr("curvegen.axiom.loading");
+        if (plan == null || shownActive != plan || shape.fitting()) return tr("curvegen.axiom.loading");
+        if (!bridge.active() || stale()) return tr("curvegen.axiom.changed");
         if (!Placement.canPlace(Minecraft.getInstance())) return tr("curvegen.editor.permission");
+        if (!bridge.canBuild()) return tr("curvegen.axiom.build_denied");
         return null;
     }
 
-    private void apply() {
+    private void submit(boolean stamp) {
         if (blocked() != null) return;
-        if (!bridge.active() || stale()) {
+        AxiomPlan fresh = changes(true);
+        if (fresh == null) return;
+        if (!plan.matches(fresh, stamp || stamps.count() > 0)) {
             refuse(tr("curvegen.axiom.changed"));
             return;
         }
-        AxiomPlan fresh = changes();
-        if (fresh == null) return;
-        if (!fresh.equals(plan)) {
-            refuse(tr("curvegen.axiom.changed"));
+        if (stamp) {
+            stamps.add(plan, selection);
+            stampProblem = stamps.blocked(plan);
+            message = null;
             return;
         }
         BlockRegion send = regions.createBlock();
-        for (AxiomPlan.Change c : fresh.changes()) {
+        for (AxiomPlan.Change c : shown.changes()) {
             BlockPos p = c.pos();
             send.addBlock(p.getX(), p.getY(), p.getZ(), c.after());
         }
+        int count = shown.changes().size();
         pose = null;
+        stamps.clear();
         discardPreview();
         tools.pushBlockRegionChange(send);
-        message = tr("curvegen.axiom.submitted", fresh.changes().size());
+        message = tr("curvegen.axiom.submitted", count);
     }
 
     @Override
     public boolean callConfirm() {
-        if (pose == null) return false;
-        guard(this::apply);
+        if (pose == null && stamps.count() == 0) return false;
+        guard(() -> submit(false));
         return true;
     }
 
     @Override
     public boolean callDelete() {
-        if (pose == null) return false;
+        if (pose == null && stamps.count() == 0) return false;
         reset();
         return true;
     }
@@ -428,12 +465,13 @@ final class AxiomTool implements CustomTool {
         }
         if (shape != null && shape.fitting()) {
             text(tr("curvegen.editor.working"));
-            if (ImGui.button(tr("curvegen.axiom.clear"))) reset();
+            if (stamps.count() > 0) text(tr("curvegen.axiom.stamps", stamps.count()));
+            clearButton();
             return;
         }
         if (bridge.level() == null) bridge.watch(Minecraft.getInstance().level);
         boolean changed = panel.choices();
-        if (ImGui.button(tr("curvegen.axiom.edit"))) {
+        if (button("curvegen.axiom.edit", stamps.count() == 0 ? null : tr("curvegen.axiom.finish_stamps"))) {
             edit();
             return;
         }
@@ -462,16 +500,37 @@ final class AxiomTool implements CustomTool {
             text(drag.title());
             text(drag.coordinates());
         } else if (message != null) text(message);
-        else if (plan != null)
-            text(tr("curvegen.axiom.counts", plan.changes().size() - plan.cleared(), plan.cleared(), plan.masked()));
-        else text(tr(shape == null ? "curvegen.axiom.target" : "curvegen.editor.working"));
+        else if (plan == null) text(tr(shape == null ? "curvegen.axiom.target" : "curvegen.editor.working"));
+        if (stamps.count() > 0) text(tr("curvegen.axiom.stamps", stamps.count()));
+        if (shown != null && drag == null)
+            text(tr(
+                    "curvegen.axiom.counts",
+                    shown.changes().size() - shown.cleared(),
+                    shown.cleared(),
+                    shown.masked()));
         String reason = blocked();
         if (plan != null) {
             if (drag == null) text(tr("curvegen.axiom.handles"));
             text(reason == null ? tr("curvegen.axiom.confirm") : reason);
         }
-        if (button("curvegen.screen.apply", reason)) apply();
-        if (button("curvegen.axiom.clear", pose == null ? tr("curvegen.axiom.preview") : null)) reset();
+        if (button("curvegen.screen.apply", reason)) {
+            submit(false);
+            return;
+        }
+        beside("curvegen.axiom.stamp");
+        String cannotStamp = reason != null || stampProblem == null ? reason : tr(stampProblem);
+        if (button("curvegen.axiom.stamp", cannotStamp)) submit(true);
+        if (cannotStamp == null) tip(tr("curvegen.axiom.stamp_tip"));
+        if (stamps.count() > 0) {
+            beside("curvegen.axiom.remove_stamp");
+            if (button("curvegen.axiom.remove_stamp", drag == null ? null : tr("curvegen.axiom.release"))) {
+                stamps.removeLast();
+                discardRegions();
+                if (plan != null) message = null;
+            }
+        }
+        clearButton();
+        beside("curvegen.axiom.copy");
         String copyReason = plan == null || drag != null || panel.blocked() != null
                 ? blocked()
                 : !bridge.active() || stale() ? tr("curvegen.axiom.changed") : clipboard.blocked(shape.content());
@@ -498,6 +557,19 @@ final class AxiomTool implements CustomTool {
             Placement.say(Lang.component("curvegen.axiom.match_unavailable"));
             return false;
         }
+    }
+
+    private void clearButton() {
+        boolean stamped = stamps.count() > 0;
+        if (button(
+                stamped ? "curvegen.axiom.clear_all" : "curvegen.axiom.clear",
+                !stamped && pose == null ? tr("curvegen.axiom.preview") : null)) reset();
+    }
+
+    private static void beside(String key) {
+        float width = ImGui.calcTextSizeX(tr(key)) + 2 * ImGui.getStyle().getFramePaddingX();
+        if (ImGui.getItemRectMaxX() + ImGui.getStyle().getItemSpacingX() + width
+                <= ImGui.getCursorScreenPosX() + ImGui.getContentRegionAvailX()) ImGui.sameLine();
     }
 
     private static boolean button(String key, String reason) {

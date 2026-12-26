@@ -14,6 +14,7 @@ import net.minecraft.world.level.GameType;
 public final class AxiomBridge {
     private static AxiomBridge instance;
     private final Method enabled, active, enable, disable, currentTool;
+    private final AxiomAccess build;
     private Runnable clear;
     private ClientLevel level;
     private Object selected;
@@ -31,6 +32,7 @@ public final class AxiomBridge {
     }
 
     private AxiomBridge() throws ReflectiveOperationException {
+        build = AxiomAccess.load("BUILD_SECTION");
         Class<?> editor = Class.forName(
                 "com.moulberry.axiom.editor.EditorUI", false, getClass().getClassLoader());
         enabled = editor.getMethod("isEnabled");
@@ -90,10 +92,16 @@ public final class AxiomBridge {
         menu = new Menu(resume);
     }
 
+    boolean canBuild() {
+        return build.allowed();
+    }
+
     boolean active() {
         if (failed || menu != null) return false;
         try {
-            return (boolean) enabled.invoke(null) && (boolean) active.invoke(null);
+            return (boolean) enabled.invoke(null)
+                    && (boolean) active.invoke(null)
+                    && (selected == null || selected == currentTool.invoke(null));
         } catch (ReflectiveOperationException e) {
             fail(e);
             return false;
