@@ -14,6 +14,67 @@ class AxiomPoseTest {
     private static final Orient NORTH = Orient.facing(Orient.NORTH);
 
     @Test
+    void repeatedSizeEditsKeepTheAnchorAcrossParityChangesAndTurns() {
+        ShapeSettings s = new ShapeSettings();
+        s.gen = ShapeSettings.Gen.ELLIPSOID;
+        s.e3W = 11;
+        s.e3H = 6;
+        s.e3D = 8;
+        EditShape shape = EditShape.of(s);
+        AxiomPose start = AxiomPose.spawn(AT, shape, NORTH);
+        AxiomPose pose = start;
+        for (int i = 0; i < 3; i++) {
+            s.e3W = 12;
+            s.e3D = 7;
+            pose = pose.refit(shape);
+            assertEquals(start.box().refit(shape.size()), pose.box());
+            assertEquals(AT.getY(), pose.box().y());
+            AxiomPose resized = pose;
+            for (int turn = 0; turn < 4; turn++) {
+                pose = pose.turn(shape);
+                assertEquals(pose, pose.refit(shape));
+            }
+            assertEquals(resized, pose);
+            s.e3W = 11;
+            s.e3D = 8;
+            pose = pose.refit(shape);
+            assertEquals(start, pose);
+        }
+    }
+
+    @Test
+    void movingAResizedPoseTranslatesBothThePivotAndTheAnchor() {
+        ShapeSettings s = new ShapeSettings();
+        s.gen = ShapeSettings.Gen.ELLIPSOID;
+        EditShape shape = EditShape.of(s);
+        AxiomPose start = AxiomPose.spawn(AT, shape, NORTH);
+        s.e3W++;
+        AxiomPose resized = start.refit(shape);
+        AxiomPose moved = resized.moved(3, -1, -7);
+        assertEquals(resized.turn(shape).moved(3, -1, -7), moved.turn(shape));
+        s.e3W--;
+        assertEquals(start.moved(3, -1, -7), moved.refit(shape));
+    }
+
+    @Test
+    void changingOnlyHeightAfterATurnKeepsTheRoundedHorizontalOrigin() {
+        ShapeSettings s = new ShapeSettings();
+        s.gen = ShapeSettings.Gen.ELLIPSOID;
+        s.e3D = 8;
+        EditShape shape = EditShape.of(s);
+        AxiomPose start = AxiomPose.spawn(AT, shape, NORTH);
+        AxiomPose pose = start;
+        for (int i = 0; i < 4; i++) {
+            AxiomPose turned = pose.turn(shape);
+            s.e3H += i % 2 == 0 ? 1 : -1;
+            pose = turned.refit(shape);
+            assertEquals(turned.origin(), pose.origin());
+            assertEquals(s.e3H, pose.box().sy());
+        }
+        assertEquals(start, pose);
+    }
+
+    @Test
     void turnsAndTipsPreserveThePivotAcrossUnchangedMenuVisits() {
         ShapeSettings s = new ShapeSettings();
         s.gen = ShapeSettings.Gen.ELLIPSOID;

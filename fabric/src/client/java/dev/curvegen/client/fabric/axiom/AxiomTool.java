@@ -37,6 +37,7 @@ final class AxiomTool implements CustomTool {
     private final ToolService tools;
     private final RegionProvider regions;
     private final AxiomClipboard clipboard = new AxiomClipboard();
+    private final AxiomPanel panel = new AxiomPanel(S);
     private String copyMessage;
     private AxiomPose pose;
     private Orient lastOrient;
@@ -81,6 +82,7 @@ final class AxiomTool implements CustomTool {
     public void reset() {
         guard(() -> {
             bridge.forget();
+            panel.reset();
             lastOrient = null;
             pose = null;
             discardPreview();
@@ -203,6 +205,7 @@ final class AxiomTool implements CustomTool {
     }
 
     private void edit() {
+        panel.reset();
         discardPreview();
         bridge.edit(() -> {
             if (pose != null) position(pose.refit(EditShape.of(S)));
@@ -264,6 +267,7 @@ final class AxiomTool implements CustomTool {
             if (c.after().isAir()) clears.add(pos.getX(), pos.getY(), pos.getZ());
             else blocks.addBlock(pos.getX(), pos.getY(), pos.getZ(), c.after());
         }
+        if (shape.fitting()) panel.reset();
         shape.acceptFit();
         lastOrient = pose.orient();
     }
@@ -291,6 +295,8 @@ final class AxiomTool implements CustomTool {
 
     private String blocked() {
         if (busy()) return tr("curvegen.axiom.busy");
+        String input = panel.blocked();
+        if (input != null) return input;
         if (shape == null) return pose != null && message != null ? message : tr("curvegen.axiom.preview");
         if (plan == null) return tr("curvegen.axiom.loading");
         if (!Placement.canPlace(Minecraft.getInstance())) return tr("curvegen.editor.permission");
@@ -353,12 +359,16 @@ final class AxiomTool implements CustomTool {
             if (ImGui.button(tr("curvegen.axiom.clear"))) reset();
             return;
         }
-        EditShape editing = EditShape.of(S);
-        text(editing.describe());
+        if (bridge.level() == null) bridge.watch(Minecraft.getInstance().level);
+        boolean changed = panel.choices();
         if (ImGui.button(tr("curvegen.axiom.edit"))) {
             edit();
             return;
         }
+        changed |= panel.options();
+        EditShape editing = EditShape.of(S);
+        if (changed) position(pose == null ? null : pose.refit(editing));
+        ImGui.separator();
         String unpositioned = pose == null ? tr("curvegen.axiom.preview") : null;
         if (button("curvegen.axiom.facing", unpositioned)) position(pose.turn(editing));
         ImGui.sameLine();
@@ -400,13 +410,13 @@ final class AxiomTool implements CustomTool {
         return pressed && reason == null;
     }
 
-    private static void text(String text) {
+    static void text(String text) {
         ImGui.pushTextWrapPos(0);
         ImGui.textUnformatted(text);
         ImGui.popTextWrapPos();
     }
 
-    private static void tip(String tip) {
+    static void tip(String tip) {
         if (!ImGui.isItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) return;
         ImGui.beginTooltip();
         ImGui.pushTextWrapPos(ImGui.getFontSize() * 28);
