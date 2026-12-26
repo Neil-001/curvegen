@@ -6,6 +6,7 @@ import dev.curvegen.client.CurveGenClient;
 import dev.curvegen.client.edit.EditShape;
 import dev.curvegen.core.ShapeSettings;
 import dev.curvegen.core.edit.Orient;
+import java.util.ArrayDeque;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.SharedConstants;
@@ -105,7 +106,7 @@ class AxiomPlanTest {
     @Test
     void cancelledSolveCannotBeReusedWhenTheMenuReturnsWithIdenticalSettings() {
         Orient orient = Orient.facing(Orient.NORTH);
-        java.util.ArrayDeque<Runnable> jobs = new java.util.ArrayDeque<>();
+        ArrayDeque<Runnable> jobs = new ArrayDeque<>();
         AxiomShape old = new AxiomShape(orient, jobs::add);
         assertFalse(old.ready());
         old.cancel();

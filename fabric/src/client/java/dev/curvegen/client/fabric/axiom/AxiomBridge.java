@@ -22,7 +22,7 @@ public final class AxiomBridge {
 
     private static final class Menu {
         final Runnable resume;
-        boolean open = true;
+        boolean opened;
         boolean back;
 
         Menu(Runnable resume) {
@@ -102,37 +102,33 @@ public final class AxiomBridge {
 
     private boolean update(Minecraft mc) throws ReflectiveOperationException {
         boolean inEditor = (boolean) enabled.invoke(null);
-        if (level == null) {
+        if (level != null && (level != mc.level || selected != currentTool.invoke(null))) clear.run();
+        Menu visit = menu;
+        if (visit == null) {
             if (!inEditor) clear.run();
             return inEditor;
         }
-        if (level != mc.level || selected != currentTool.invoke(null)) {
-            clear.run();
-            return inEditor;
-        }
-        Menu visit = menu;
-        if (visit != null) {
-            if (visit.open && inEditor) {
-                visit.open = false;
+        if (!visit.opened) {
+            if (inEditor) {
+                visit.opened = true;
                 disable.invoke(null);
                 mc.gui.setScreen(new CurveScreen(() -> visit.back = true));
                 return true;
             }
-            if (!visit.open && !inEditor) {
-                if (!visit.back && (mc.gui.screen() != null || Capture.isActive())) return false;
-                if (visit.back
-                        && mc.gui.screen() == null
-                        && mc.gameMode != null
-                        && mc.gameMode.getPlayerMode() == GameType.CREATIVE) {
-                    menu = null;
-                    enable.invoke(null);
-                    if ((boolean) enabled.invoke(null)) {
-                        visit.resume.run();
-                        return true;
-                    }
+        } else if (!inEditor) {
+            if (!visit.back) {
+                if (mc.gui.screen() != null || Capture.isActive()) return false;
+            } else if (mc.gui.screen() == null
+                    && mc.gameMode != null
+                    && mc.gameMode.getPlayerMode() == GameType.CREATIVE) {
+                menu = null;
+                enable.invoke(null);
+                if ((boolean) enabled.invoke(null)) {
+                    visit.resume.run();
+                    return true;
                 }
             }
-        } else if (inEditor) return true;
+        }
         clear.run();
         return inEditor;
     }

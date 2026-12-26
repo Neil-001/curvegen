@@ -126,10 +126,9 @@ final class AxiomTool implements CustomTool {
 
     private int forward() {
         Vec3 look = tools.getLookDirection();
-        if (look != null)
-            return Direction.getApproximateNearest(look.x, 0, look.z).get3DDataValue();
-        var camera = Minecraft.getInstance().gameRenderer.mainCamera().forwardVector();
-        return Direction.getApproximateNearest(camera.x(), 0, camera.z()).get3DDataValue();
+        if (look == null)
+            look = new Vec3(Minecraft.getInstance().gameRenderer.mainCamera().forwardVector());
+        return Direction.getApproximateNearest(look.x, 0, look.z).get3DDataValue();
     }
 
     private void position(AxiomPose next) {
