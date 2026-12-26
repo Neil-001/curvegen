@@ -429,6 +429,7 @@ final class AxiomTool implements CustomTool {
             return;
         }
         changed |= panel.options();
+        changed |= matchActiveBlock();
         EditShape editing = EditShape.of(S);
         if (changed) position(pose == null ? null : pose.refit(editing));
         ImGui.separator();
@@ -469,6 +470,25 @@ final class AxiomTool implements CustomTool {
             copyMessage = clipboard.copy(shape.content(), regions::createBlock);
         if (copyReason == null) tip(tr("curvegen.axiom.copy_tip"));
         if (copyMessage != null) text(copyMessage);
+    }
+
+    private boolean matchActiveBlock() {
+        String blocked = drag != null ? tr("curvegen.axiom.release") : panel.blocked();
+        if (bridge.level() == null || bridge.level() != Minecraft.getInstance().level || !bridge.active())
+            blocked = tr("curvegen.axiom.changed");
+        if (blocked != null) return button("curvegen.axiom.match", blocked);
+        AxiomMatch match = AxiomMatch.read(() -> tools.getActiveBlock());
+        boolean pressed = button("curvegen.axiom.match", match.problem() == null ? null : tr(match.problem()));
+        if (match.problem() == null)
+            tip(tr("curvegen.axiom.match_tip", match.block().getName()));
+        if (!pressed) return false;
+        try {
+            return match.apply();
+        } catch (RuntimeException | LinkageError e) {
+            CurveGen.LOGGER.warn(tr("curvegen.axiom.match_unavailable"), e);
+            Placement.say(Lang.component("curvegen.axiom.match_unavailable"));
+            return false;
+        }
     }
 
     private static boolean button(String key, String reason) {
