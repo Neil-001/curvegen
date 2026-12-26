@@ -17,6 +17,7 @@ import net.minecraft.world.level.block.Block;
 
 final class AxiomShape {
     private final ShapeSettings settings = CurveGenClient.SETTINGS.copy();
+    private ShapeSettings fitted;
     private final Map<Family, Block> choices = new EnumMap<>(BlockChoices.CHOICE);
     private final int matcher = Chroma.matcherVersion();
     private final EditShape shape;
@@ -26,7 +27,12 @@ final class AxiomShape {
     private EditShape.Content content;
 
     AxiomShape(Orient orient, Executor executor) {
-        ShapeSettings copy = settings.copy();
+        this(orient, executor, null);
+    }
+
+    AxiomShape(Orient orient, Executor executor, ShapeSettings fitted) {
+        this.fitted = fitted;
+        ShapeSettings copy = (fitted == null ? settings : fitted).copy();
         copy.fullConnects = BlockChoices.fullConnects(copy);
         shape = EditShape.of(copy);
         this.orient = orient;
@@ -40,9 +46,20 @@ final class AxiomShape {
                 executor);
     }
 
+    boolean fitting() {
+        return fitted != null;
+    }
+
+    void acceptFit() {
+        if (fitted == null) return;
+        settings.set(fitted);
+        CurveGenClient.SETTINGS.set(fitted);
+        fitted = null;
+    }
+
     boolean current(Orient expected) {
         ShapeSettings live = CurveGenClient.SETTINGS;
-        settings.overwrite = live.overwrite;
+        if (!fitting()) settings.overwrite = live.overwrite;
         return !cancelled
                 && orient.equals(expected)
                 && settings.same(live)

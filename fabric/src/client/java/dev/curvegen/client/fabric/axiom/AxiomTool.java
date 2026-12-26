@@ -39,6 +39,7 @@ final class AxiomTool implements CustomTool {
     private AxiomPose pose;
     private Orient lastOrient;
     private AxiomShape shape;
+    private AxiomSelection selection;
     private AxiomPlan plan;
     private BlockRegion blocks;
     private BooleanRegion clears;
@@ -89,6 +90,7 @@ final class AxiomTool implements CustomTool {
         discardPlan();
         if (shape != null) shape.cancel();
         shape = null;
+        selection = null;
     }
 
     private void discardPlan() {
@@ -105,6 +107,7 @@ final class AxiomTool implements CustomTool {
     }
 
     private void previewError(String text) {
+        if (shape != null && shape.fitting()) pose = null;
         discardPreview();
         message = text;
     }
@@ -125,9 +128,13 @@ final class AxiomTool implements CustomTool {
             }
             bridge.watch(world);
             BlockPos at = hit.getBlockPos().relative(hit.getDirection());
-            position(AxiomPose.spawn(at, EditShape.of(S), lastOrient == null ? Orient.facing(forward()) : lastOrient));
+            position(AxiomPose.spawn(at, EditShape.of(S), facing()));
         });
         return true;
+    }
+
+    private Orient facing() {
+        return lastOrient == null ? Orient.facing(forward()) : lastOrient;
     }
 
     private int forward() {
@@ -142,14 +149,45 @@ final class AxiomTool implements CustomTool {
         pose = next;
         if (pose == null) return;
         lastOrient = pose.orient();
-        if (shape != null && shape.current(pose.orient())) {
+        if (shape != null && !shape.fitting() && shape.current(pose.orient())) {
+            selection = null;
             discardPlan();
             return;
         }
+        solve(null);
+    }
+
+    private void fitToSelection() {
+        ClientLevel world = Minecraft.getInstance().level;
+        AxiomSelection selected = AxiomSelection.read();
+        String problem = selected.problem();
+        if (world == null || !bridge.active()) problem = "curvegen.axiom.changed";
+        if (!button("curvegen.axiom.fit", problem == null ? null : tr(problem))) return;
+        bridge.watch(world);
+        AxiomSelection.Fit fit = selected.fit(S, facing());
+        if (fit == null) {
+            refuse(tr("curvegen.axiom.fit_size"));
+            return;
+        }
+        AxiomPose next = fit.pose();
+        BlockPos origin = next.origin();
+        if (!world.isInWorldBounds(origin)
+                || !world.isInWorldBounds(origin.offset(
+                        next.box().sx() - 1, next.box().sy() - 1, next.box().sz() - 1))) {
+            refuse(tr("curvegen.axiom.bounds"));
+            return;
+        }
+        pose = next;
+        solve(fit.settings());
+        if (shape != null) selection = selected;
+    }
+
+    private void solve(ShapeSettings fitted) {
         discardPreview();
         try {
-            shape = new AxiomShape(pose.orient(), tools.getSharedSingleThreadExecutor());
+            shape = new AxiomShape(pose.orient(), tools.getSharedSingleThreadExecutor(), fitted);
         } catch (RuntimeException e) {
+            if (fitted != null) pose = null;
             solveFailed(e);
         }
     }
@@ -169,6 +207,10 @@ final class AxiomTool implements CustomTool {
     }
 
     private AxiomPlan changes() {
+        if (selection != null && !selection.equals(AxiomSelection.read())) {
+            refuse(tr("curvegen.axiom.changed"));
+            return null;
+        }
         EditShape.Content content;
         try {
             content = shape.content();
@@ -219,6 +261,8 @@ final class AxiomTool implements CustomTool {
             if (c.after().isAir()) clears.add(pos.getX(), pos.getY(), pos.getZ());
             else blocks.addBlock(pos.getX(), pos.getY(), pos.getZ(), c.after());
         }
+        shape.acceptFit();
+        lastOrient = pose.orient();
     }
 
     private boolean stale() {
@@ -301,6 +345,11 @@ final class AxiomTool implements CustomTool {
             text(tr("curvegen.axiom.busy"));
             return;
         }
+        if (shape != null && shape.fitting()) {
+            text(tr("curvegen.editor.working"));
+            if (ImGui.button(tr("curvegen.axiom.clear"))) reset();
+            return;
+        }
         EditShape editing = EditShape.of(S);
         text(editing.describe());
         if (ImGui.button(tr("curvegen.axiom.edit"))) {
@@ -311,6 +360,7 @@ final class AxiomTool implements CustomTool {
         if (button("curvegen.axiom.facing", unpositioned)) position(pose.turn(editing));
         ImGui.sameLine();
         if (button("curvegen.axiom.tip", unpositioned)) position(pose.tip(editing, forward()));
+        fitToSelection();
         if (ImGui.checkbox(tr("curvegen.screen.replace"), S.overwrite)) {
             S.overwrite = !S.overwrite;
             position(pose);
