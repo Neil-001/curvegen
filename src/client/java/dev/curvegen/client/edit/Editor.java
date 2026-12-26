@@ -16,6 +16,7 @@ import dev.curvegen.client.screen.RadialScreen;
 import dev.curvegen.core.Pieces;
 import dev.curvegen.core.ShapeSettings;
 import dev.curvegen.core.edit.Box;
+import dev.curvegen.core.edit.HandleDrag;
 import dev.curvegen.core.edit.HandleMath;
 import dev.curvegen.core.edit.Option;
 import dev.curvegen.core.edit.Orient;
@@ -111,20 +112,7 @@ public final class Editor {
 
     private static Handle hover;
 
-    private static final class Drag {
-        Handle handle;
-        Snapshot grab;
-        int button;
-        int normal = -1, axis = -1;
-        double coord;
-        double[] offset = new double[3];
-        double[] start, target;
-        double[] ownPoint, grabHit, dragHit;
-        boolean scrolls;
-        int away = 1;
-        double scroll;
-        boolean recorded;
-    }
+    private record Drag(Handle handle, Snapshot grab, int button, boolean recorded, HandleDrag motion) {}
 
     private static Drag drag;
     private static int swallowed;
@@ -703,52 +691,14 @@ public final class Editor {
     }
 
     public static boolean mouseScroll(double amount) {
-        if (drag == null || !drag.scrolls) return false;
-        drag.scroll += ModSettings.invertDragScroll ? -amount : amount;
-        return true;
+        return drag != null && drag.motion.scroll(ModSettings.invertDragScroll ? -amount : amount);
     }
 
     private static void beginDrag(Handle h, int button, boolean recorded) {
-        Drag d = new Drag();
-        d.handle = h;
-        d.button = button;
-        d.recorded = recorded;
-        d.grab = snapshot();
-        if (h.isPoint()) {
-            d.ownPoint = shape.points().get(h.point);
-            d.start = pointInWorld(d.ownPoint);
-            int plane = shape.pointPlane();
-            d.normal = plane >= 0 ? Orient.worldAxis(orient.dir(plane)) : HandleMath.facingAxis(look);
-            d.scrolls = plane < 0;
-        } else {
-            d.start = box.handle(h.sign);
-            d.target = d.start.clone();
-            int moving = 0, fixed = -1, only = -1;
-            for (int a = 0; a < 3; a++)
-                if (h.sign[a] != 0) {
-                    moving++;
-                    only = a;
-                } else fixed = a;
-            if (moving == 1) d.axis = only;
-            else if (moving == 2) d.normal = fixed;
-            else {
-                d.normal = HandleMath.facingAxis(look);
-                d.scrolls = true;
-            }
-        }
-        if (d.normal >= 0) {
-            d.coord = d.start[d.normal];
-            d.away = look[d.normal] >= 0 ? 1 : -1;
-            double[] hit = HandleMath.onPlane(eye, look, d.normal, d.coord, REACH);
-            if (h.isPoint()) {
-                d.grabHit = hit == null ? d.start : hit;
-                d.dragHit = d.grabHit.clone();
-            } else if (hit != null) for (int a = 0; a < 3; a++) d.offset[a] = d.start[a] - hit[a];
-        } else {
-            double t = HandleMath.alongAxis(eye, look, d.start, d.axis);
-            if (!Double.isNaN(t)) d.offset[d.axis] = d.start[d.axis] - t;
-        }
-        drag = d;
+        HandleDrag motion = h.isPoint()
+                ? HandleDrag.point(box, orient, shape.points().get(h.point), shape.pointPlane(), eye, look, REACH)
+                : HandleDrag.box(box, h.sign, eye, look, REACH);
+        drag = new Drag(h, snapshot(), button, recorded, motion);
         hover = h;
     }
 
@@ -760,32 +710,16 @@ public final class Editor {
 
     private static void updateDrag(Minecraft mc) {
         Drag d = drag;
-        if (d.normal >= 0) {
-            double coord = d.coord + (d.scrolls ? Math.round(d.scroll) * d.away : 0);
-            double[] hit = HandleMath.onPlane(eye, look, d.normal, coord, REACH);
-            if (d.handle.isPoint()) {
-                if (hit != null) d.dragHit = hit;
-                d.dragHit[d.normal] = coord;
-            } else {
-                if (hit != null) for (int a = 0; a < 3; a++) d.target[a] = hit[a] + d.offset[a];
-                d.target[d.normal] = coord;
-            }
-        } else {
-            double t = HandleMath.alongAxis(eye, look, d.start, d.axis);
-            if (!Double.isNaN(t) && Math.abs(t - eye[d.axis]) <= REACH) d.target[d.axis] = t + d.offset[d.axis];
-        }
+        double[] target = d.motion.target(eye, look);
         ShapeSettings before = S.copy();
         Box boxBefore = box;
         S.set(d.grab.settings);
         box = d.grab.box;
         if (d.handle.isPoint()) {
-            int[] shift = shape.movePoint(d.handle.point, orient.offsetPoint(d.ownPoint, d.grabHit, d.dragHit));
+            int[] shift = shape.movePoint(d.handle.point, target);
             if (shift != null) box = box.regrown(orient, shift, shape.size());
             pivot = null;
         } else {
-            double[] target = new double[3];
-            for (int a = 0; a < 3; a++)
-                target[a] = d.handle.sign[a] != 0 && (d.axis < 0 || d.axis == a) ? d.target[a] : Double.NaN;
             boolean symmetric = mc.options.keyShift.isDown();
             resize(box, d.handle.sign, symmetric, box.dragSize(d.handle.sign, target, symmetric));
         }
@@ -795,12 +729,7 @@ public final class Editor {
     private static double[] eye = new double[3], look = {0, 0, 1};
 
     private static double[] handlePosition(Handle h) {
-        return h.isPoint() ? pointInWorld(shape.points().get(h.point)) : box.handle(h.sign);
-    }
-
-    private static double[] pointInWorld(double[] point) {
-        double[] w = orient.toWorld(point, shape.size());
-        return new double[] {box.x() + w[0], box.y() + w[1], box.z() + w[2]};
+        return h.isPoint() ? box.point(orient, shape.points().get(h.point)) : box.handle(h.sign);
     }
 
     private static double[] toOwn(double[] world) {
@@ -1199,14 +1128,14 @@ public final class Editor {
         Drag d = drag;
         double[] p = handlePosition(d.handle);
         int reach = 8;
-        if (d.normal < 0) {
+        if (d.motion.axis() >= 0) {
             double[] a = p.clone(), b = p.clone();
-            a[d.axis] -= reach * 2;
-            b[d.axis] += reach * 2;
+            a[d.motion.axis()] -= reach * 2;
+            b[d.motion.axis()] += reach * 2;
             lines.add(a[0] - ox, a[1] - oy, a[2] - oz, b[0] - ox, b[1] - oy, b[2] - oz, GRID);
             return;
         }
-        int u = (d.normal + 1) % 3, v = (d.normal + 2) % 3;
+        int u = (d.motion.normal() + 1) % 3, v = (d.motion.normal() + 2) % 3;
         double cu = Math.floor(p[u]), cv = Math.floor(p[v]);
         for (int k = -reach; k <= reach + 1; k++) {
             double[] a = p.clone(), b = p.clone();
