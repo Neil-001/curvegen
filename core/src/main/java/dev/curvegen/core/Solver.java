@@ -152,15 +152,10 @@ public final class Solver {
             boolean fill(int idx, int state) {
                 int piece = grid[idx];
                 if (piece <= Pieces.FULL || Pieces.isLine(piece) || err(idx, Pieces.EMPTY) <= 128) return false;
-                int e = err(idx, state);
-                return e + penalty(idx, piece, e) > err(idx, Pieces.FULL);
-            }
-
-            int penalty(int idx, int piece, int error) {
                 int i = idx % nx, j = idx / nx;
-                int ends = switch (piece) {
-                    case Pieces.ST_UR, Pieces.ST_DL -> ends(i, j, 1, 1, piece);
-                    case Pieces.ST_UL, Pieces.ST_DR -> ends(i, j, 1, -1, piece);
+                boolean inRun = switch (piece) {
+                    case Pieces.ST_UR, Pieces.ST_DL -> matches(i, j, 1, 1, piece);
+                    case Pieces.ST_UL, Pieces.ST_DR -> matches(i, j, 1, -1, piece);
                     case Pieces.SLAB_B,
                             Pieces.SLAB_T,
                             Pieces.TD_B,
@@ -168,19 +163,19 @@ public final class Solver {
                             Pieces.F_TD_U,
                             Pieces.F_TD_D,
                             Pieces.F_SH_U,
-                            Pieces.F_SH_D -> ends(i, j, 1, 0, piece);
+                            Pieces.F_SH_D -> matches(i, j, 1, 0, piece);
                     case Pieces.TD_L, Pieces.TD_R, Pieces.SH_L, Pieces.SH_R, Pieces.F_SH_L, Pieces.F_SH_R ->
-                        ends(i, j, 0, 1, piece);
-                    default ->
-                        Pieces.isConnector(piece) ? Math.min(ends(i, j, 1, 0, piece), ends(i, j, 0, 1, piece)) : 0;
+                        matches(i, j, 0, 1, piece);
+                    default -> matches(i, j, 1, 0, piece) || matches(i, j, 0, 1, piece);
                 };
-                int scale = Pieces.FAMILY[piece] == Pieces.Family.SLAB ? 200 : 100;
-                return (error * ends * smoothness + scale / 2) / scale;
+                if (inRun) return false;
+                int e = err(idx, state);
+                int scale = Pieces.FAMILY[piece] == Pieces.Family.SLAB ? 100 : 50;
+                return e + (e * smoothness + scale / 2) / scale > err(idx, Pieces.FULL);
             }
 
-            int ends(int i, int j, int dx, int dy, int piece) {
-                return (at(grid, nx, ny, i - dx, j - dy) == piece ? 0 : 1)
-                        + (at(grid, nx, ny, i + dx, j + dy) == piece ? 0 : 1);
+            boolean matches(int i, int j, int dx, int dy, int piece) {
+                return at(grid, nx, ny, i - dx, j - dy) == piece || at(grid, nx, ny, i + dx, j + dy) == piece;
             }
         }
         Ctx c = new Ctx();

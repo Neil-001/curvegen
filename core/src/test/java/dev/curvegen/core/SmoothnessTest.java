@@ -17,10 +17,34 @@ class SmoothnessTest {
         s.smoothness = 100;
         assertEquals(Pieces.FULL, Solver.solve(t, s).at(1, 1));
         t.mixed(0, (x, y) -> x >= .5 || y < .5);
+        assertEquals(Pieces.ST_UR, Solver.solve(t, s).at(1, 1));
         t.mixed(8, (x, y) -> x >= 2.5 || y < 2.5);
         Solver.Result run = Solver.solve(t, s);
         for (int i = 0; i < 3; i++) assertEquals(Pieces.ST_UR, run.at(i, i));
         assertEquals(24 / 256.0, run.err());
+    }
+
+    @Test
+    void smoothingPreservesStraightStairRowsAtEveryLevel() {
+        ShapeSettings s = new ShapeSettings();
+        s.gen = ShapeSettings.Gen.ELLIPSOID;
+        Solver3.Result original = Solver3.run(s);
+        for (int level = 1; level <= 100; level++) {
+            s.smoothness = level;
+            Solver3.Result smooth = Solver3.run(s);
+            for (int y = 0; y < original.ny(); y++)
+                for (int z = 0; z < original.nz(); z++)
+                    for (int x = 0; x < original.nx(); x++) {
+                        int p = original.at(x, y, z);
+                        if (!Pieces3.isStairs(p)) continue;
+                        int dx = Pieces3.MX[p] == p ? 1 : 0, dz = Pieces3.MZ[p] == p ? 1 : 0;
+                        if (dx + dz == 0 || x + dx >= original.nx() || z + dz >= original.nz()) continue;
+                        if (original.at(x + dx, y, z + dz) == p) {
+                            assertEquals(p, smooth.at(x, y, z));
+                            assertEquals(p, smooth.at(x + dx, y, z + dz));
+                        }
+                    }
+        }
     }
 
     @Test

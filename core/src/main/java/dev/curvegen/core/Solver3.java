@@ -923,7 +923,8 @@ public final class Solver3 {
             int e = error(p, resolve(p)), ends;
             if (isStairs(t)) {
                 int f = facing(t);
-                ends = ends(p, off[(f + 1) & 3]) + ends(p, off[f] + (half(t) == 0 ? up : down));
+                if (ends(p, off[(f + 1) & 3]) < 2) return false;
+                ends = 2 + ends(p, off[f] + (half(t) == 0 ? up : down));
             } else if (open(t) || FAMILY[t] == Pieces.Family.SHELF) {
                 ends = ends(p, off[(facing(t) + 1) & 3]) + ends(p, up);
             } else {
