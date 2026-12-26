@@ -1066,6 +1066,7 @@
   "curvegen.axiom.clear": "Limpar prévia",
   "curvegen.axiom.submitted": "%s alterações de blocos enviadas ao Axiom.",
   "curvegen.axiom.facing": "Girar",
+  "curvegen.axiom.tip": "Inclinar",
   "curvegen.axiom.loading": "Aguarde a prévia terminar.",
   "curvegen.axiom.confirm": "Confira a prévia antes de aplicar."
 }

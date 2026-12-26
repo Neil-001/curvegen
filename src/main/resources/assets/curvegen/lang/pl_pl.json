@@ -1066,6 +1066,7 @@
   "curvegen.axiom.clear": "Wyczyść podgląd",
   "curvegen.axiom.submitted": "Wysłano do Axiom %s zmian bloków.",
   "curvegen.axiom.facing": "Obróć",
+  "curvegen.axiom.tip": "Przechyl",
   "curvegen.axiom.loading": "Poczekaj na ukończenie podglądu.",
   "curvegen.axiom.confirm": "Sprawdź podgląd przed zastosowaniem."
 }

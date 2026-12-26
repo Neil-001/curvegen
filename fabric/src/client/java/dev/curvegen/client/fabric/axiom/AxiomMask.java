@@ -1,5 +1,7 @@
 package dev.curvegen.client.fabric.axiom;
 
+import dev.curvegen.CurveGen;
+import dev.curvegen.client.Lang;
 import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
@@ -18,6 +20,7 @@ final class AxiomMask {
             MethodHandle lastCompile,
             MethodHandle isOpen) {}
 
+    private static boolean warned;
     private final Handles handles;
     private final Object mask;
     private final Object context;
@@ -29,6 +32,7 @@ final class AxiomMask {
     }
 
     static AxiomMask read(Level level) {
+        Handles handles;
         try {
             MethodHandles.Lookup lookup = MethodHandles.publicLookup();
             Class<?> manager = Class.forName("com.moulberry.axiom.mask.MaskManager");
@@ -37,42 +41,36 @@ final class AxiomMask {
             Class<?> toolWindow = Class.forName("com.moulberry.axiom.editor.windows.global_mask.ToolMaskWindow");
             Class<?> windowType = Class.forName("com.moulberry.axiom.editor.EditorWindowType");
             MethodHandles.Lookup windowLookup = MethodHandles.privateLookupIn(toolWindow, MethodHandles.lookup());
-            return read(
-                    level,
-                    new Handles(
-                            lookup.findStatic(manager, "getDestMask", MethodType.methodType(element)),
-                            lookup.findConstructor(context, MethodType.methodType(void.class, Level.class)),
-                            lookup.findVirtual(
-                                    context,
-                                    "setPosition",
-                                    MethodType.methodType(void.class, int.class, int.class, int.class)),
-                            lookup.findVirtual(element, "test", MethodType.methodType(boolean.class, context)),
-                            lookup.findStaticGetter(toolWindow, "luaExecutionError", String.class),
-                            lookup.findStaticGetter(manager, "useLuaScript", boolean.class),
-                            lookup.findStaticGetter(manager, "luaScript", String.class),
-                            windowLookup.findStaticGetter(toolWindow, "lastLuaCompile", long.class),
-                            lookup.findVirtual(windowType, "isOpen", MethodType.methodType(boolean.class))
-                                    .bindTo(lookup.findStaticGetter(windowType, "TOOL_MASKS", windowType)
-                                            .invoke())));
-        } catch (VirtualMachineError e) {
-            throw e;
+            handles = new Handles(
+                    lookup.findStatic(manager, "getDestMask", MethodType.methodType(element)),
+                    lookup.findConstructor(context, MethodType.methodType(void.class, Level.class)),
+                    lookup.findVirtual(
+                            context, "setPosition", MethodType.methodType(void.class, int.class, int.class, int.class)),
+                    lookup.findVirtual(element, "test", MethodType.methodType(boolean.class, context)),
+                    lookup.findStaticGetter(toolWindow, "luaExecutionError", String.class),
+                    lookup.findStaticGetter(manager, "useLuaScript", boolean.class),
+                    lookup.findStaticGetter(manager, "luaScript", String.class),
+                    windowLookup.findStaticGetter(toolWindow, "lastLuaCompile", long.class),
+                    lookup.findVirtual(windowType, "isOpen", MethodType.methodType(boolean.class))
+                            .bindTo(lookup.findStaticGetter(windowType, "TOOL_MASKS", windowType)
+                                    .invoke()));
         } catch (Throwable e) {
-            throw new IllegalStateException(e);
+            throw failure(e);
         }
+        return read(level, handles);
     }
 
     static AxiomMask read(Level level, Handles handles) {
         try {
-            checkErrors(handles);
-            Object mask = handles.destination.invoke();
-            Object context = handles.context.invoke(level);
-            checkErrors(handles);
-            return new AxiomMask(handles, mask, context);
-        } catch (VirtualMachineError e) {
-            throw e;
+            if (!invalid(handles)) {
+                Object mask = handles.destination.invoke();
+                Object context = handles.context.invoke(level);
+                if (!invalid(handles)) return new AxiomMask(handles, mask, context);
+            }
         } catch (Throwable e) {
-            throw new IllegalStateException(e);
+            throw failure(e);
         }
+        throw new IllegalStateException();
     }
 
     boolean allows(BlockPos pos) {
@@ -81,21 +79,27 @@ final class AxiomMask {
             Object before = handles.luaError.invoke();
             boolean allowed = (boolean) handles.test.invoke(mask, context);
             Object after = handles.luaError.invoke();
-            if (after != null && after != before) throw new IllegalStateException();
-            checkErrors(handles);
-            return allowed;
-        } catch (VirtualMachineError e) {
-            throw e;
+            if ((after == null || after == before) && !invalid(handles)) return allowed;
         } catch (Throwable e) {
-            throw new IllegalStateException(e);
+            throw failure(e);
         }
+        throw new IllegalStateException();
     }
 
-    private static void checkErrors(Handles handles) throws Throwable {
-        if (!(boolean) handles.isOpen.invoke()) return;
-        if (handles.luaError.invoke() != null
-                || ((boolean) handles.useScript.invoke()
-                        && handles.script.invoke() == null
-                        && (long) handles.lastCompile.invoke() > 0)) throw new IllegalStateException();
+    private static IllegalStateException failure(Throwable cause) {
+        if (cause instanceof VirtualMachineError error) throw error;
+        if (!warned) {
+            warned = true;
+            CurveGen.LOGGER.warn(Lang.tr("curvegen.axiom.masked"), cause);
+        }
+        return new IllegalStateException(cause);
+    }
+
+    private static boolean invalid(Handles handles) throws Throwable {
+        return (boolean) handles.isOpen.invoke()
+                && (handles.luaError.invoke() != null
+                        || ((boolean) handles.useScript.invoke()
+                                && handles.script.invoke() == null
+                                && (long) handles.lastCompile.invoke() > 0));
     }
 }

@@ -3,6 +3,7 @@ package dev.curvegen.client.fabric.axiom;
 import dev.curvegen.CurveGen;
 import dev.curvegen.client.Lang;
 import dev.curvegen.client.Placement;
+import dev.curvegen.client.edit.Capture;
 import dev.curvegen.client.screen.CurveScreen;
 import java.lang.reflect.Method;
 import java.util.ServiceConfigurationError;
@@ -12,18 +13,35 @@ import net.minecraft.world.level.GameType;
 
 public final class AxiomBridge {
     private static AxiomBridge instance;
-    private final Method enabled, enable, disable;
+    private final Method enabled, active, enable, disable, currentTool;
     private Runnable clear;
-    private ClientLevel editing;
-    private boolean open, back;
+    private ClientLevel level;
+    private Object selected;
+    private Menu menu;
     private boolean failed;
+
+    private static final class Menu {
+        final Runnable resume;
+        boolean open = true;
+        boolean back;
+
+        Menu(Runnable resume) {
+            this.resume = resume;
+        }
+    }
 
     private AxiomBridge() throws ReflectiveOperationException {
         Class<?> editor = Class.forName(
                 "com.moulberry.axiom.editor.EditorUI", false, getClass().getClassLoader());
         enabled = editor.getMethod("isEnabled");
+        active = editor.getMethod("isActive");
         enable = editor.getMethod("enable");
         disable = editor.getMethod("disable");
+        currentTool = Class.forName(
+                        "com.moulberry.axiom.tools.ToolManager",
+                        false,
+                        getClass().getClassLoader())
+                .getMethod("getCurrentTool");
     }
 
     public static void register() {
@@ -46,14 +64,36 @@ public final class AxiomBridge {
         }
     }
 
-    void edit() {
-        open = true;
+    void watch(ClientLevel world) {
+        try {
+            Object tool = currentTool.invoke(null);
+            if (level != world || selected != tool) clear.run();
+            level = world;
+            selected = tool;
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    ClientLevel level() {
+        return level;
+    }
+
+    void forget() {
+        menu = null;
+        level = null;
+        selected = null;
+    }
+
+    void edit(Runnable resume) {
+        watch(Minecraft.getInstance().level);
+        menu = new Menu(resume);
     }
 
     boolean active() {
-        if (failed || open) return false;
+        if (failed || menu != null) return false;
         try {
-            return (boolean) enabled.invoke(null);
+            return (boolean) enabled.invoke(null) && (boolean) active.invoke(null);
         } catch (ReflectiveOperationException e) {
             fail(e);
             return false;
@@ -61,32 +101,40 @@ public final class AxiomBridge {
     }
 
     private boolean update(Minecraft mc) throws ReflectiveOperationException {
-        if (editing != mc.level) {
-            editing = null;
-            back = false;
+        boolean inEditor = (boolean) enabled.invoke(null);
+        if (level == null) {
+            if (!inEditor) clear.run();
+            return inEditor;
         }
-        if (back) {
-            back = false;
-            if (editing != null
-                    && mc.gui.screen() == null
-                    && mc.gameMode != null
-                    && mc.gameMode.getPlayerMode() == GameType.CREATIVE
-                    && !active()) enable.invoke(null);
-            editing = null;
+        if (level != mc.level || selected != currentTool.invoke(null)) {
+            clear.run();
+            return inEditor;
         }
-        if (open) {
-            open = false;
-            if (mc.level != null && active()) {
-                clear.run();
+        Menu visit = menu;
+        if (visit != null) {
+            if (visit.open && inEditor) {
+                visit.open = false;
                 disable.invoke(null);
-                editing = mc.level;
-                mc.gui.setScreen(new CurveScreen(() -> back = true));
+                mc.gui.setScreen(new CurveScreen(() -> visit.back = true));
                 return true;
             }
-        }
-        if (mc.level != null && active()) return true;
+            if (!visit.open && !inEditor) {
+                if (!visit.back && (mc.gui.screen() != null || Capture.isActive())) return false;
+                if (visit.back
+                        && mc.gui.screen() == null
+                        && mc.gameMode != null
+                        && mc.gameMode.getPlayerMode() == GameType.CREATIVE) {
+                    menu = null;
+                    enable.invoke(null);
+                    if ((boolean) enabled.invoke(null)) {
+                        visit.resume.run();
+                        return true;
+                    }
+                }
+            }
+        } else if (inEditor) return true;
         clear.run();
-        return false;
+        return inEditor;
     }
 
     boolean failed() {

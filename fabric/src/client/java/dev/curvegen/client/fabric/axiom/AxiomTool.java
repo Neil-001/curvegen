@@ -10,6 +10,7 @@ import com.moulberry.axiomclientapi.regions.BooleanRegion;
 import com.moulberry.axiomclientapi.service.RegionProvider;
 import com.moulberry.axiomclientapi.service.ToolRegistryService;
 import com.moulberry.axiomclientapi.service.ToolService;
+import dev.curvegen.CurveGen;
 import dev.curvegen.client.CurveGenClient;
 import dev.curvegen.client.Lang;
 import dev.curvegen.client.Placement;
@@ -34,9 +35,7 @@ final class AxiomTool implements CustomTool {
     private final AxiomBridge bridge;
     private final ToolService tools;
     private final RegionProvider regions;
-    private ClientLevel level;
-    private BlockPos target;
-    private int facing = -1;
+    private AxiomPose pose;
     private AxiomShape shape;
     private AxiomPlan plan;
     private BlockRegion blocks;
@@ -75,19 +74,20 @@ final class AxiomTool implements CustomTool {
 
     @Override
     public void reset() {
-        guard(() -> {
-            clear();
-            facing = -1;
-            message = null;
-        });
+        guard(this::clear);
     }
 
     private void clear() {
+        bridge.forget();
+        pose = null;
+        discardPreview();
+    }
+
+    private void discardPreview() {
+        message = null;
         discardPlan();
         if (shape != null) shape.cancel();
         shape = null;
-        level = null;
-        target = null;
     }
 
     private void discardPlan() {
@@ -117,30 +117,58 @@ final class AxiomTool implements CustomTool {
                 refuse(tr("curvegen.axiom.target"));
                 return;
             }
-            if (level != world) clear();
-            if (facing < 0) {
-                Vec3 look = tools.getLookDirection();
-                facing = Direction.getApproximateNearest(look.x, 0, look.z).get3DDataValue();
-            }
-            level = world;
-            target = hit.getBlockPos().relative(hit.getDirection());
-            position();
+            bridge.watch(world);
+            BlockPos at = hit.getBlockPos().relative(hit.getDirection());
+            position(AxiomPose.spawn(at, EditShape.of(S), pose == null ? Orient.facing(forward()) : pose.orient()));
         });
         return true;
     }
 
-    private void position() {
+    private int forward() {
+        Vec3 look = tools.getLookDirection();
+        if (look != null)
+            return Direction.getApproximateNearest(look.x, 0, look.z).get3DDataValue();
+        var camera = Minecraft.getInstance().gameRenderer.mainCamera().forwardVector();
+        return Direction.getApproximateNearest(camera.x(), 0, camera.z()).get3DDataValue();
+    }
+
+    private void position(AxiomPose next) {
         message = null;
-        if (target == null) return;
-        discardPlan();
-        if (shape == null || !shape.current()) {
-            if (shape != null) shape.cancel();
-            shape = new AxiomShape(facing, tools.getSharedSingleThreadExecutor());
+        pose = next;
+        if (pose == null) return;
+        if (shape != null && shape.current(pose.orient())) {
+            discardPlan();
+            return;
+        }
+        discardPreview();
+        try {
+            shape = new AxiomShape(pose.orient(), tools.getSharedSingleThreadExecutor());
+        } catch (RuntimeException e) {
+            solveFailed(e);
         }
     }
 
+    private void solveFailed(RuntimeException cause) {
+        discardPreview();
+        message = tr("curvegen.editor.build_failed", cause.toString());
+        CurveGen.LOGGER.warn(message, cause);
+    }
+
+    private void edit() {
+        discardPreview();
+        bridge.edit(() -> {
+            if (pose != null) position(pose.refit(EditShape.of(S)));
+        });
+    }
+
     private AxiomPlan changes() {
-        EditShape.Content content = shape.content();
+        EditShape.Content content;
+        try {
+            content = shape.content();
+        } catch (RuntimeException e) {
+            solveFailed(e);
+            return null;
+        }
         if (content.error() != null) {
             refuse(tr("curvegen.editor.fix_shape", Lang.text(content.error())));
             return null;
@@ -150,10 +178,11 @@ final class AxiomTool implements CustomTool {
             return null;
         }
         try {
+            ClientLevel level = bridge.level();
             AxiomMask mask = AxiomMask.read(level);
             return AxiomPlan.make(
                     content,
-                    shape.origin(target),
+                    pose.origin(),
                     S.overwrite,
                     S.carve,
                     pos -> {
@@ -186,13 +215,14 @@ final class AxiomTool implements CustomTool {
     }
 
     private boolean stale() {
-        return level != Minecraft.getInstance().level || !bridge.active() || !shape.current();
+        return bridge.level() != Minecraft.getInstance().level || !shape.current(pose.orient());
     }
 
     @Override
     public void render(IAxiomWorldRenderContext rc) {
         if (shape == null) return;
         guard(() -> {
+            if (!bridge.active()) return;
             if (busy() || stale()) {
                 refuse(tr("curvegen.axiom.changed"));
                 return;
@@ -207,7 +237,7 @@ final class AxiomTool implements CustomTool {
 
     private String blocked() {
         if (busy()) return tr("curvegen.axiom.busy");
-        if (shape == null) return tr("curvegen.axiom.preview");
+        if (shape == null) return pose != null && message != null ? message : tr("curvegen.axiom.preview");
         if (plan == null) return tr("curvegen.axiom.loading");
         if (!Placement.canPlace(Minecraft.getInstance())) return tr("curvegen.editor.permission");
         return null;
@@ -215,7 +245,7 @@ final class AxiomTool implements CustomTool {
 
     private void apply() {
         if (blocked() != null) return;
-        if (stale()) {
+        if (!bridge.active() || stale()) {
             refuse(tr("curvegen.axiom.changed"));
             return;
         }
@@ -237,14 +267,14 @@ final class AxiomTool implements CustomTool {
 
     @Override
     public boolean callConfirm() {
-        if (shape == null) return false;
+        if (pose == null) return false;
         guard(this::apply);
         return true;
     }
 
     @Override
     public boolean callDelete() {
-        if (shape == null) return false;
+        if (pose == null) return false;
         reset();
         return true;
     }
@@ -263,22 +293,24 @@ final class AxiomTool implements CustomTool {
             text(tr("curvegen.axiom.busy"));
             return;
         }
-        text(EditShape.of(S).describe());
-        if (ImGui.button(tr("curvegen.axiom.edit"))) bridge.edit();
-        if (button("curvegen.axiom.facing", target == null ? tr("curvegen.axiom.preview") : null)) {
-            facing = Orient.clockwise(facing);
-            shape.cancel();
-            shape = null;
-            position();
+        EditShape editing = EditShape.of(S);
+        text(editing.describe());
+        if (ImGui.button(tr("curvegen.axiom.edit"))) {
+            edit();
+            return;
         }
+        String unpositioned = pose == null ? tr("curvegen.axiom.preview") : null;
+        if (button("curvegen.axiom.facing", unpositioned)) position(pose.turn(editing));
+        ImGui.sameLine();
+        if (button("curvegen.axiom.tip", unpositioned)) position(pose.tip(editing, forward()));
         if (ImGui.checkbox(tr("curvegen.screen.replace"), S.overwrite)) {
             S.overwrite = !S.overwrite;
-            position();
+            position(pose);
         }
         tip(tr("curvegen.screen.on_the_shape_replaces_blocks_already_in_its_way"));
         if (ImGui.checkbox(tr("curvegen.screen.carve"), S.carve)) {
             S.carve = !S.carve;
-            position();
+            position(pose);
         }
         tip(tr(S.is3d() ? "curvegen.screen.carve_3d_tooltip" : "curvegen.screen.carve_2d_tooltip"));
         ImGui.separator();
@@ -289,7 +321,7 @@ final class AxiomTool implements CustomTool {
         String reason = blocked();
         if (plan != null) text(reason == null ? tr("curvegen.axiom.confirm") : reason);
         if (button("curvegen.screen.apply", reason)) apply();
-        if (button("curvegen.axiom.clear", shape == null ? tr("curvegen.axiom.preview") : null)) reset();
+        if (button("curvegen.axiom.clear", pose == null ? tr("curvegen.axiom.preview") : null)) reset();
     }
 
     private static boolean button(String key, String reason) {

@@ -1066,6 +1066,7 @@
   "curvegen.axiom.clear": "Clear preview",
   "curvegen.axiom.submitted": "Sent %s block changes to Axiom.",
   "curvegen.axiom.facing": "Rotate",
+  "curvegen.axiom.tip": "Tip",
   "curvegen.axiom.loading": "Wait for the preview to finish.",
   "curvegen.axiom.confirm": "Review the preview before applying."
 }
