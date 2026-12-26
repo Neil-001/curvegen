@@ -203,6 +203,10 @@ public class CurveScreen extends ControlScreen {
         S.fullConnects = BlockChoices.fullConnects(S);
     }
 
+    CurveScreen reopened() {
+        return new CurveScreen(returnToAxiom);
+    }
+
     private static final int M = 6,
             ROW = 22,
             ACCENT = 0xFF6EA0FF,

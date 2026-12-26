@@ -24,6 +24,7 @@
 
 ## Paint and libraries
 
+- After capturing a pattern, reopen a fresh full menu with the same return action. Players can change the shape in the world during capture, so the menu needs to read the current shape and solve it again.
 - Keep the Pattern controls visible and its chooser usable when paint is off. Keep the material option in the same row with a separate value per source. Refresh the displayed default fit once the preview can tell whether the 2D shape is a line. Without paint the paint button shows only its name, because "OFF…" reads as cut off.
 - Put a reason in the label of a Pattern control that the shape or pattern rules out, as tooltips are easy to miss. Keep that label while paint is off so the row does not change when paint turns on. Players read the paint status card for what to do next, so it carries a hint line, and it follows the last control so no gap opens above it.
 - Without Chroma Studio, skip Gradient in the source cycle. A Gradient selection that is already active stays visible with disabled controls and an explanation. Restoring saved settings or a block preset still turns gradient paint off and tells the player, as the client guide says. It still paints, so the status card keeps its block count under the notice. Apply the same rule in the radial menu. Explain missing Chroma Studio before a missing gradient. With Chroma Studio available, keep the chooser usable and explain why adjustments need a selection.
