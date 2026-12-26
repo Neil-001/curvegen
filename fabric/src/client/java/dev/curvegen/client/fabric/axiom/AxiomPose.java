@@ -33,6 +33,12 @@ record AxiomPose(Box box, Orient orient, int pivotX, int pivotZ, int anchorX, in
         return new AxiomPose(fitted, next, pivot[0], pivot[1], x, z);
     }
 
+    AxiomPose resized(Box fitted) {
+        return fitted.sx() == box.sx() && fitted.sz() == box.sz()
+                ? new AxiomPose(fitted, orient, pivotX, pivotZ, anchorX, anchorZ)
+                : new AxiomPose(fitted, orient);
+    }
+
     AxiomPose moved(int dx, int dy, int dz) {
         return new AxiomPose(
                 box.moved(dx, dy, dz), orient, pivotX + 2 * dx, pivotZ + 2 * dz, anchorX + 2 * dx, anchorZ + 2 * dz);

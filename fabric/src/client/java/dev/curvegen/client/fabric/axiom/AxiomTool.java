@@ -23,6 +23,8 @@ import imgui.moulberry92.ImGui;
 import imgui.moulberry92.flag.ImGuiHoveredFlags;
 import java.util.ServiceLoader;
 import java.util.concurrent.CompletionException;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
@@ -40,6 +42,10 @@ final class AxiomTool implements CustomTool {
     private final AxiomPanel panel = new AxiomPanel(S);
     private String copyMessage;
     private AxiomPose pose;
+    private AxiomHandles handles;
+    private AxiomDrag.Handle hover;
+    private AxiomDrag drag;
+    private boolean draw;
     private Orient lastOrient;
     private AxiomShape shape;
     private AxiomSelection selection;
@@ -61,6 +67,7 @@ final class AxiomTool implements CustomTool {
     static Runnable register(AxiomBridge bridge) {
         AxiomTool tool = new AxiomTool(bridge);
         service(ToolRegistryService.class).register(tool);
+        LevelRenderEvents.COLLECT_SUBMITS.register(tool::submitHandles);
         return tool::reset;
     }
 
@@ -89,7 +96,30 @@ final class AxiomTool implements CustomTool {
         });
     }
 
+    private void submitHandles(LevelSubmitContext ctx) {
+        if (!draw) {
+            clearHandles();
+            return;
+        }
+        draw = false;
+        guard(() -> {
+            var camera = ctx.levelState().cameraRenderState;
+            AxiomPose shown = drag == null ? pose : drag.pose();
+            handles = new AxiomHandles(
+                    pose.box(), shown.box(), camera.pos, camera.orientation, camera.projectionMatrix.m11());
+            handles.submit(ctx.submitNodeCollector(), ctx.poseStack(), hover, drag);
+        });
+    }
+
+    private void clearHandles() {
+        handles = null;
+        drag = null;
+        hover = null;
+        draw = false;
+    }
+
     private void discardPreview() {
+        clearHandles();
         message = null;
         discardPlan();
         if (shape != null) shape.cancel();
@@ -125,6 +155,12 @@ final class AxiomTool implements CustomTool {
     public boolean callUseTool() {
         guard(() -> {
             if (!bridge.active() || busy()) return;
+            Vec3 look = tools.getLookDirection();
+            if (look == null || drag != null || panel.blocked() != null) return;
+            if (handles != null && !stale()) {
+                drag = handles.grab(pose, S, look);
+                if (drag != null) return;
+            }
             BlockHitResult hit = tools.raycastBlock();
             ClientLevel world = Minecraft.getInstance().level;
             if (world == null || hit == null || hit.getType() != HitResult.Type.BLOCK) {
@@ -150,6 +186,7 @@ final class AxiomTool implements CustomTool {
     }
 
     private void position(AxiomPose next) {
+        clearHandles();
         message = null;
         pose = next;
         if (pose == null) return;
@@ -276,20 +313,45 @@ final class AxiomTool implements CustomTool {
         return bridge.level() != Minecraft.getInstance().level || !shape.current(pose.orient());
     }
 
+    private void updateHandles(IAxiomWorldRenderContext rc) {
+        Vec3 look = tools.getLookDirection();
+        if (drag != null) {
+            if (look == null || panel.blocked() != null || !drag.current(pose, S)) drag = null;
+            else if (tools.isMouseDown(1)) drag.update(rc.position(), look);
+            else {
+                AxiomPose next = drag.finish(S);
+                drag = null;
+                if (!pose.equals(next)) {
+                    position(next);
+                    return;
+                }
+            }
+        }
+        if (handles != null) hover = drag == null ? handles.pick(look) : drag.handle();
+        draw = true;
+    }
+
     @Override
     public void render(IAxiomWorldRenderContext rc) {
         if (shape == null) return;
         guard(() -> {
-            if (!bridge.active()) return;
+            if (!bridge.active()) {
+                clearHandles();
+                return;
+            }
             if (busy() || stale()) {
                 refuse(tr("curvegen.axiom.changed"));
                 return;
             }
-            if (!shape.ready()) return;
+            if (plan != null) updateHandles(rc);
+            if (shape == null || !shape.ready()) return;
             if (plan == null) preview();
             if (plan == null) return;
-            if (!blocks.isEmpty()) blocks.render(rc, Vec3.ZERO, 0.8f, 0.35f);
-            if (clears != null) clears.render(rc, Vec3.ZERO, Effects.RED);
+            if (drag != null && !drag.handle().move() && !drag.pose().equals(pose)) return;
+            Vec3 offset =
+                    drag == null ? Vec3.ZERO : new Vec3(drag.pose().origin().subtract(pose.origin()));
+            if (!blocks.isEmpty()) blocks.render(rc, offset, 0.8f, 0.35f);
+            if (clears != null) clears.render(rc, offset, Effects.RED);
         });
     }
 
@@ -298,6 +360,7 @@ final class AxiomTool implements CustomTool {
         String input = panel.blocked();
         if (input != null) return input;
         if (shape == null) return pose != null && message != null ? message : tr("curvegen.axiom.preview");
+        if (drag != null) return tr("curvegen.axiom.release");
         if (plan == null) return tr("curvegen.axiom.loading");
         if (!Placement.canPlace(Minecraft.getInstance())) return tr("curvegen.editor.permission");
         return null;
@@ -385,15 +448,21 @@ final class AxiomTool implements CustomTool {
         }
         tip(tr(S.is3d() ? "curvegen.screen.carve_3d_tooltip" : "curvegen.screen.carve_2d_tooltip"));
         ImGui.separator();
-        if (message != null) text(message);
+        if (drag != null) {
+            text(drag.title());
+            text(drag.coordinates());
+        } else if (message != null) text(message);
         else if (plan != null)
             text(tr("curvegen.axiom.counts", plan.changes().size() - plan.cleared(), plan.cleared(), plan.masked()));
         else text(tr(shape == null ? "curvegen.axiom.target" : "curvegen.editor.working"));
         String reason = blocked();
-        if (plan != null) text(reason == null ? tr("curvegen.axiom.confirm") : reason);
+        if (plan != null) {
+            if (drag == null) text(tr("curvegen.axiom.handles"));
+            text(reason == null ? tr("curvegen.axiom.confirm") : reason);
+        }
         if (button("curvegen.screen.apply", reason)) apply();
         if (button("curvegen.axiom.clear", pose == null ? tr("curvegen.axiom.preview") : null)) reset();
-        String copyReason = plan == null
+        String copyReason = plan == null || drag != null
                 ? blocked()
                 : !bridge.active() || stale() ? tr("curvegen.axiom.changed") : clipboard.blocked(shape.content());
         if (button("curvegen.axiom.copy", copyReason))
