@@ -104,6 +104,37 @@ class AxiomPlanTest {
     }
 
     @Test
+    void pendingFitOnlyPublishesSettingsAfterPreviewValidation() {
+        ShapeSettings live = CurveGenClient.SETTINGS;
+        ShapeSettings before = live.copy();
+        try {
+            Orient orient = Orient.facing(Orient.NORTH);
+            live.gen = ShapeSettings.Gen.ELLIPSE;
+            live.eW = 12;
+            ShapeSettings fitted = live.copy();
+            fitted.eW = 6;
+            ArrayDeque<Runnable> jobs = new ArrayDeque<>();
+            AxiomShape old = new AxiomShape(orient, jobs::add, fitted);
+            live.eW = 15;
+            jobs.remove().run();
+            assertFalse(old.current(orient));
+            assertEquals(15, live.eW);
+
+            AxiomShape fresh = new AxiomShape(orient, Runnable::run, fitted);
+            assertTrue(fresh.fitting());
+            assertTrue(fresh.current(orient));
+            assertFalse(fresh.content().blocks().isEmpty());
+            assertEquals(15, live.eW);
+            fresh.acceptFit();
+            assertEquals(6, live.eW);
+            assertTrue(fresh.current(orient));
+            assertFalse(fresh.fitting());
+        } finally {
+            live.set(before);
+        }
+    }
+
+    @Test
     void cancelledSolveCannotBeReusedWhenTheMenuReturnsWithIdenticalSettings() {
         Orient orient = Orient.facing(Orient.NORTH);
         ArrayDeque<Runnable> jobs = new ArrayDeque<>();
