@@ -1066,6 +1066,7 @@
   "curvegen.axiom.clear": "プレビューを消去",
   "curvegen.axiom.submitted": "%s 件のブロック変更を Axiom に送信しました。",
   "curvegen.axiom.facing": "回転",
+  "curvegen.axiom.tip": "倒す",
   "curvegen.axiom.loading": "プレビューが完了するまでお待ちください。",
   "curvegen.axiom.confirm": "適用する前にプレビューを確認してください。"
 }

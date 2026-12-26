@@ -6,6 +6,7 @@ import dev.curvegen.client.CurveGenClient;
 import dev.curvegen.client.edit.EditShape;
 import dev.curvegen.core.ShapeSettings;
 import dev.curvegen.core.edit.Orient;
+import java.util.ArrayDeque;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.SharedConstants;
@@ -82,20 +83,39 @@ class AxiomPlanTest {
         try {
             for (ShapeSettings.Gen gen : List.of(ShapeSettings.Gen.ELLIPSE, ShapeSettings.Gen.ELLIPSOID)) {
                 live.gen = gen;
-                AxiomShape shape = new AxiomShape(Orient.EAST, Runnable::run);
+                Orient orient = Orient.facing(Orient.EAST);
+                AxiomShape shape = new AxiomShape(orient, Runnable::run);
                 assertTrue(shape.ready());
-                assertTrue(shape.current());
+                assertTrue(shape.current(orient));
                 assertFalse(shape.content().blocks().isEmpty());
-                BlockPos origin = shape.origin(BlockPos.ZERO);
+                BlockPos origin = AxiomPose.spawn(BlockPos.ZERO, EditShape.of(live), orient)
+                        .origin();
                 assertEquals(0, origin.getY());
                 assertEquals(gen == ShapeSettings.Gen.ELLIPSE ? -live.eW / 2 : -live.e3W / 2, origin.getZ());
+                assertFalse(shape.current(orient.turn()));
                 live.overwrite = !live.overwrite;
-                assertTrue(shape.current());
+                assertTrue(shape.current(orient));
                 live.carve = !live.carve;
-                assertFalse(shape.current());
+                assertFalse(shape.current(orient));
             }
         } finally {
             live.set(before);
         }
+    }
+
+    @Test
+    void cancelledSolveCannotBeReusedWhenTheMenuReturnsWithIdenticalSettings() {
+        Orient orient = Orient.facing(Orient.NORTH);
+        ArrayDeque<Runnable> jobs = new ArrayDeque<>();
+        AxiomShape old = new AxiomShape(orient, jobs::add);
+        assertFalse(old.ready());
+        old.cancel();
+        AxiomShape fresh = new AxiomShape(orient, jobs::add);
+        jobs.remove().run();
+        assertFalse(old.current(orient));
+        assertFalse(fresh.ready());
+        jobs.remove().run();
+        assertTrue(fresh.current(orient));
+        assertFalse(fresh.content().blocks().isEmpty());
     }
 }

@@ -1066,6 +1066,7 @@
   "curvegen.axiom.clear": "Borrar vista previa",
   "curvegen.axiom.submitted": "Se enviaron %s cambios de bloques a Axiom.",
   "curvegen.axiom.facing": "Girar",
+  "curvegen.axiom.tip": "Inclinar",
   "curvegen.axiom.loading": "Espera a que termine la vista previa.",
   "curvegen.axiom.confirm": "Revisa la vista previa antes de aplicar."
 }

@@ -1066,6 +1066,7 @@
   "curvegen.axiom.clear": "清除预览",
   "curvegen.axiom.submitted": "已向 Axiom 发送 %s 处方块更改。",
   "curvegen.axiom.facing": "旋转",
+  "curvegen.axiom.tip": "翻转",
   "curvegen.axiom.loading": "请等待预览完成。",
   "curvegen.axiom.confirm": "应用前请检查预览。"
 }

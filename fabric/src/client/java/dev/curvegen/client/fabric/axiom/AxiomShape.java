@@ -7,14 +7,12 @@ import dev.curvegen.client.chroma.Chroma;
 import dev.curvegen.client.edit.EditShape;
 import dev.curvegen.core.Pieces.Family;
 import dev.curvegen.core.ShapeSettings;
-import dev.curvegen.core.edit.Box;
 import dev.curvegen.core.edit.Orient;
 import dev.curvegen.core.paint.Catalog;
 import java.util.EnumMap;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
-import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.Block;
 
 final class AxiomShape {
@@ -27,11 +25,11 @@ final class AxiomShape {
     private volatile boolean cancelled;
     private EditShape.Content content;
 
-    AxiomShape(int facing, Executor executor) {
+    AxiomShape(Orient orient, Executor executor) {
         ShapeSettings copy = settings.copy();
         copy.fullConnects = BlockChoices.fullConnects(copy);
         shape = EditShape.of(copy);
-        orient = shape.orient(Orient.facing(facing));
+        this.orient = orient;
         Catalog catalog = copy.paint.on() ? PaintBlocks.catalog(copy) : null;
         solve = CompletableFuture.supplyAsync(
                 () -> {
@@ -42,10 +40,12 @@ final class AxiomShape {
                 executor);
     }
 
-    boolean current() {
+    boolean current(Orient expected) {
         ShapeSettings live = CurveGenClient.SETTINGS;
         settings.overwrite = live.overwrite;
-        return settings.same(live)
+        return !cancelled
+                && orient.equals(expected)
+                && settings.same(live)
                 && choices.equals(BlockChoices.CHOICE)
                 && (!live.paint.on() || matcher == Chroma.matcherVersion());
     }
@@ -61,10 +61,5 @@ final class AxiomShape {
     EditShape.Content content() {
         if (content == null) content = shape.build(solve.join(), orient);
         return content;
-    }
-
-    BlockPos origin(BlockPos target) {
-        Box box = Box.spawn(target.getX(), target.getY(), target.getZ(), orient.worldSize(shape.size()));
-        return new BlockPos(box.x(), box.y(), box.z());
     }
 }

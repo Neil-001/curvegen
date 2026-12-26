@@ -1066,6 +1066,7 @@
   "curvegen.axiom.clear": "Effacer l’aperçu",
   "curvegen.axiom.submitted": "%s modifications de blocs envoyées à Axiom.",
   "curvegen.axiom.facing": "Pivoter",
+  "curvegen.axiom.tip": "Basculer",
   "curvegen.axiom.loading": "Attendez la fin de l’aperçu.",
   "curvegen.axiom.confirm": "Vérifiez l’aperçu avant d’appliquer."
 }

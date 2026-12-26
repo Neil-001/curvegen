@@ -1066,6 +1066,7 @@
   "curvegen.axiom.clear": "Очистить предпросмотр",
   "curvegen.axiom.submitted": "В Axiom отправлено изменений блоков: %s.",
   "curvegen.axiom.facing": "Повернуть",
+  "curvegen.axiom.tip": "Наклонить",
   "curvegen.axiom.loading": "Дождитесь завершения предпросмотра.",
   "curvegen.axiom.confirm": "Проверьте предпросмотр перед применением."
 }

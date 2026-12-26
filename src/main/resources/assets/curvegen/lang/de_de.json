@@ -1066,6 +1066,7 @@
   "curvegen.axiom.clear": "Vorschau löschen",
   "curvegen.axiom.submitted": "%s Blockänderungen an Axiom gesendet.",
   "curvegen.axiom.facing": "Drehen",
+  "curvegen.axiom.tip": "Kippen",
   "curvegen.axiom.loading": "Warte, bis die Vorschau fertig ist.",
   "curvegen.axiom.confirm": "Prüfe die Vorschau vor dem Anwenden."
 }
