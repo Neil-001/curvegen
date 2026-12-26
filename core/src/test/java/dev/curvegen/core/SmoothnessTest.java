@@ -59,6 +59,14 @@ class SmoothnessTest {
         s.eMode = ShapeSettings.EllipseMode.MIDDLE;
         s.eT = .5;
         assertStrokeKept(s);
+        s.eW = s.eH = 12;
+        s.eMode = ShapeSettings.EllipseMode.INWARDS;
+        assertStrokeKept(s);
+        s.cushions = true;
+        s.eW = 33;
+        s.eH = 24;
+        s.eT = .9375;
+        assertStrokeKept(s);
     }
 
     private static void assertStrokeKept(ShapeSettings s) {
@@ -68,7 +76,11 @@ class SmoothnessTest {
             s.smoothness = level;
             byte[] grid = Solver.run(s).grid();
             for (int i = 0; i < original.length; i++)
-                if (original[i] != Pieces.EMPTY) assertNotEquals(Pieces.EMPTY, grid[i]);
+                if (original[i] != grid[i])
+                    for (int y = 0; y < 16; y++) {
+                        int row = Pieces.ROWS[original[i]][y];
+                        assertEquals(row, row & Pieces.ROWS[grid[i]][y]);
+                    }
         }
     }
 
@@ -91,6 +103,9 @@ class SmoothnessTest {
         ShapeSettings s = new ShapeSettings();
         s.gen = ShapeSettings.Gen.ELLIPSOID;
         s.e3Mode = ShapeSettings.EllipseMode.MIDDLE;
+        s.e3W = s.e3H = s.e3D = 7;
+        s.e3T = .625;
+        assertBlocksKept(s);
         s.e3W = s.e3H = s.e3D = 14;
         s.e3T = .75;
         assertBlocksKept(s);
@@ -106,7 +121,10 @@ class SmoothnessTest {
             s.smoothness = level;
             short[] grid = Solver3.run(s).grid();
             for (int i = 0; i < original.length; i++)
-                if (original[i] != Pieces3.AIR) assertNotEquals(Pieces3.AIR, grid[i]);
+                if (original[i] != grid[i]) {
+                    boolean[] before = Pieces3.voxels(original[i]), after = Pieces3.voxels(grid[i]);
+                    for (int q = 0; q < before.length; q++) if (before[q]) assertTrue(after[q]);
+                }
         }
     }
 

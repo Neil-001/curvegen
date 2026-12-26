@@ -42,15 +42,17 @@ public final class Solver {
     }
 
     public static Result solve(Target t, ShapeSettings s) {
-        Result plain = solve(t, s, t.errTab);
-        if (!s.usesCushions()) return plain;
-        Result eased = solve(t, s, Cushions2D.eased(t, s.cushionLevel));
-        return eased.err() < plain.err() ? eased : plain;
+        if (!s.usesCushions()) return solve(t, s, t.errTab, s.smoothness);
+        Result plain = solve(t, s, t.errTab, 0);
+        short[][] errors = Cushions2D.eased(t, s.cushionLevel);
+        Result eased = solve(t, s, errors, 0);
+        boolean useEased = eased.err() < plain.err();
+        if (s.smoothness == 0) return useEased ? eased : plain;
+        return solve(t, s, useEased ? errors : t.errTab, s.smoothness);
     }
 
-    private static Result solve(Target t, ShapeSettings s, short[][] errors) {
+    private static Result solve(Target t, ShapeSettings s, short[][] errors, int smoothness) {
         final int nx = t.nx, ny = t.ny, N = nx * ny;
-        final int smoothness = s.smoothness;
         final boolean floor = s.floor, deep = s.depth > 1, fullConnects = s.fullConnects;
         List<Integer> ids = new ArrayList<>(List.of(Pieces.EMPTY, Pieces.FULL));
         if (floor) {
@@ -133,6 +135,10 @@ public final class Solver {
                 return Pieces.wall(l, r, covered, deep || Pieces.wallPostRule(l, r, covered));
             }
 
+            int cellErr(int idx) {
+                return err(idx, resolve(idx));
+            }
+
             int err(int idx, int st) {
                 int k = t.kind[idx];
                 return k == 0 ? Pieces.PIXELS[st] : k == 1 ? 256 - Pieces.PIXELS[st] : errors[idx][st];
@@ -140,9 +146,14 @@ public final class Solver {
 
             int cost(int idx) {
                 int st = resolve(idx);
-                int e = err(idx, st);
-                if (smoothness > 0 && e > 0 && err(idx, Pieces.EMPTY) > 128) e += penalty(idx, grid[idx], e);
-                return e + (t.hollow && Pieces.isConnector(st) && Pieces.PIXELS[st] == 256 ? 1 << 16 : 0);
+                return cellErr(idx) + (t.hollow && Pieces.isConnector(st) && Pieces.PIXELS[st] == 256 ? 1 << 16 : 0);
+            }
+
+            boolean fill(int idx, int state) {
+                int piece = grid[idx];
+                if (piece <= Pieces.FULL || Pieces.isLine(piece) || err(idx, Pieces.EMPTY) <= 128) return false;
+                int e = err(idx, state);
+                return e + penalty(idx, piece, e) > err(idx, Pieces.FULL);
             }
 
             int penalty(int idx, int piece, int error) {
@@ -231,10 +242,10 @@ public final class Solver {
                             if (q >= 0 && q < nx && r >= 0 && r < ny) aff.add(r * nx + q);
                         }
                     } else {
-                        for (int dj = -1; dj <= (smoothness > 0 ? 1 : 0); dj++)
+                        for (int dj = -1; dj <= 0; dj++)
                             for (int di = -1; di <= 1; di++) {
                                 int q = ci + di, r = cj + dj;
-                                if (q >= 0 && q < nx && r >= 0 && r < ny) aff.add(r * nx + q);
+                                if (q >= 0 && q < nx && r >= 0) aff.add(r * nx + q);
                             }
                     }
                 }
@@ -246,7 +257,7 @@ public final class Solver {
             }
         }
 
-        if (smoothness > 0 || s.fence || s.pane || s.wall) {
+        if (s.fence || s.pane || s.wall) {
             for (int it = 0; it < 30; it++) {
                 boolean changed = false;
                 for (Orbit o : orbs) {
@@ -279,6 +290,21 @@ public final class Solver {
                         && Pieces.wallPost(above))
                     out[q] = (byte) Pieces.wall(Pieces.wallLeft(v), Pieces.wallRight(v), Pieces.wallCovered(v), true);
             }
+        if (smoothness > 0) {
+            orbs.removeIf(o -> !c.fill(o.idx, out[o.idx]));
+            for (Orbit o : orbs) {
+                int cur = grid[o.idx];
+                setOrbit(grid, nx, o.cells, Pieces.FULL);
+                boolean safe = true;
+                for (int q : o.aff)
+                    if (grid[q] != Pieces.FULL && c.resolve(q) != out[q]) {
+                        safe = false;
+                        break;
+                    }
+                if (safe) setOrbit(out, nx, o.cells, Pieces.FULL);
+                else setOrbit(grid, nx, o.cells, cur);
+            }
+        }
         double err = 0;
         for (int q = 0; q < N; q++) err += t.kind[q] == 2 ? t.errTab[q][out[q]] : c.err(q, out[q]);
         err /= 256;

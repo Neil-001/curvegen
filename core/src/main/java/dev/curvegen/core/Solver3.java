@@ -445,8 +445,9 @@ public final class Solver3 {
             }
             if (!sample()) return null;
             List<int[]> orbits = start();
-            int sweeps = orbits == null ? -1 : refine(orbits);
-            if (sweeps < 0) return null;
+            if (orbits == null) return null;
+            int sweeps = refine(orbits);
+            if (sweeps < 0 || (s.smoothness > 0 && !smooth(orbits))) return null;
 
             short[] st = new short[tok.length];
             BitSet gone = sh.cuts() ? new BitSet(tok.length) : null, unseen = null;
@@ -753,26 +754,6 @@ public final class Solver3 {
             return countOf(p) + VOL[state] - 2 * both;
         }
 
-        int cost(int p) {
-            int e = error(p, resolve(p)), t = tok[p];
-            if (s.smoothness == 0 || t <= FULL || e == 0 || isLine(t) || countOf(p) <= 2048) return e;
-            int ends;
-            if (isStairs(t)) {
-                int f = facing(t);
-                ends = ends(p, off[(f + 1) & 3]) + ends(p, off[f] + (half(t) == 0 ? up : down));
-            } else if (open(t) || FAMILY[t] == Pieces.Family.SHELF) {
-                ends = ends(p, off[(facing(t) + 1) & 3]) + ends(p, up);
-            } else {
-                ends = ends(p, 1) + ends(p, px);
-            }
-            int scale = FAMILY[t] == Pieces.Family.SLAB ? 400 : 200;
-            return e + (e * s.smoothness * ends + scale / 2) / scale;
-        }
-
-        int ends(int p, int step) {
-            return (tok[p - step] == tok[p] ? 0 : 1) + (tok[p + step] == tok[p] ? 0 : 1);
-        }
-
         int bound(int p, int t) {
             if (!dependent(t)) return error(p, t);
             if (t < FENCE) {
@@ -870,23 +851,19 @@ public final class Solver3 {
         }
 
         int refine(List<int[]> orbits) {
-            if (s.smoothness == 0 && !(s.stair || s.fence || s.pane || s.wall)) return 0;
-            inAff = new boolean[tok.length];
+            if (!(s.stair || s.fence || s.pane || s.wall)) return 0;
             if (s.wall) cacheWalls();
             for (int sweep = 0; sweep < MAX_SWEEPS; sweep++) {
                 boolean changed = false;
                 for (int[] o : orbits) {
                     if (cancelled.getAsBoolean()) return -1;
                     int i = o[0], j = o[1], k = o[2], c = at(i, j, k);
-                    int twin = sy && 2 * j + 1 != ny ? at(i, ny - 1 - j, k) : -1;
-                    for (int q = 0; q < affN; q++) inAff[aff[q]] = false;
-                    affN = 0;
-                    gather(i, k, c);
-                    if (twin >= 0) gather(i, k, twin);
+                    int twin = twin(i, j, k);
+                    gather(i, k, c, twin);
                     int cur = tok[c], best = cur, bestE = 0, others = 0;
                     for (int q = 0; q < affN; q++) {
                         int p = aff[q];
-                        bestE += cost(p);
+                        bestE += error(p, resolve(p));
                         if (p != c && p != twin) others += bound(p, tok[p]);
                     }
                     for (int cand : candidates[o[3]]) {
@@ -896,7 +873,7 @@ public final class Solver3 {
                         if (least > bestE || (least == bestE && !tieWins)) continue;
                         place(i, j, k, cand);
                         int e = 0;
-                        for (int q = 0; q < affN; q++) e += cost(aff[q]);
+                        for (int q = 0; q < affN; q++) e += error(aff[q], resolve(aff[q]));
                         if (e < bestE || (e == bestE && tieWins)) {
                             bestE = e;
                             best = cand;
@@ -910,36 +887,86 @@ public final class Solver3 {
             return MAX_SWEEPS + 1;
         }
 
+        boolean smooth(List<int[]> orbits) {
+            List<int[]> fills = new ArrayList<>();
+            for (int[] o : orbits) {
+                if (cancelled.getAsBoolean()) return false;
+                int i = o[0], j = o[1], k = o[2], c = at(i, j, k);
+                if (!fill(c)) continue;
+                int twin = twin(i, j, k);
+                if (twin < 0 || fill(twin)) fills.add(o);
+            }
+            int[] before = new int[aff.length];
+            for (int[] o : fills) {
+                if (cancelled.getAsBoolean()) return false;
+                int i = o[0], j = o[1], k = o[2], c = at(i, j, k);
+                int twin = twin(i, j, k);
+                gather(i, k, c, twin);
+                if (before.length < affN) before = new int[aff.length];
+                for (int q = 0; q < affN; q++) before[q] = resolve(aff[q]);
+                int cur = tok[c];
+                place(i, j, k, FULL);
+                for (int q = 0; q < affN; q++) {
+                    int p = aff[q];
+                    if (p != c && p != twin && resolve(p) != before[q]) {
+                        place(i, j, k, cur);
+                        break;
+                    }
+                }
+            }
+            return true;
+        }
+
+        boolean fill(int p) {
+            int t = tok[p];
+            if (t <= FULL || isLine(t) || countOf(p) <= 2048) return false;
+            int e = error(p, resolve(p)), ends;
+            if (isStairs(t)) {
+                int f = facing(t);
+                ends = ends(p, off[(f + 1) & 3]) + ends(p, off[f] + (half(t) == 0 ? up : down));
+            } else if (open(t) || FAMILY[t] == Pieces.Family.SHELF) {
+                ends = ends(p, off[(facing(t) + 1) & 3]) + ends(p, up);
+            } else {
+                int x = ends(p, 1), z = ends(p, px);
+                ends = isConnector(t) ? Math.min(x + z, Math.min(x, z) + ends(p, up)) : x + z;
+            }
+            int scale = FAMILY[t] == Pieces.Family.SLAB ? 400 : 200;
+            return e + (e * s.smoothness * ends + scale / 2) / scale > error(p, FULL);
+        }
+
+        int ends(int p, int step) {
+            return (tok[p - step] == tok[p] ? 0 : 1) + (tok[p + step] == tok[p] ? 0 : 1);
+        }
+
+        int twin(int i, int j, int k) {
+            return sy && 2 * j + 1 != ny ? at(i, ny - 1 - j, k) : -1;
+        }
+
+        void gather(int i, int k, int c, int twin) {
+            if (inAff.length == 0) inAff = new boolean[tok.length];
+            for (int q = 0; q < affN; q++) inAff[aff[q]] = false;
+            affN = 0;
+            gather(i, k, c);
+            if (twin >= 0) gather(i, k, twin);
+        }
+
         void gather(int i, int k, int c) {
             column(c);
-            if (s.smoothness > 0) {
-                include(c + up);
-                include(c + down);
-            }
             for (int[] d : NEAR) {
                 int x = i + d[0], z = k + d[1];
                 if (x < i0 || x >= nx || z < k0 || z >= nz) continue;
                 int p = c + d[0] + d[1] * px;
                 if (dependent(tok[p])) column(p);
-                if (s.smoothness > 0 && Math.abs(d[0]) + Math.abs(d[1]) == 1) {
-                    include(p);
-                    if (isStairs(tok[p + up])) include(p + up);
-                    if (isStairs(tok[p + down])) include(p + down);
-                }
-            }
-        }
-
-        void include(int p) {
-            if (!inAff[p]) {
-                if (affN == aff.length) aff = Arrays.copyOf(aff, affN * 2);
-                inAff[p] = true;
-                aff[affN++] = p;
             }
         }
 
         void column(int p) {
             do {
-                include(p);
+                if (!inAff[p]) {
+                    if (affN == aff.length) aff = Arrays.copyOf(aff, affN * 2);
+                    inAff[p] = true;
+                    aff[affN++] = p;
+                }
                 p += down;
             } while (tok[p] == WALL_POST);
         }
