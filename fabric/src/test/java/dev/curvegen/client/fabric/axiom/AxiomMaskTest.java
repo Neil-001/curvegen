@@ -38,10 +38,6 @@ class AxiomMaskTest {
             if (runtimeError) error = "error";
             return context.x > 0;
         }
-
-        public static boolean isOpen() {
-            return open;
-        }
     }
 
     private static AxiomMask.Handles handles() throws ReflectiveOperationException {
@@ -56,11 +52,7 @@ class AxiomMaskTest {
                 lookup.findStaticGetter(AxiomMaskTest.class, "scriptEnabled", boolean.class),
                 lookup.findStaticGetter(AxiomMaskTest.class, "script", String.class),
                 lookup.findStaticGetter(AxiomMaskTest.class, "lastCompile", long.class),
-                Fake.class,
-                MethodHandles.dropArguments(
-                        lookup.findStatic(Fake.class, "isOpen", MethodType.methodType(boolean.class)),
-                        0,
-                        Object.class));
+                lookup.findStaticGetter(AxiomMaskTest.class, "open", boolean.class));
     }
 
     @BeforeEach
@@ -94,21 +86,16 @@ class AxiomMaskTest {
     }
 
     @Test
-    void runtimeErrorPermanentlyFailsMask() throws Exception {
+    void runtimeErrorRefuses() throws Exception {
         AxiomMask mask = AxiomMask.read(null, handles());
         runtimeError = true;
-        assertThrows(IllegalStateException.class, () -> mask.allows(BlockPos.ZERO));
-        runtimeError = false;
-        error = null;
         assertThrows(IllegalStateException.class, () -> mask.allows(BlockPos.ZERO));
     }
 
     @Test
-    void invocationFailurePermanentlyFailsMask() throws Exception {
+    void invocationFailureRefuses() throws Exception {
         AxiomMask mask = AxiomMask.read(null, handles());
         throwOnTest = true;
-        assertThrows(IllegalStateException.class, () -> mask.allows(BlockPos.ZERO));
-        throwOnTest = false;
         assertThrows(IllegalStateException.class, () -> mask.allows(BlockPos.ZERO));
     }
 }

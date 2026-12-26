@@ -41,7 +41,6 @@ final class AxiomTool implements CustomTool {
     private AxiomPlan plan;
     private BlockRegion blocks;
     private BooleanRegion clears;
-    private boolean drawn;
     private String message;
 
     private AxiomTool(AxiomBridge bridge) {
@@ -92,7 +91,6 @@ final class AxiomTool implements CustomTool {
     }
 
     private void discardPlan() {
-        drawn = false;
         plan = null;
         if (blocks != null) blocks.clear();
         blocks = null;
@@ -187,11 +185,15 @@ final class AxiomTool implements CustomTool {
         }
     }
 
+    private boolean stale() {
+        return level != Minecraft.getInstance().level || !bridge.active() || !shape.current();
+    }
+
     @Override
     public void render(IAxiomWorldRenderContext rc) {
         if (shape == null) return;
         guard(() -> {
-            if (busy() || level != Minecraft.getInstance().level || !bridge.active() || !shape.current()) {
+            if (busy() || stale()) {
                 refuse(tr("curvegen.axiom.changed"));
                 return;
             }
@@ -200,21 +202,20 @@ final class AxiomTool implements CustomTool {
             if (plan == null) return;
             if (!blocks.isEmpty()) blocks.render(rc, Vec3.ZERO, 0.8f, 0.35f);
             if (clears != null) clears.render(rc, Vec3.ZERO, Effects.RED);
-            drawn = true;
         });
     }
 
     private String blocked() {
         if (busy()) return tr("curvegen.axiom.busy");
         if (shape == null) return tr("curvegen.axiom.preview");
-        if (!drawn) return tr("curvegen.axiom.loading");
+        if (plan == null) return tr("curvegen.axiom.loading");
         if (!Placement.canPlace(Minecraft.getInstance())) return tr("curvegen.editor.permission");
         return null;
     }
 
     private void apply() {
         if (blocked() != null) return;
-        if (!bridge.active() || level != Minecraft.getInstance().level || !shape.current()) {
+        if (stale()) {
             refuse(tr("curvegen.axiom.changed"));
             return;
         }
@@ -308,12 +309,9 @@ final class AxiomTool implements CustomTool {
     private static void tip(String tip) {
         if (!ImGui.isItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) return;
         ImGui.beginTooltip();
-        try {
-            ImGui.pushTextWrapPos(ImGui.getFontSize() * 28);
-            ImGui.textUnformatted(tip);
-            ImGui.popTextWrapPos();
-        } finally {
-            ImGui.endTooltip();
-        }
+        ImGui.pushTextWrapPos(ImGui.getFontSize() * 28);
+        ImGui.textUnformatted(tip);
+        ImGui.popTextWrapPos();
+        ImGui.endTooltip();
     }
 }

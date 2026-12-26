@@ -52,7 +52,6 @@ final class AxiomShape {
 
     void cancel() {
         cancelled = true;
-        solve.cancel(false);
     }
 
     boolean ready() {

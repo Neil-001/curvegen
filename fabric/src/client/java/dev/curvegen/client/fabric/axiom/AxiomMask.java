@@ -16,13 +16,11 @@ final class AxiomMask {
             MethodHandle useScript,
             MethodHandle script,
             MethodHandle lastCompile,
-            Object window,
             MethodHandle isOpen) {}
 
     private final Handles handles;
     private final Object mask;
     private final Object context;
-    private boolean failed;
 
     private AxiomMask(Handles handles, Object mask, Object context) {
         this.handles = handles;
@@ -53,9 +51,9 @@ final class AxiomMask {
                             lookup.findStaticGetter(manager, "useLuaScript", boolean.class),
                             lookup.findStaticGetter(manager, "luaScript", String.class),
                             windowLookup.findStaticGetter(toolWindow, "lastLuaCompile", long.class),
-                            lookup.findStaticGetter(windowType, "TOOL_MASKS", windowType)
-                                    .invoke(),
-                            lookup.findVirtual(windowType, "isOpen", MethodType.methodType(boolean.class))));
+                            lookup.findVirtual(windowType, "isOpen", MethodType.methodType(boolean.class))
+                                    .bindTo(lookup.findStaticGetter(windowType, "TOOL_MASKS", windowType)
+                                            .invoke())));
         } catch (VirtualMachineError e) {
             throw e;
         } catch (Throwable e) {
@@ -78,9 +76,7 @@ final class AxiomMask {
     }
 
     boolean allows(BlockPos pos) {
-        if (failed) throw new IllegalStateException();
         try {
-            checkErrors(handles);
             handles.position.invoke(context, pos.getX(), pos.getY(), pos.getZ());
             Object before = handles.luaError.invoke();
             boolean allowed = (boolean) handles.test.invoke(mask, context);
@@ -91,13 +87,12 @@ final class AxiomMask {
         } catch (VirtualMachineError e) {
             throw e;
         } catch (Throwable e) {
-            failed = true;
             throw new IllegalStateException(e);
         }
     }
 
     private static void checkErrors(Handles handles) throws Throwable {
-        if (!(boolean) handles.isOpen.invoke(handles.window)) return;
+        if (!(boolean) handles.isOpen.invoke()) return;
         if (handles.luaError.invoke() != null
                 || ((boolean) handles.useScript.invoke()
                         && handles.script.invoke() == null
