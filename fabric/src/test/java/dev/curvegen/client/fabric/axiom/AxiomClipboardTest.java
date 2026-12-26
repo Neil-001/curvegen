@@ -72,7 +72,7 @@ class AxiomClipboardTest {
                                 float.class,
                                 boolean.class))
                 .bindTo(this);
-        return new AxiomClipboard(new AxiomClipboard.Access(List.of(check), setter));
+        return new AxiomClipboard(new AxiomClipboard.Access(new AxiomAccess(List.of(check)), setter));
     }
 
     @Test
@@ -116,8 +116,8 @@ class AxiomClipboardTest {
 
     @Test
     void incompatibleClipboardDisablesFurtherCopies() {
-        var incompatible =
-                new AxiomClipboard(new AxiomClipboard.Access(List.of(), MethodHandles.constant(int.class, 1)));
+        var incompatible = new AxiomClipboard(
+                new AxiomClipboard.Access(new AxiomAccess(List.of()), MethodHandles.constant(int.class, 1)));
         assertNull(incompatible.blocked(content));
         assertEquals(tr("curvegen.axiom.copy_unavailable"), incompatible.copy(content, Region::new));
         assertEquals(tr("curvegen.axiom.copy_unavailable"), incompatible.blocked(content));

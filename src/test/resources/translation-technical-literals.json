@@ -390,6 +390,7 @@
   "place_cushions",
   "summon ",
   "summon minecraft:cushion %.4f %.4f %.4f {color:\\\"%s\\\",block_pos:[I;%d,%d,%d],Tags:[\\\"%s\\\"]}",
+  "BUILD_SECTION",
   "CAN_IMPORT_BLOCKS",
   "EDITOR_USE",
   "INSTANCE",
