@@ -473,7 +473,7 @@ final class AxiomTool implements CustomTool {
     }
 
     private boolean matchActiveBlock() {
-        String blocked = panel.blocked();
+        String blocked = drag != null ? tr("curvegen.axiom.release") : panel.blocked();
         if (bridge.level() == null || bridge.level() != Minecraft.getInstance().level || !bridge.active())
             blocked = tr("curvegen.axiom.changed");
         if (blocked != null) return button("curvegen.axiom.match", blocked);
