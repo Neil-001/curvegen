@@ -62,9 +62,16 @@ class AxiomPoseTest {
         s.gen = ShapeSettings.Gen.ELLIPSOID;
         s.e3D = 8;
         EditShape shape = EditShape.of(s);
-        AxiomPose turned = AxiomPose.spawn(AT, shape, NORTH).turn(shape);
-        s.e3H++;
-        assertEquals(turned.origin(), turned.refit(shape).origin());
+        AxiomPose start = AxiomPose.spawn(AT, shape, NORTH);
+        AxiomPose pose = start;
+        for (int i = 0; i < 4; i++) {
+            AxiomPose turned = pose.turn(shape);
+            s.e3H += i % 2 == 0 ? 1 : -1;
+            pose = turned.refit(shape);
+            assertEquals(turned.origin(), pose.origin());
+            assertEquals(s.e3H, pose.box().sy());
+        }
+        assertEquals(start, pose);
     }
 
     @Test

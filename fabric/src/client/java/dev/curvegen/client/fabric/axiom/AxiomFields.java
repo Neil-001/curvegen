@@ -9,6 +9,7 @@ import dev.curvegen.client.Lang;
 import dev.curvegen.core.edit.Option;
 import imgui.moulberry92.ImGui;
 import imgui.moulberry92.flag.ImGuiInputTextFlags;
+import imgui.moulberry92.flag.ImGuiKey;
 import imgui.moulberry92.flag.ImGuiPopupFlags;
 import imgui.moulberry92.type.ImString;
 import java.util.HashMap;
@@ -18,7 +19,14 @@ import java.util.function.Function;
 
 final class AxiomFields {
     private static final int MAX_LENGTH = 256;
-    private final Map<String, ImString> drafts = new HashMap<>();
+
+    private record Draft(String initial, ImString text) {
+        Draft(String initial) {
+            this(initial, new ImString(initial, 4 * Math.max(MAX_LENGTH, initial.length())));
+        }
+    }
+
+    private final Map<String, Draft> drafts = new HashMap<>();
     private String error;
     private boolean typing;
 
@@ -126,17 +134,25 @@ final class AxiomFields {
         String key = option.label();
         boolean disabled = option.off() != null;
         if (disabled) drafts.remove(key);
-        ImString field =
-                drafts.computeIfAbsent(key, _ -> new ImString(value, 4 * Math.max(MAX_LENGTH, value.length())));
+        Draft field = drafts.computeIfAbsent(key, _ -> new Draft(value));
+        boolean refresh = !value.equals(field.initial()) && field.text().get().equals(field.initial());
+        if (refresh) {
+            field = new Draft(value);
+            drafts.put(key, field);
+            ImGui.setKeyboardFocusHere();
+        }
         ImGui.beginDisabled(disabled);
-        ImGui.inputText("##" + key, field, ImGuiInputTextFlags.AutoSelectAll);
+        ImGui.pushID(field.initial().hashCode());
+        ImGui.inputText("##" + key, field.text(), ImGuiInputTextFlags.AutoSelectAll);
+        ImGui.popID();
         boolean active = ImGui.isItemActive();
         boolean finished = ImGui.isItemDeactivated();
         ImGui.endDisabled();
         tip(disabled ? tr(option.off()) : hint + '\n' + tr("curvegen.screen.enter_confirms_esc_cancels"));
-        typing |= active || finished;
-        String draft = field.get();
-        boolean changed = !disabled && !draft.equals(value);
+        typing |= active || finished || refresh;
+        String draft = field.text().get();
+        boolean cancelled = finished && ImGui.isKeyPressed(ImGuiKey.Escape, false);
+        boolean changed = !disabled && !cancelled && !draft.equals(field.initial());
         if (changed) {
             String problem = draft.length() > MAX_LENGTH ? tr("curvegen.axiom.length", MAX_LENGTH) : check.apply(draft);
             if (problem != null) {

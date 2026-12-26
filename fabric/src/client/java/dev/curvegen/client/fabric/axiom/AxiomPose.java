@@ -3,7 +3,6 @@ package dev.curvegen.client.fabric.axiom;
 import dev.curvegen.client.edit.EditShape;
 import dev.curvegen.core.edit.Box;
 import dev.curvegen.core.edit.Orient;
-import java.util.Arrays;
 import net.minecraft.core.BlockPos;
 
 record AxiomPose(Box box, Orient orient, int pivotX, int pivotZ, int anchorX, int anchorZ) {
@@ -23,7 +22,8 @@ record AxiomPose(Box box, Orient orient, int pivotX, int pivotZ, int anchorX, in
     AxiomPose refit(EditShape shape) {
         Orient next = shape.orient(orient);
         int[] size = next.worldSize(shape.size());
-        if (Arrays.equals(size, box.size())) return new AxiomPose(box, next, pivotX, pivotZ, anchorX, anchorZ);
+        if (size[0] == box.sx() && size[2] == box.sz())
+            return new AxiomPose(box.refit(size), next, pivotX, pivotZ, anchorX, anchorZ);
         int[] centre = box.pivot();
         int x = Math.min(anchorX, centre[0]);
         int z = Math.min(anchorZ, centre[1]);
