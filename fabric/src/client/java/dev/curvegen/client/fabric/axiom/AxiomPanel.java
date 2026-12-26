@@ -28,6 +28,7 @@ final class AxiomPanel {
     private static final List<String> SHORT = List.of("curvegen.screen.w", "curvegen.screen.h", "curvegen.screen.d");
     private final ShapeSettings settings;
     private final AxiomFields fields = new AxiomFields();
+    private final AxiomPaint paint = new AxiomPaint();
     private boolean loadBlocks = true;
 
     AxiomPanel(ShapeSettings settings) {
@@ -85,6 +86,10 @@ final class AxiomPanel {
                     changed = true;
                 }
             }
+        }
+        if (ImGui.collapsingHeader(tr("curvegen.paint.title")) && paint.draw(settings, fields)) {
+            settings.fullConnects = BlockChoices.fullConnects(settings);
+            changed = true;
         }
         fields.end();
         return changed;

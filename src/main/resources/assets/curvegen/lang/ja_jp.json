@@ -1050,6 +1050,7 @@
   "curvegen.screen.hologram_opacity": "ホログラムの不透明度（%）",
   "curvegen.screen.export_litematica": "図形をLitematicaスケマティックとして保存します。",
   "curvegen.axiom.edit": "形状を編集…",
+  "curvegen.axiom.auto_fit": "自動",
   "curvegen.axiom.load_blocks": "ブロックとペイントを読み込む",
   "curvegen.axiom.no_blocks": "ブロックを含むプリセットがありません。",
   "curvegen.axiom.length": "%s 文字以内で入力してください。",

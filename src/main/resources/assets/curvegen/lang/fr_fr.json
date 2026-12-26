@@ -1050,6 +1050,7 @@
   "curvegen.screen.hologram_opacity": "Opacité de l'hologramme (%)",
   "curvegen.screen.export_litematica": "Enregistre la forme comme schéma Litematica.",
   "curvegen.axiom.edit": "Modifier la forme…",
+  "curvegen.axiom.auto_fit": "Automatique",
   "curvegen.axiom.load_blocks": "Charger les blocs et la peinture",
   "curvegen.axiom.no_blocks": "Aucun de ces préréglages ne contient de blocs.",
   "curvegen.axiom.length": "Utilisez au maximum %s caractères.",

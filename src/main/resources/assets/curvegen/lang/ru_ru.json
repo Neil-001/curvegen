@@ -1050,6 +1050,7 @@
   "curvegen.screen.hologram_opacity": "Непрозрачность (%)",
   "curvegen.screen.export_litematica": "Сохраняет фигуру как схему Litematica.",
   "curvegen.axiom.edit": "Изменить фигуру…",
+  "curvegen.axiom.auto_fit": "Автоматически",
   "curvegen.axiom.load_blocks": "Загрузить блоки и покраску",
   "curvegen.axiom.no_blocks": "Ни один из этих наборов не содержит блоков.",
   "curvegen.axiom.length": "Введите не более %s символов.",

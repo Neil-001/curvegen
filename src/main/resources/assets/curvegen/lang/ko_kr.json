@@ -1050,6 +1050,7 @@
   "curvegen.screen.hologram_opacity": "홀로그램 불투명도(%)",
   "curvegen.screen.export_litematica": "도형을 Litematica 스키매틱으로 저장합니다.",
   "curvegen.axiom.edit": "도형 편집…",
+  "curvegen.axiom.auto_fit": "자동",
   "curvegen.axiom.load_blocks": "블록과 페인트 불러오기",
   "curvegen.axiom.no_blocks": "블록이 포함된 프리셋이 없습니다.",
   "curvegen.axiom.length": "%s자 이내로 입력하세요.",

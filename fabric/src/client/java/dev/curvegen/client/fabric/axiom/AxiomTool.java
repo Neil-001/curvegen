@@ -225,9 +225,18 @@ final class AxiomTool implements CustomTool {
     }
 
     private void solve(ShapeSettings fitted) {
-        discardPreview();
         try {
-            shape = new AxiomShape(pose.orient(), tools.getSharedSingleThreadExecutor(), fitted);
+            var executor = tools.getSharedSingleThreadExecutor();
+            boolean active = fitted == null && shape != null && bridge.level() == Minecraft.getInstance().level;
+            AxiomShape next = active ? shape.repaint(pose.orient(), executor) : null;
+            if (next == null) {
+                discardPreview();
+                next = new AxiomShape(pose.orient(), executor, fitted);
+            } else {
+                shape.cancel();
+                discardPlan();
+            }
+            shape = next;
         } catch (RuntimeException e) {
             if (fitted != null) pose = null;
             solveFailed(e);
@@ -463,7 +472,7 @@ final class AxiomTool implements CustomTool {
         }
         if (button("curvegen.screen.apply", reason)) apply();
         if (button("curvegen.axiom.clear", pose == null ? tr("curvegen.axiom.preview") : null)) reset();
-        String copyReason = plan == null || drag != null
+        String copyReason = plan == null || drag != null || panel.blocked() != null
                 ? blocked()
                 : !bridge.active() || stale() ? tr("curvegen.axiom.changed") : clipboard.blocked(shape.content());
         if (button("curvegen.axiom.copy", copyReason))
