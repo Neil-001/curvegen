@@ -23,6 +23,8 @@ final class AxiomShape {
     private final EditShape shape;
     private final Orient orient;
     private final CompletableFuture<Object> solve;
+    private final boolean fullConnects;
+    private volatile Object geometry;
     private volatile boolean cancelled;
     private EditShape.Content content;
 
@@ -31,19 +33,37 @@ final class AxiomShape {
     }
 
     AxiomShape(Orient orient, Executor executor, ShapeSettings fitted) {
+        this(orient, executor, fitted, null);
+    }
+
+    private AxiomShape(Orient orient, Executor executor, ShapeSettings fitted, AxiomShape previous) {
         this.fitted = fitted;
         ShapeSettings copy = (fitted == null ? settings : fitted).copy();
-        copy.fullConnects = BlockChoices.fullConnects(copy);
+        fullConnects = PaintBlocks.fullConnects(copy, choices);
+        copy.fullConnects = fullConnects;
+        if (previous != null && previous.fullConnects == fullConnects) geometry = previous.geometry;
         shape = EditShape.of(copy);
         this.orient = orient;
-        Catalog catalog = copy.paint.on() ? PaintBlocks.catalog(copy) : null;
+        Catalog catalog = copy.paint.on() ? PaintBlocks.catalog(copy, choices) : null;
         solve = CompletableFuture.supplyAsync(
                 () -> {
                     if (cancelled) return null;
-                    Object result = shape.solve(copy, orient, () -> cancelled);
-                    return result == null || cancelled ? null : shape.paint(result, copy.paint, catalog);
+                    if (geometry == null) geometry = shape.solve(copy, orient, () -> cancelled);
+                    return geometry == null || cancelled ? null : shape.paint(geometry, copy.paint, catalog);
                 },
                 executor);
+    }
+
+    AxiomShape repaint(Orient expected, Executor executor) {
+        if (cancelled || fitting() || !orient.equals(expected) || !choices.equals(BlockChoices.CHOICE)) return null;
+        ShapeSettings next = CurveGenClient.SETTINGS.copy();
+        next.paint.set(settings.paint);
+        next.fullConnects = settings.fullConnects;
+        return next.same(settings) ? new AxiomShape(expected, executor, null, this) : null;
+    }
+
+    boolean sharesGeometry(AxiomShape other) {
+        return geometry != null && geometry == other.geometry;
     }
 
     boolean fitting() {
