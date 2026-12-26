@@ -22,6 +22,7 @@ import dev.curvegen.core.edit.Orient;
 import imgui.moulberry92.ImGui;
 import imgui.moulberry92.flag.ImGuiHoveredFlags;
 import java.util.ServiceLoader;
+import java.util.concurrent.CompletionException;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
@@ -36,6 +37,7 @@ final class AxiomTool implements CustomTool {
     private final ToolService tools;
     private final RegionProvider regions;
     private AxiomPose pose;
+    private Orient lastOrient;
     private AxiomShape shape;
     private AxiomPlan plan;
     private BlockRegion blocks;
@@ -74,13 +76,12 @@ final class AxiomTool implements CustomTool {
 
     @Override
     public void reset() {
-        guard(this::clear);
-    }
-
-    private void clear() {
-        bridge.forget();
-        pose = null;
-        discardPreview();
+        guard(() -> {
+            bridge.forget();
+            lastOrient = null;
+            pose = null;
+            discardPreview();
+        });
     }
 
     private void discardPreview() {
@@ -99,7 +100,12 @@ final class AxiomTool implements CustomTool {
     }
 
     private void refuse(String text) {
-        clear();
+        pose = null;
+        previewError(text);
+    }
+
+    private void previewError(String text) {
+        discardPreview();
         message = text;
     }
 
@@ -119,7 +125,7 @@ final class AxiomTool implements CustomTool {
             }
             bridge.watch(world);
             BlockPos at = hit.getBlockPos().relative(hit.getDirection());
-            position(AxiomPose.spawn(at, EditShape.of(S), pose == null ? Orient.facing(forward()) : pose.orient()));
+            position(AxiomPose.spawn(at, EditShape.of(S), lastOrient == null ? Orient.facing(forward()) : lastOrient));
         });
         return true;
     }
@@ -135,6 +141,7 @@ final class AxiomTool implements CustomTool {
         message = null;
         pose = next;
         if (pose == null) return;
+        lastOrient = pose.orient();
         if (shape != null && shape.current(pose.orient())) {
             discardPlan();
             return;
@@ -148,8 +155,9 @@ final class AxiomTool implements CustomTool {
     }
 
     private void solveFailed(RuntimeException cause) {
-        discardPreview();
-        message = tr("curvegen.editor.build_failed", cause.toString());
+        Throwable error = cause instanceof CompletionException && cause.getCause() != null ? cause.getCause() : cause;
+        previewError(
+                tr("curvegen.editor.build_failed", error.getMessage() == null ? error.toString() : error.getMessage()));
         CurveGen.LOGGER.warn(message, cause);
     }
 
@@ -169,11 +177,11 @@ final class AxiomTool implements CustomTool {
             return null;
         }
         if (content.error() != null) {
-            refuse(tr("curvegen.editor.fix_shape", Lang.text(content.error())));
+            previewError(tr("curvegen.editor.fix_shape", Lang.text(content.error())));
             return null;
         }
         if (!content.cushions().isEmpty()) {
-            refuse(tr("curvegen.axiom.cushions"));
+            previewError(tr("curvegen.axiom.cushions"));
             return null;
         }
         try {
@@ -259,7 +267,8 @@ final class AxiomTool implements CustomTool {
             BlockPos p = c.pos();
             send.addBlock(p.getX(), p.getY(), p.getZ(), c.after());
         }
-        clear();
+        pose = null;
+        discardPreview();
         tools.pushBlockRegionChange(send);
         message = tr("curvegen.axiom.submitted", fresh.changes().size());
     }
