@@ -141,7 +141,7 @@ public final class Solver {
             int cost(int idx) {
                 int st = resolve(idx);
                 int e = err(idx, st);
-                if (smoothness > 0 && e > 0) e += penalty(idx, grid[idx], e);
+                if (smoothness > 0 && e > 0 && err(idx, Pieces.EMPTY) > 128) e += penalty(idx, grid[idx], e);
                 return e + (t.hollow && Pieces.isConnector(st) && Pieces.PIXELS[st] == 256 ? 1 << 16 : 0);
             }
 

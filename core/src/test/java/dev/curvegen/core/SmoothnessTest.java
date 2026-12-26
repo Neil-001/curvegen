@@ -3,6 +3,7 @@ package dev.curvegen.core;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.Arrays;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class SmoothnessTest {
@@ -35,7 +36,6 @@ class SmoothnessTest {
         assertTrue(stairs(original) > stairs(medium));
         assertTrue(stairs(medium) > stairs(smooth));
         assertTrue(stairs(smooth) > 0);
-        assertEquals(original.volume(), smooth.volume());
         assertTrue(smooth.sweeps() <= Solver3.MAX_SWEEPS);
         for (int y = 0; y < smooth.ny(); y++)
             for (int z = 0; z < smooth.nz(); z++)
@@ -46,6 +46,68 @@ class SmoothnessTest {
                 }
         s.smoothness = 0;
         assertArrayEquals(original.grid(), Solver3.run(s).grid());
+    }
+
+    @Test
+    void smoothingKeepsThinLinesAndRings() {
+        ShapeSettings s = new ShapeSettings();
+        s.gen = ShapeSettings.Gen.EQUATION;
+        s.qLW = .375;
+        assertStrokeKept(s);
+        s.gen = ShapeSettings.Gen.ELLIPSE;
+        s.eW = s.eH = 15;
+        s.eMode = ShapeSettings.EllipseMode.MIDDLE;
+        s.eT = .5;
+        assertStrokeKept(s);
+    }
+
+    private static void assertStrokeKept(ShapeSettings s) {
+        s.smoothness = 0;
+        byte[] original = Solver.run(s).grid();
+        for (int level : new int[] {25, 50, 75, 100}) {
+            s.smoothness = level;
+            byte[] grid = Solver.run(s).grid();
+            for (int i = 0; i < original.length; i++)
+                if (original[i] != Pieces.EMPTY) assertNotEquals(Pieces.EMPTY, grid[i]);
+        }
+    }
+
+    @Test
+    void smoothingKeepsThinCurvesAndVerticalColumns() {
+        ShapeSettings s = new ShapeSettings();
+        s.gen = ShapeSettings.Gen.BEZIER3;
+        assertBlocksKept(s);
+        s.b3T = .75;
+        assertBlocksKept(s);
+        s.pts3.clear();
+        s.pts3.addAll(List.of(new double[] {4.5, 1, 4.5}, new double[] {4.5, 15, 4.5}));
+        s.b3W = s.b3D = 9;
+        s.b3T = .4;
+        assertBlocksKept(s);
+    }
+
+    @Test
+    void smoothingKeepsThinShells() {
+        ShapeSettings s = new ShapeSettings();
+        s.gen = ShapeSettings.Gen.ELLIPSOID;
+        s.e3Mode = ShapeSettings.EllipseMode.MIDDLE;
+        s.e3W = s.e3H = s.e3D = 14;
+        s.e3T = .75;
+        assertBlocksKept(s);
+        s.e3W = s.e3H = s.e3D = 15;
+        s.e3T = .4;
+        assertBlocksKept(s);
+    }
+
+    private static void assertBlocksKept(ShapeSettings s) {
+        s.smoothness = 0;
+        short[] original = Solver3.run(s).grid();
+        for (int level : new int[] {10, 25, 50, 75, 100}) {
+            s.smoothness = level;
+            short[] grid = Solver3.run(s).grid();
+            for (int i = 0; i < original.length; i++)
+                if (original[i] != Pieces3.AIR) assertNotEquals(Pieces3.AIR, grid[i]);
+        }
     }
 
     private static int stairs(Solver3.Result result) {

@@ -755,7 +755,7 @@ public final class Solver3 {
 
         int cost(int p) {
             int e = error(p, resolve(p)), t = tok[p];
-            if (s.smoothness == 0 || t <= FULL || e == 0 || isLine(t)) return e;
+            if (s.smoothness == 0 || t <= FULL || e == 0 || isLine(t) || countOf(p) <= 2048) return e;
             int ends;
             if (isStairs(t)) {
                 int f = facing(t);
