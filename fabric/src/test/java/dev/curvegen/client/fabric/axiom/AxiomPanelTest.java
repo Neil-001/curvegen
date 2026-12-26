@@ -76,6 +76,25 @@ class AxiomPanelTest {
     }
 
     @Test
+    void untouchedDimensionsFollowTheShapeButCorrectionsUseTheCurrentSize() {
+        AxiomFields.Draft width = new AxiomFields.Draft("25");
+        assertFalse(width.update("25"));
+        assertTrue(width.needsRefresh("31"));
+
+        width.text.set("0");
+        assertTrue(width.update("25"));
+        assertFalse(width.needsRefresh("31"));
+        assertTrue(width.update("31"));
+        width.text.set("25");
+        assertTrue(width.update("31"));
+        assertFalse(width.needsRefresh("31"));
+
+        width.text.set("31");
+        assertFalse(width.update("31"));
+        assertTrue(width.needsRefresh("35"));
+    }
+
+    @Test
     void fieldsRejectIncompleteNonFiniteAndOutOfRangeNumbers() {
         assertEquals(Edit2D.MAX_SIZE, dimension(1).max());
         assertEquals(Edit2D.MAX_DEPTH, dimension(2).max());
