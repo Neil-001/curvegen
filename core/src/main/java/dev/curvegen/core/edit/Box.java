@@ -73,6 +73,12 @@ public record Box(int x, int y, int z, int sx, int sy, int sz) {
         return p;
     }
 
+    public double[] point(Orient orient, double[] own) {
+        double[] world = orient.toWorld(own, orient.ownSize(size()));
+        for (int a = 0; a < 3; a++) world[a] += min(a);
+        return world;
+    }
+
     public int[] dragSize(int[] sign, double[] target, boolean symmetric) {
         int[] out = size();
         for (int a = 0; a < 3; a++) {

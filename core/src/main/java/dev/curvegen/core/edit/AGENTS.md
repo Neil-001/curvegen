@@ -13,7 +13,8 @@
 
 ## Picking and key holds
 
-- Reject near-parallel drag intersections to avoid jumps. Measure ray distance from its origin. Use the original control point plus the ray intersection's displacement so a stationary ray preserves the point.
+- Start one `HandleDrag` per grab. Feed each frame's ray to `target`. It returns world coordinates for `Box.dragSize` and own coordinates for control points. Add the displacement between hits to the original point so a stationary ray preserves it even at large world coordinates.
+- Keep the last valid hit when a ray is nearly parallel or out of reach. Measure reach along the ray for planes and along the moving axis for faces. Scrolling can still move a corner or a free point in depth when the ray misses.
 - Match in-world pick radii to rendered sizes. Compare the miss distance as a fraction of the radius and slightly prefer nearer handles when they overlap. In the preview, the hit area is square and depth breaks equal cursor distances.
 - `Orbit` is orthographic. It looks north at zero yaw with depth growing away from the camera. Preserve the starting depth during a drag and anchor zoom under the cursor.
 - Feed `HoldTimer` fresh in-world key-downs. Vanilla queues repeats even when a held key outlives a screen. A fresh press starts its own hold and emits `STEP`, including a release and press between ticks. Cancel holds on undo and redo because the number box would replace a different edit.
