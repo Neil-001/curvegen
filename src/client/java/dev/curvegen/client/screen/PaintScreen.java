@@ -266,7 +266,7 @@ public class PaintScreen extends ControlScreen {
                 PatternStore.shownName(p.pattern),
                 chooseTip,
                 () -> new PatternLibraryScreen(
-                        this, chosen -> PatternLibraryScreen.use(S, chosen), () -> new PaintScreen(new CurveScreen())));
+                        this, chosen -> PatternLibraryScreen.use(S, chosen), () -> new PaintScreen(parent)));
         String lock = on ? null : offTip;
         oneMaterialRow(lock);
 
