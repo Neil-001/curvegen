@@ -1,5 +1,8 @@
 # Axiom editor
 
+- Edit the shape's own dimensions, even after Tip. Use the live settings and refit the pose after committing. A preset can change the shape type, block choices and paint together.
+- Enter can reach both ImGui and Axiom. Block Apply through the frame a field loses focus. Keep invalid drafts out of the solve and let the player correct them or cancel.
+- Keep the doubled resize anchor separate from the turn pivot. Refits round up, so taking a fresh centre after every odd to even change would drift a block on the way back. A turn rounds down and can put the new centre half a block below the anchor. Start the next resize there.
 - Keep Axiom and ImGui references here. Axiom supplies the services and bindings at runtime. Register after its common entrypoint and use the API class loader for service discovery. Test with and without Axiom on Fabric.
 - Axiom keeps its camera, tool and selection through an editor toggle. Leave the editor on the next tick to open the full Minecraft screen because Axiom resizes the viewport and takes mouse clicks. Clear the pending edit when leaving. Never carry an Apply across editor visits or worlds.
 - Keep solving and painting on private settings off the client thread. Build the block states on the client thread. Only explicit carve positions clear blocks. Holes in paint leave the world alone.
