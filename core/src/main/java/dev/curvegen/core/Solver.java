@@ -42,13 +42,16 @@ public final class Solver {
     }
 
     public static Result solve(Target t, ShapeSettings s) {
-        Result plain = solve(t, s, t.errTab);
-        if (!s.usesCushions()) return plain;
-        Result eased = solve(t, s, Cushions2D.eased(t, s.cushionLevel));
-        return eased.err() < plain.err() ? eased : plain;
+        if (!s.usesCushions()) return solve(t, s, t.errTab, s.smoothness);
+        Result plain = solve(t, s, t.errTab, 0);
+        short[][] errors = Cushions2D.eased(t, s.cushionLevel);
+        Result eased = solve(t, s, errors, 0);
+        boolean useEased = eased.err() < plain.err();
+        if (s.smoothness == 0) return useEased ? eased : plain;
+        return solve(t, s, useEased ? errors : t.errTab, s.smoothness);
     }
 
-    private static Result solve(Target t, ShapeSettings s, short[][] errors) {
+    private static Result solve(Target t, ShapeSettings s, short[][] errors, int smoothness) {
         final int nx = t.nx, ny = t.ny, N = nx * ny;
         final boolean floor = s.floor, deep = s.depth > 1, fullConnects = s.fullConnects;
         List<Integer> ids = new ArrayList<>(List.of(Pieces.EMPTY, Pieces.FULL));
@@ -144,6 +147,35 @@ public final class Solver {
             int cost(int idx) {
                 int st = resolve(idx);
                 return cellErr(idx) + (t.hollow && Pieces.isConnector(st) && Pieces.PIXELS[st] == 256 ? 1 << 16 : 0);
+            }
+
+            boolean fill(int idx, int state) {
+                int piece = grid[idx];
+                if (piece <= Pieces.FULL || Pieces.isLine(piece) || err(idx, Pieces.EMPTY) <= 128) return false;
+                int i = idx % nx, j = idx / nx;
+                boolean inRun = switch (piece) {
+                    case Pieces.ST_UR, Pieces.ST_DL -> matches(i, j, 1, 1, piece);
+                    case Pieces.ST_UL, Pieces.ST_DR -> matches(i, j, 1, -1, piece);
+                    case Pieces.SLAB_B,
+                            Pieces.SLAB_T,
+                            Pieces.TD_B,
+                            Pieces.TD_T,
+                            Pieces.F_TD_U,
+                            Pieces.F_TD_D,
+                            Pieces.F_SH_U,
+                            Pieces.F_SH_D -> matches(i, j, 1, 0, piece);
+                    case Pieces.TD_L, Pieces.TD_R, Pieces.SH_L, Pieces.SH_R, Pieces.F_SH_L, Pieces.F_SH_R ->
+                        matches(i, j, 0, 1, piece);
+                    default -> matches(i, j, 1, 0, piece) || matches(i, j, 0, 1, piece);
+                };
+                if (inRun) return false;
+                int e = err(idx, state);
+                int scale = Pieces.FAMILY[piece] == Pieces.Family.SLAB ? 100 : 50;
+                return e + (e * smoothness + scale / 2) / scale > err(idx, Pieces.FULL);
+            }
+
+            boolean matches(int i, int j, int dx, int dy, int piece) {
+                return at(grid, nx, ny, i - dx, j - dy) == piece || at(grid, nx, ny, i + dx, j + dy) == piece;
             }
         }
         Ctx c = new Ctx();
@@ -253,6 +285,21 @@ public final class Solver {
                         && Pieces.wallPost(above))
                     out[q] = (byte) Pieces.wall(Pieces.wallLeft(v), Pieces.wallRight(v), Pieces.wallCovered(v), true);
             }
+        if (smoothness > 0) {
+            orbs.removeIf(o -> !c.fill(o.idx, out[o.idx]));
+            for (Orbit o : orbs) {
+                int cur = grid[o.idx];
+                setOrbit(grid, nx, o.cells, Pieces.FULL);
+                boolean safe = true;
+                for (int q : o.aff)
+                    if (grid[q] != Pieces.FULL && c.resolve(q) != out[q]) {
+                        safe = false;
+                        break;
+                    }
+                if (safe) setOrbit(out, nx, o.cells, Pieces.FULL);
+                else setOrbit(grid, nx, o.cells, cur);
+            }
+        }
         double err = 0;
         for (int q = 0; q < N; q++) err += t.kind[q] == 2 ? t.errTab[q][out[q]] : c.err(q, out[q]);
         err /= 256;
