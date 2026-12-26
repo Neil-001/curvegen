@@ -148,6 +148,24 @@ class PresetDataTest {
     }
 
     @Test
+    void smoothnessTravelsWithBlocksAndDefaultsToZeroForOldBlockLists() {
+        ShapeSettings s = new ShapeSettings();
+        s.smoothness = 65;
+        Map<String, String> saved = PresetData.captureBlocks(s, Pieces.Family::name);
+        ShapeSettings t = new ShapeSettings();
+        PresetData.applyBlocks(saved, t, (_, _) -> {});
+        assertEquals(65, t.smoothness);
+        PresetData.applyBlocks(Map.of(), t, (_, _) -> {});
+        assertEquals(65, t.smoothness);
+        saved.remove("smoothness");
+        PresetData.applyBlocks(saved, t, (_, _) -> {});
+        assertEquals(0, t.smoothness);
+        saved.put("smoothness", "120");
+        PresetData.applyBlocks(saved, t, (_, _) -> {});
+        assertEquals(100, t.smoothness);
+    }
+
+    @Test
     void cushionsTravelWithTheBlocks() {
         ShapeSettings s = new ShapeSettings(), t = new ShapeSettings();
         s.cushions = true;

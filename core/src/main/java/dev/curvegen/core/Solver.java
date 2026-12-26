@@ -50,6 +50,7 @@ public final class Solver {
 
     private static Result solve(Target t, ShapeSettings s, short[][] errors) {
         final int nx = t.nx, ny = t.ny, N = nx * ny;
+        final int smoothness = s.smoothness;
         final boolean floor = s.floor, deep = s.depth > 1, fullConnects = s.fullConnects;
         List<Integer> ids = new ArrayList<>(List.of(Pieces.EMPTY, Pieces.FULL));
         if (floor) {
@@ -132,10 +133,6 @@ public final class Solver {
                 return Pieces.wall(l, r, covered, deep || Pieces.wallPostRule(l, r, covered));
             }
 
-            int cellErr(int idx) {
-                return err(idx, resolve(idx));
-            }
-
             int err(int idx, int st) {
                 int k = t.kind[idx];
                 return k == 0 ? Pieces.PIXELS[st] : k == 1 ? 256 - Pieces.PIXELS[st] : errors[idx][st];
@@ -143,7 +140,36 @@ public final class Solver {
 
             int cost(int idx) {
                 int st = resolve(idx);
-                return cellErr(idx) + (t.hollow && Pieces.isConnector(st) && Pieces.PIXELS[st] == 256 ? 1 << 16 : 0);
+                int e = err(idx, st);
+                if (smoothness > 0 && e > 0) e += penalty(idx, grid[idx], e);
+                return e + (t.hollow && Pieces.isConnector(st) && Pieces.PIXELS[st] == 256 ? 1 << 16 : 0);
+            }
+
+            int penalty(int idx, int piece, int error) {
+                int i = idx % nx, j = idx / nx;
+                int ends = switch (piece) {
+                    case Pieces.ST_UR, Pieces.ST_DL -> ends(i, j, 1, 1, piece);
+                    case Pieces.ST_UL, Pieces.ST_DR -> ends(i, j, 1, -1, piece);
+                    case Pieces.SLAB_B,
+                            Pieces.SLAB_T,
+                            Pieces.TD_B,
+                            Pieces.TD_T,
+                            Pieces.F_TD_U,
+                            Pieces.F_TD_D,
+                            Pieces.F_SH_U,
+                            Pieces.F_SH_D -> ends(i, j, 1, 0, piece);
+                    case Pieces.TD_L, Pieces.TD_R, Pieces.SH_L, Pieces.SH_R, Pieces.F_SH_L, Pieces.F_SH_R ->
+                        ends(i, j, 0, 1, piece);
+                    default ->
+                        Pieces.isConnector(piece) ? Math.min(ends(i, j, 1, 0, piece), ends(i, j, 0, 1, piece)) : 0;
+                };
+                int scale = Pieces.FAMILY[piece] == Pieces.Family.SLAB ? 200 : 100;
+                return (error * ends * smoothness + scale / 2) / scale;
+            }
+
+            int ends(int i, int j, int dx, int dy, int piece) {
+                return (at(grid, nx, ny, i - dx, j - dy) == piece ? 0 : 1)
+                        + (at(grid, nx, ny, i + dx, j + dy) == piece ? 0 : 1);
             }
         }
         Ctx c = new Ctx();
@@ -205,10 +231,10 @@ public final class Solver {
                             if (q >= 0 && q < nx && r >= 0 && r < ny) aff.add(r * nx + q);
                         }
                     } else {
-                        for (int dj = -1; dj <= 0; dj++)
+                        for (int dj = -1; dj <= (smoothness > 0 ? 1 : 0); dj++)
                             for (int di = -1; di <= 1; di++) {
                                 int q = ci + di, r = cj + dj;
-                                if (q >= 0 && q < nx && r >= 0) aff.add(r * nx + q);
+                                if (q >= 0 && q < nx && r >= 0 && r < ny) aff.add(r * nx + q);
                             }
                     }
                 }
@@ -220,7 +246,7 @@ public final class Solver {
             }
         }
 
-        if (s.fence || s.pane || s.wall) {
+        if (smoothness > 0 || s.fence || s.pane || s.wall) {
             for (int it = 0; it < 30; it++) {
                 boolean changed = false;
                 for (Orbit o : orbs) {

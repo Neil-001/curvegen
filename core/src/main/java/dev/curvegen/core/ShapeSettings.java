@@ -152,6 +152,7 @@ public final class ShapeSettings {
         }
     }
 
+    public int smoothness;
     public boolean fullConnects = true;
     public int depth = 1;
     public boolean floor = false;
@@ -239,6 +240,7 @@ public final class ShapeSettings {
         cushions = o.cushions;
         cushionLevel = o.cushionLevel;
         cushionColor = o.cushionColor;
+        smoothness = o.smoothness;
         fullConnects = o.fullConnects;
         depth = o.depth;
         overwrite = o.overwrite;
@@ -331,6 +333,7 @@ public final class ShapeSettings {
                 && cushions == o.cushions
                 && cushionLevel == o.cushionLevel
                 && cushionColor.equals(o.cushionColor)
+                && smoothness == o.smoothness
                 && fullConnects == o.fullConnects
                 && depth == o.depth
                 && overwrite == o.overwrite

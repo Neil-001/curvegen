@@ -753,6 +753,26 @@ public final class Solver3 {
             return countOf(p) + VOL[state] - 2 * both;
         }
 
+        int cost(int p) {
+            int e = error(p, resolve(p)), t = tok[p];
+            if (s.smoothness == 0 || t <= FULL || e == 0 || isLine(t)) return e;
+            int ends;
+            if (isStairs(t)) {
+                int f = facing(t);
+                ends = ends(p, off[(f + 1) & 3]) + ends(p, off[f] + (half(t) == 0 ? up : down));
+            } else if (open(t) || FAMILY[t] == Pieces.Family.SHELF) {
+                ends = ends(p, off[(facing(t) + 1) & 3]) + ends(p, up);
+            } else {
+                ends = ends(p, 1) + ends(p, px);
+            }
+            int scale = FAMILY[t] == Pieces.Family.SLAB ? 400 : 200;
+            return e + (e * s.smoothness * ends + scale / 2) / scale;
+        }
+
+        int ends(int p, int step) {
+            return (tok[p - step] == tok[p] ? 0 : 1) + (tok[p + step] == tok[p] ? 0 : 1);
+        }
+
         int bound(int p, int t) {
             if (!dependent(t)) return error(p, t);
             if (t < FENCE) {
@@ -850,7 +870,7 @@ public final class Solver3 {
         }
 
         int refine(List<int[]> orbits) {
-            if (!(s.stair || s.fence || s.pane || s.wall)) return 0;
+            if (s.smoothness == 0 && !(s.stair || s.fence || s.pane || s.wall)) return 0;
             inAff = new boolean[tok.length];
             if (s.wall) cacheWalls();
             for (int sweep = 0; sweep < MAX_SWEEPS; sweep++) {
@@ -866,7 +886,7 @@ public final class Solver3 {
                     int cur = tok[c], best = cur, bestE = 0, others = 0;
                     for (int q = 0; q < affN; q++) {
                         int p = aff[q];
-                        bestE += error(p, resolve(p));
+                        bestE += cost(p);
                         if (p != c && p != twin) others += bound(p, tok[p]);
                     }
                     for (int cand : candidates[o[3]]) {
@@ -876,7 +896,7 @@ public final class Solver3 {
                         if (least > bestE || (least == bestE && !tieWins)) continue;
                         place(i, j, k, cand);
                         int e = 0;
-                        for (int q = 0; q < affN; q++) e += error(aff[q], resolve(aff[q]));
+                        for (int q = 0; q < affN; q++) e += cost(aff[q]);
                         if (e < bestE || (e == bestE && tieWins)) {
                             bestE = e;
                             best = cand;
@@ -892,21 +912,34 @@ public final class Solver3 {
 
         void gather(int i, int k, int c) {
             column(c);
+            if (s.smoothness > 0) {
+                include(c + up);
+                include(c + down);
+            }
             for (int[] d : NEAR) {
                 int x = i + d[0], z = k + d[1];
                 if (x < i0 || x >= nx || z < k0 || z >= nz) continue;
                 int p = c + d[0] + d[1] * px;
                 if (dependent(tok[p])) column(p);
+                if (s.smoothness > 0 && Math.abs(d[0]) + Math.abs(d[1]) == 1) {
+                    include(p);
+                    if (isStairs(tok[p + up])) include(p + up);
+                    if (isStairs(tok[p + down])) include(p + down);
+                }
+            }
+        }
+
+        void include(int p) {
+            if (!inAff[p]) {
+                if (affN == aff.length) aff = Arrays.copyOf(aff, affN * 2);
+                inAff[p] = true;
+                aff[affN++] = p;
             }
         }
 
         void column(int p) {
             do {
-                if (!inAff[p]) {
-                    if (affN == aff.length) aff = Arrays.copyOf(aff, affN * 2);
-                    inAff[p] = true;
-                    aff[affN++] = p;
-                }
+                include(p);
                 p += down;
             } while (tok[p] == WALL_POST);
         }

@@ -1233,7 +1233,7 @@ public class CurveScreen extends ControlScreen {
     }
 
     private void initBlocks() {
-        int rows = BlockChoices.FAMILIES.length + 3,
+        int rows = BlockChoices.FAMILIES.length + 4,
                 pitch = Math.min(ROW, (height - 30 - top()) / rows),
                 h = Math.min(20, pitch - 1);
         int
@@ -1288,7 +1288,16 @@ public class CurveScreen extends ControlScreen {
             addRenderableWidget(pick);
             icons.add(new Icon(M + useW + 3, y + (h - 16) / 2, new ItemStack(block)));
         }
-        cushionControls(top() + (rows - 3) * pitch, pitch, h, useW, pickX, pickW);
+        cushionControls(top() + BlockChoices.FAMILIES.length * pitch, pitch, h, useW, pickX, pickW);
+        AbstractWidget smoothness = percentSlider(
+                M, top() + (rows - 2) * pitch, panelW, h, "curvegen.screen.smoothness", S.smoothness, v -> {
+                    S.smoothness = v;
+                    dirty = true;
+                });
+        smoothness.active =
+                S.trap || S.shelf || S.fence || S.pane || S.wall || ((S.is3d() || !S.floor) && (S.stair || S.slab));
+        smoothness.setTooltip(Tooltip.create(Component.translatable(
+                smoothness.active ? "curvegen.screen.smoothness_tip" : "curvegen.screen.smoothness_off")));
         int ry = top() + (rows - 1) * pitch, room = paintInStrip ? panelW + 6 : panelW - 4, paintText = 0;
         if (!paintInStrip)
             for (Paint.Source s : Paint.Source.values())

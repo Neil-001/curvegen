@@ -17,6 +17,7 @@ import java.util.function.Function;
 import java.util.function.IntConsumer;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractButton;
+import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.components.EditBox;
@@ -49,6 +50,28 @@ abstract class ControlScreen extends Screen {
         } catch (NumberFormatException _) {
             return Double.NaN;
         }
+    }
+
+    protected AbstractSliderButton percentSlider(
+            int x, int y, int w, int h, String key, int initial, IntConsumer change) {
+        return addRenderableWidget(
+                new AbstractSliderButton(x, y, w, h, Component.translatable(key, initial), initial / 100.0) {
+                    private int current = initial;
+
+                    @Override
+                    protected void updateMessage() {
+                        setMessage(Component.translatable(key, current));
+                    }
+
+                    @Override
+                    protected void applyValue() {
+                        int next = (int) Math.round(value * 100);
+                        if (next != current) {
+                            current = next;
+                            change.accept(next);
+                        }
+                    }
+                });
     }
 
     static final int ARROW_SLOT = 11;
