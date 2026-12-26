@@ -1076,7 +1076,7 @@
   "curvegen.axiom.preview": "Positionnez d’abord une forme.",
   "curvegen.axiom.clear": "Effacer l’aperçu",
   "curvegen.axiom.stamp": "Tamponner",
-  "curvegen.axiom.stamp_tip": "Garde une copie ici et déplace la forme. Appliquer place tout à la fois. La dernière modification de chaque bloc l’emporte.",
+  "curvegen.axiom.stamp_tip": "Garde une copie ici et déplace la forme. Appliquer place tout à la fois. La dernière modification de chaque bloc l’emporte. Les blocs déjà identiques à ceux du monde sont ignorés.",
   "curvegen.axiom.stamped": "Déplace ou modifie la forme pour tamponner à nouveau.",
   "curvegen.axiom.stamps": "Empreintes : %s. Quitter l’outil les efface.",
   "curvegen.axiom.remove_stamp": "Retirer la dernière",

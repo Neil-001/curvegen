@@ -1076,7 +1076,7 @@
   "curvegen.axiom.preview": "Coloca primero una forma.",
   "curvegen.axiom.clear": "Borrar vista previa",
   "curvegen.axiom.stamp": "Estampar",
-  "curvegen.axiom.stamp_tip": "Deja una copia aquí y mueve la forma. Aplicar coloca todo a la vez. En cada bloque prevalece el último cambio.",
+  "curvegen.axiom.stamp_tip": "Deja una copia aquí y mueve la forma. Aplicar coloca todo a la vez. En cada bloque prevalece el último cambio. Se omiten los bloques que ya coinciden con el mundo.",
   "curvegen.axiom.stamped": "Mueve o edita la forma para volver a estampar.",
   "curvegen.axiom.stamps": "Estampas: %s. Se borran al salir de la herramienta.",
   "curvegen.axiom.remove_stamp": "Quitar última",

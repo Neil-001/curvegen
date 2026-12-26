@@ -1076,7 +1076,7 @@
   "curvegen.axiom.preview": "Najpierw ustaw kształt.",
   "curvegen.axiom.clear": "Wyczyść podgląd",
   "curvegen.axiom.stamp": "Odbij",
-  "curvegen.axiom.stamp_tip": "Zostaw tu kopię i przesuń kształt. Zastosuj umieści wszystko razem. Dla każdego bloku liczy się ostatnia zmiana.",
+  "curvegen.axiom.stamp_tip": "Zostaw tu kopię i przesuń kształt. Zastosuj umieści wszystko razem. Dla każdego bloku liczy się ostatnia zmiana. Bloki takie same jak w świecie są pomijane.",
   "curvegen.axiom.stamped": "Przesuń lub edytuj kształt, aby odbić go ponownie.",
   "curvegen.axiom.stamps": "Odbicia: %s. Opuszczenie narzędzia je usunie.",
   "curvegen.axiom.remove_stamp": "Usuń ostatnie",

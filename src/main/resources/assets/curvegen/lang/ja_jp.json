@@ -1076,7 +1076,7 @@
   "curvegen.axiom.preview": "先に形状を配置してください。",
   "curvegen.axiom.clear": "プレビューを消去",
   "curvegen.axiom.stamp": "スタンプ",
-  "curvegen.axiom.stamp_tip": "ここにコピーを残して形状を移動します。適用すると一括で配置されます。各ブロックの最後の変更が優先されます。",
+  "curvegen.axiom.stamp_tip": "ここにコピーを残して形状を移動します。適用すると一括で配置されます。各ブロックの最後の変更が優先されます。ワールドと同じブロックはスキップされます。",
   "curvegen.axiom.stamped": "再びスタンプするには形状を移動または編集してください。",
   "curvegen.axiom.stamps": "スタンプ数：%s。ツールを終了すると消えます。",
   "curvegen.axiom.remove_stamp": "最後のスタンプを削除",

@@ -299,8 +299,10 @@ final class AxiomTool implements CustomTool {
             }
             return AxiomPlan.make(content, pose.origin(), S.overwrite, S.carve, this::block, mask::allows);
         } catch (IndexOutOfBoundsException | IllegalStateException e) {
-            if (validateStamps && stamps.count() > 0) message = tr("curvegen.axiom.stamp_changed");
-            else refuse(tr(e instanceof IndexOutOfBoundsException ? "curvegen.axiom.bounds" : "curvegen.axiom.masked"));
+            String problem =
+                    tr(e instanceof IndexOutOfBoundsException ? "curvegen.axiom.bounds" : "curvegen.axiom.masked");
+            if (validateStamps && stamps.count() > 0) message = problem;
+            else refuse(problem);
         }
         return null;
     }
@@ -410,7 +412,7 @@ final class AxiomTool implements CustomTool {
         if (blocked() != null) return;
         AxiomPlan fresh = changes(true);
         if (fresh == null) return;
-        if (!fresh.equals(plan)) {
+        if (!plan.matches(fresh, stamp || stamps.count() > 0)) {
             refuse(tr("curvegen.axiom.changed"));
             return;
         }

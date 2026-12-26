@@ -1076,7 +1076,7 @@
   "curvegen.axiom.preview": "Position a shape first.",
   "curvegen.axiom.clear": "Clear preview",
   "curvegen.axiom.stamp": "Stamp",
-  "curvegen.axiom.stamp_tip": "Keep a copy here and move the shape. Apply places everything together. The latest change at each block wins.",
+  "curvegen.axiom.stamp_tip": "Keep a copy here and move the shape. Apply places everything together. The latest change at each block wins. Blocks that already match the world are skipped.",
   "curvegen.axiom.stamped": "Move or edit the shape to stamp again.",
   "curvegen.axiom.stamps": "Stamps: %s. Leaving the tool clears them.",
   "curvegen.axiom.remove_stamp": "Remove last",

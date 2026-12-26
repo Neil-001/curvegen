@@ -159,6 +159,22 @@ class AxiomStampsTest {
     }
 
     @Test
+    void onlyStampingRequiresTheExactStateOfProtectedBlocksThatStayProtected() {
+        var content = new EditShape.Content(
+                List.of(new EditShape.Placed(0, 0, 0, stone), new EditShape.Placed(1, 0, 0, stone)),
+                List.of(),
+                List.of(),
+                false,
+                null);
+        var before = AxiomPlan.make(content, origin, false, false, p -> p.equals(origin) ? dirt : air, _ -> true);
+        var after = AxiomPlan.make(content, origin, false, false, p -> p.equals(origin) ? stone : air, _ -> true);
+        var freed = AxiomPlan.make(content, origin, false, false, _ -> air, _ -> true);
+        assertTrue(before.matches(after, false));
+        assertFalse(before.matches(after, true));
+        assertFalse(before.matches(freed, false));
+    }
+
+    @Test
     void stagingIsBoundedAndRemovingAStampReleasesCapacity() {
         for (int i = 0; i < 256; i++) stamps.add(place(origin.east(i), stone), null);
         var next = place(origin, stone);

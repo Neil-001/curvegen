@@ -17,6 +17,10 @@ record AxiomPlan(List<Change> changes, int cleared, int masked, List<Skipped> sk
 
     record Skipped(BlockPos pos, BlockState before, boolean masked) {}
 
+    boolean matches(AxiomPlan fresh, boolean stamped) {
+        return stamped ? equals(fresh) : masked == fresh.masked && changes.equals(fresh.changes);
+    }
+
     boolean valid(Function<BlockPos, BlockState> world, Predicate<BlockPos> allowed) {
         for (Change c : changes) {
             if (world.apply(c.pos) != c.before || !allowed.test(c.pos)) return false;

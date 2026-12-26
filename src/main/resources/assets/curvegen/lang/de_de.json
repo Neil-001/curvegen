@@ -1076,7 +1076,7 @@
   "curvegen.axiom.preview": "Positioniere zuerst eine Form.",
   "curvegen.axiom.clear": "Vorschau löschen",
   "curvegen.axiom.stamp": "Stempeln",
-  "curvegen.axiom.stamp_tip": "Eine Kopie hier behalten und die Form verschieben. Anwenden platziert alles zusammen. Pro Block gilt die letzte Änderung.",
+  "curvegen.axiom.stamp_tip": "Eine Kopie hier behalten und die Form verschieben. Anwenden platziert alles zusammen. Pro Block gilt die letzte Änderung. Blöcke, die bereits der Welt entsprechen, werden übersprungen.",
   "curvegen.axiom.stamped": "Zum erneuten Stempeln die Form verschieben oder bearbeiten.",
   "curvegen.axiom.stamps": "Stempel: %s. Beim Verlassen des Werkzeugs werden sie gelöscht.",
   "curvegen.axiom.remove_stamp": "Letzten entfernen",

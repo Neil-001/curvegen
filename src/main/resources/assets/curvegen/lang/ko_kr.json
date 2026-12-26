@@ -1076,7 +1076,7 @@
   "curvegen.axiom.preview": "먼저 도형의 위치를 정하세요.",
   "curvegen.axiom.clear": "미리보기 지우기",
   "curvegen.axiom.stamp": "찍기",
-  "curvegen.axiom.stamp_tip": "여기에 복사본을 남기고 도형을 이동하세요. 적용하면 한 번에 모두 배치됩니다. 블록마다 마지막 변경 사항이 우선합니다.",
+  "curvegen.axiom.stamp_tip": "여기에 복사본을 남기고 도형을 이동하세요. 적용하면 한 번에 모두 배치됩니다. 블록마다 마지막 변경 사항이 우선합니다. 월드와 이미 같은 블록은 건너뜁니다.",
   "curvegen.axiom.stamped": "다시 찍으려면 도형을 이동하거나 편집하세요.",
   "curvegen.axiom.stamps": "찍은 수: %s. 도구를 종료하면 지워집니다.",
   "curvegen.axiom.remove_stamp": "마지막 삭제",

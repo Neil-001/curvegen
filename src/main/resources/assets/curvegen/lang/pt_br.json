@@ -1076,7 +1076,7 @@
   "curvegen.axiom.preview": "Posicione uma forma primeiro.",
   "curvegen.axiom.clear": "Limpar prévia",
   "curvegen.axiom.stamp": "Carimbar",
-  "curvegen.axiom.stamp_tip": "Deixe uma cópia aqui e mova a forma. Aplicar coloca tudo de uma vez. A última alteração de cada bloco prevalece.",
+  "curvegen.axiom.stamp_tip": "Deixe uma cópia aqui e mova a forma. Aplicar coloca tudo de uma vez. A última alteração de cada bloco prevalece. Blocos que já são iguais aos do mundo são ignorados.",
   "curvegen.axiom.stamped": "Mova ou edite a forma para carimbar de novo.",
   "curvegen.axiom.stamps": "Carimbos: %s. Sair da ferramenta apaga os carimbos.",
   "curvegen.axiom.remove_stamp": "Remover último",

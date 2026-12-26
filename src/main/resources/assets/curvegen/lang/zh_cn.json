@@ -1076,7 +1076,7 @@
   "curvegen.axiom.preview": "请先放置一个形状。",
   "curvegen.axiom.clear": "清除预览",
   "curvegen.axiom.stamp": "盖章",
-  "curvegen.axiom.stamp_tip": "在此保留副本并移动形状。应用时会一次放置全部内容。每个方块以最后一次更改为准。",
+  "curvegen.axiom.stamp_tip": "在此保留副本并移动形状。应用时会一次放置全部内容。每个方块以最后一次更改为准。与世界中已有方块相同的方块将被跳过。",
   "curvegen.axiom.stamped": "移动或编辑形状后可再次盖章。",
   "curvegen.axiom.stamps": "印章数：%s。退出工具后印章会被清除。",
   "curvegen.axiom.remove_stamp": "移除上一个",
